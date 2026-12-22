@@ -182,8 +182,8 @@ function groesse(){const c=$('c');massB=c.clientWidth;massH=c.clientHeight;masch
 function bildPasst(){const c=$('c'),b=c.clientWidth,h=c.clientHeight;if(!b||!h||b===massB&&h===massH&&Math.abs(c.width/c.height*h/b-1)<.02)return;groesse();TAKTE.wach=performance.now()+1200}
 groesse();addEventListener('resize',()=>{groesse();if(TOUCH)for(const t of [100,300,600])setTimeout(bildPasst,t)});if(window.ResizeObserver)new ResizeObserver(()=>{if(tHoch)bildPasst()}).observe($('c'));
 let tAlt=performance.now(),tHoch=0;
-/* Energie sparen: volle Bildrate (höchstens 60) nur, wenn sich etwas Schnelles bewegt oder jemand Maus/Tasten benutzt; in Ruhe 15, Fenster im Hintergrund 5 Bilder/s. Bildqualität bleibt gleich. */
-const TAKTE={voll:60,ruhe:15,fern:5,letzt:-1e9,wach:0,bilder:0,jetzt:60};
+/* Energie sparen: volle Bildrate (höchstens 60) nur, wenn sich etwas Schnelles bewegt oder jemand Maus/Tasten benutzt; in Ruhe 15 (Finger-Geräte 5, spart Akku), Fenster im Hintergrund 5 Bilder/s. „sanft“: langsame Dauerbewegung (Endgegner schwebt, Außenansicht kreist), stockt bei 5. Bildqualität bleibt gleich. */
+const TAKTE={voll:60,ruhe:TOUCH?5:15,sanft:15,fern:5,letzt:-1e9,wach:0,bilder:0,jetzt:60};
 /* eine Maus, die nur zittert (unter 3 Bildpunkte), weckt nicht */
 let mausX=-99,mausY=-99;
 for(const n of ['pointermove','pointerdown','wheel','keydown','resize','focus'])addEventListener(n,e=>{if(n==='pointermove'){if(Math.hypot(e.clientX-mausX,e.clientY-mausY)<3)return;mausX=e.clientX;mausY=e.clientY}if($('dlg').hidden)TAKTE.wach=performance.now()+1200},{passive:true,capture:true});
@@ -191,13 +191,15 @@ const kameraZieht=j=>{const s=K.soll,frei=K.modus!=='bruecke'&&!LR.runde&&j-K.ru
 /* Grund für die volle Bildrate (steht in der Anzeige rechts unten), leer = Ruhe */
 function wachGrund(j){const b=WELT.boss;return !tHoch||j-tHoch<8000?'Start':zieh||zwei?'Ziehen':unterwegs()||j-WARP.t0<REISE.dauer?'Warp':CREW.an?'Tee':kameraZieht(j)?'Kamera':WELT.effekte.length?'Effekt':b&&(j-b.t0<4000||j-b.hit<1500||j-b.lach<1500)?'Endgegner':SCHILDAN.v>0&&SCHILDAN.v<1?'Schild':j<TAKTE.wach?'Eingabe':''}
 const bewegtSich=j=>!!wachGrund(j);
+const kreist=j=>!zieh&&!LR.runde&&K.modus!=='bruecke'&&j-K.ruhe>6000;
+const ruheTakt=j=>$('dlg').hidden&&(WELT.boss||kreist(j))?TAKTE.sanft:TAKTE.ruhe;
 /* Bodenspiegel und Tiefenbild: jedes Bild nur bei bewegter Kamera, sonst jedes zweite, in Ruhe etwa einmal je Sekunde. Nur bei Änderung setzen: jedes Setzen löst sofort ein Neuzeichnen aus */
-function nebenbilder(j,innen){const n=!innen?0:TAKTE.jetzt!==TAKTE.voll?15:kameraZieht(j)?1:2;for(const q of [SPIEGEL,TIEFE&&TIEFE.getDepthMap()])if(q&&q.refreshRate!==n)q.refreshRate=n}
+function nebenbilder(j,innen){const n=!innen?0:TAKTE.jetzt!==TAKTE.voll?(TOUCH&&TAKTE.jetzt<=5?5:15):kameraZieht(j)?1:2;for(const q of [SPIEGEL,TIEFE&&TIEFE.getDepthMap()])if(q&&q.refreshRate!==n)q.refreshRate=n}
 /* Anzeige rechts unten: wirklich gezeichnete Bilder je Sekunde, Grafikstufe, Grund. Reiner Text, löst kein Neuzeichnen der Szene aus */
 {let n0=0,t0=performance.now();setInterval(()=>{const j=performance.now(),n=TAKTE.bilder,el=$('fps');if(tHoch){TAKTE.fps=(n-n0)/(j-t0)*1000;const g=wachGrund(j),x=Math.round(TAKTE.fps)+' Bilder/s · '+GRAFIK.namen[GRAFIK.stufe]+' · '+(g||(istDa()?'Ruhe':'Hintergrund'));if(el.textContent!==x)el.textContent=x}n0=n;t0=j;if(tHoch)bildPasst();if(typeof teeZeit==='function')teeZeit(new Date())},1000)}
-function takt(){const j=performance.now(),n=bewegtSich(j)?TAKTE.voll:istDa()?TAKTE.ruhe:TAKTE.fern;TAKTE.jetzt=n;if(j-TAKTE.letzt<1000/n-4)return;TAKTE.letzt=j;TAKTE.bilder++;schleife()}
+function takt(){const j=performance.now(),n=bewegtSich(j)?TAKTE.voll:istDa()?ruheTakt(j):TAKTE.fern;/* aus der Ruhe geweckt: die lange Pause zählt nicht als Bewegungszeit, sonst springt die Kamera im ersten Bild */if(n===TAKTE.voll&&TAKTE.jetzt!==n)tAlt=Math.max(tAlt,j-34);TAKTE.jetzt=n;if(j-TAKTE.letzt<1000/n-4)return;TAKTE.letzt=j;TAKTE.bilder++;schleife()}
 function schleife(){const jetzt=performance.now(),dt=Math.min(.25,(jetzt-tAlt)/1000);tAlt=jetzt;const t=jetzt/1000;
- if(!zieh&&!LR.runde&&K.modus!=='bruecke'&&jetzt-K.ruhe>6000)K.soll.az+=dt*.05;
+ if(kreist(jetzt))K.soll.az+=dt*.05;
  const f=1-Math.exp(-dt*3.5);NEIG+=((K.modus==='bruecke'&&!LR.runde?1:0)-NEIG)*f;neigen(NEIG);warpZeichnen(jetzt);kameraSetzen(f,jetzt);
  if(BR.g){const s=K.modus==='bruecke'&&nahBruecke(4);if(s!==BR.g.visible||BR.g.isEnabled()!==s){BR.g.visible=s;BR.g.setEnabled(s)}if(s!==!!WELT.innen){WELT.innen=s;WELT.inseln.forEach(schildLage);for(const m of SCHILDER){m.material.depthFunction=s?0:BB.Constants.ALWAYS;m.alphaIndex=s?10:200}}
   if(UMG.noetig)umgebungBauen();
@@ -216,7 +218,7 @@ function schleife(){const jetzt=performance.now(),dt=Math.min(.25,(jetzt-tAlt)/1
  WELT.huegel.forEach(hg=>{const u=hg.userData,mein=!B||!B.thema||B.thema===u.thema&&B.fach===u.fach;u.orbit.rotation.y=t*.025;if(hg.isEnabled(false)!==mein)hg.setEnabled(mein);u.schild.setEnabled(!B?!WELT.innen&&!unterwegs():false)});
  if(WELT.boss)bossBild(WELT.boss,t,jetzt);
  for(const m of MAT){m.setVector3('auge',kam.position);m.setVector3('so',SONNE.richt);m.setFloat('t',t)}
- WELT.kristalle.forEach(m=>{const u=m.userData;m.rotation.y=t*.8+u.phase;const s=m===WELT.aktiv?1.7+Math.sin(t*5)*.15:1;m.scaling.set(s*.62,s*.95,s*.62)});
+ WELT.kristalle.forEach(m=>{const u=m.userData;m.rotation.y=t*(TOUCH?.3:.8)+u.phase;const s=m===WELT.aktiv?1.7+Math.sin(t*(TOUCH?1.5:5))*.15:1;m.scaling.set(s*.62,s*.95,s*.62)});
  WELT.effekte=WELT.effekte.filter(x=>{const a=(jetzt-x.t0)/1000;
   if(x.ex){x.ex.material.setFloat('a',Math.min(1,a/1.5));if(a>1.5){x.ex.material.dispose();x.ex.dispose();return false}return true}
   if(x.pt){x.pt.material.setFloat('a',a);if(a>1.1){x.pt.material.dispose();x.pt.dispose();return false}return true}
