@@ -36,9 +36,9 @@ function tasseBauen(){const g=new BB.TransformNode('tasse',szene);g.parent=CREW.
  rohr('henkel',[[.0365,.058,0],[.05,.0585,0],[.0575,.049,0],[.053,.034,0],[.0345,.0275,0]],.0034,glas,{eltern:g,seg:10});rohr('loeffel',[[-.045,.0135,.03],[-.052,.0165,.0],[-.055,.0195,-.03],[-.05,.0225,-.062]],.0016,BR.mat.chrom,{eltern:g,seg:8});
  CREW.teile=BR.alle.slice(alt);
  S3.dampfVertexShader='precision highp float;attribute vec3 position;attribute vec2 uv;uniform mat4 world;uniform mat4 viewProjection;varying vec2 vU;void main(){vU=uv;gl_Position=viewProjection*world*vec4(position,1.);}';
- S3.dampfFragmentShader='precision highp float;varying vec2 vU;uniform float t;uniform float an;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){float y=vU.y,x=(vU.x-.5)*2.;x+=(n(vec2(y*3.-t*.55,3.))-.5)*1.1*y+(n(vec2(y*7.-t*.9,9.))-.5)*.35*y;float b=.16+.45*y;float a=exp(-x*x/(b*b))*smoothstep(0.,.10,y)*pow(max(1.-y,0.),1.4);a*=.25+1.1*n(vec2(x*2.6+4.,y*4.2-t*.8))*n(vec2(x*5.,y*8.-t*1.2));gl_FragColor=vec4(vec3(.95,.93,.9)*a*.5*an,1.);}';
- const m=new BB.ShaderMaterial('dampf',szene,'dampf',{attributes:['position','uv'],uniforms:['world','viewProjection','t','an'],needAlphaBlending:true});m.alphaMode=BB.Engine.ALPHA_ONEONE;m.disableDepthWrite=true;m.backFaceCulling=false;m.setFloat('an',1);m.setFloat('t',0);
- const d=BB.MeshBuilder.CreatePlane('dampf',{width:.10,height:.24,sideOrientation:2},szene);d.parent=g;d.position.y=.17;d.material=m;d.billboardMode=BB.TransformNode.BILLBOARDMODE_Y;d.isPickable=false;d.alphaIndex=50;CREW.dampf=m;g.setEnabled(false);CREW.tasse=g}
+ S3.dampfFragmentShader='precision highp float;varying vec2 vU;uniform float t;uniform float an;uniform float zug;uniform float weg;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){float y=vU.y,x0=(vU.x-.5)*2.,z=abs(zug);/* pendelt langsam nach links und rechts, im Luftzug neigt er sich zur Seite */float mitte=((n(vec2(t*.21,7.))-.5)*.75+(n(vec2(y*2.2-t*.45,3.))-.5)*.8)*y*(1.-.5*z)+zug*.95*pow(y,.8);float x=x0-mitte;/* Wirbel: das Rauschen verzerrt sich selbst */vec2 p=vec2(x*2.3-weg,y*2.6-t*.55),w=vec2(n(p*1.3+vec2(3.,t*.25)),n(p*1.3+vec2(t*.2,8.)))-.5;p+=w*(1.5+1.6*z);float b=.15+.42*y+.10*z;float a=exp(-x*x/(b*b))*smoothstep(0.,.14,y)*pow(max(1.-y,0.),1.15+.5*z)*smoothstep(1.,.72,abs(x0));a*=.12+1.5*n(p*1.4)*n(p*2.9+5.);gl_FragColor=vec4(vec3(.95,.93,.9)*a*.55*an,1.);}';
+ const m=new BB.ShaderMaterial('dampf',szene,'dampf',{attributes:['position','uv'],uniforms:['world','viewProjection','t','an','zug','weg'],needAlphaBlending:true});m.alphaMode=BB.Engine.ALPHA_ONEONE;m.disableDepthWrite=true;m.backFaceCulling=false;m.setFloat('an',1);m.setFloat('zug',0);m.setFloat('weg',0);m.setFloat('t',0);
+ const d=BB.MeshBuilder.CreatePlane('dampf',{width:.27,height:.145,sideOrientation:2},szene);d.parent=g;d.position.y=.128;d.material=m;d.billboardMode=BB.TransformNode.BILLBOARDMODE_Y;d.isPickable=false;d.alphaIndex=50;CREW.dampf=m;g.setEnabled(false);CREW.tasse=g}
 
 /* ---------- Figur laden ---------- */
 /* Hautporen: gekachelte Feinzeichnung, im Browser gerechnet (Babylon-Detailkarte: R Helligkeit, G/A Neigung, B Rauheit) */
@@ -78,25 +78,28 @@ function rigRechnen(){/* aus Haltungsangaben R.lok (Drehung je Knochen im Modell
 /* ---------- Drehbuch ---------- */
 const STAND=(()=>{const h=rad(140),f=[Math.sin(h),0,Math.cos(h)],l=[f[2],0,-f[0]];return {h,x:AB.x-f[0]*.50+l[0]*.155,z:AB.z-f[2]*.50+l[2]*.155}})();
 const pm=(x,z)=>[x/MASS,z/MASS],/* Lift: Mitte der Kabine und ein Punkt auf der Türachse im Raum; der Weg führt gerade durch die Tür */LK=ort(LIFT.w,LIFT.mitte-.1,0),LP=ort(LIFT.w,4.55,0),
- WEG={rein:[pm(LK[0],LK[2]),pm(LP[0],LP[2]),pm(2.3,2.95),[STAND.x,STAND.z]],raus:[[STAND.x,STAND.z],pm(2.3,2.5),pm(LP[0],LP[2]),pm(LK[0],LK[2])],start:-1.0,ab:-.35,a:3.5,b:8.35,ende:12.5,schluss:13.35};
+ WEG={rein:[pm(LK[0],LK[2]),pm(LP[0],LP[2]),pm(2.3,2.95),[STAND.x,STAND.z]],raus:[[STAND.x,STAND.z],pm(2.3,2.5),pm(LP[0],LP[2]),pm(LK[0],LK[2])],start:-1.0,ab:-.35,a:3.5,b:8.35,ende:11.75,schluss:12.6};
 /* zurückgelegter Anteil bei Anfahren (Dauer an) und Abbremsen (ab), dazu die Geschwindigkeit */
-const fahrt=(a,an,ab)=>{const A=1-an/2-ab/2;return {s:a<an?a*a/2/an/A:a<1-ab?(a-an/2)/A:1-(1-a)*(1-a)/2/ab/A,v:Math.min(1,a/an,(1-a)/ab)}};
-const bez=(P,t)=>{const u=1-t;return [0,1].map(k=>u*u*u*P[0][k]+3*u*u*t*P[1][k]+3*u*t*t*P[2][k]+t*t*t*P[3][k])};
+const fahrt=(a,an,ab)=>{const A=1-an/2-ab/2,r=x=>x*x*x-x*x*x*x/2;return {s:a<an?an*r(a/an)/A:a<1-ab?(a-an/2)/A:1-ab*r((1-a)/ab)/A,v:glatt(0,an,a)*(1-glatt(1-ab,1,a))}};
+const bezRoh=(P,t)=>{const u=1-t;return [0,1].map(k=>u*u*u*P[0][k]+3*u*u*t*P[1][k]+3*u*t*t*P[2][k]+t*t*t*P[3][k])};
+/* Punkt nach zurückgelegter Weglänge (Anteil 0…1): gleichmäßiges Tempo. Nach dem reinen Kurvenparameter trippelte sie erst und schoss dann los, das sah nach Moonwalk aus */
+const bez=(P,s)=>{let L=P.lang;if(!L){L=[0];let p=bezRoh(P,0);for(let i=1;i<=200;i++){const q=bezRoh(P,i/200);L.push(L[i-1]+Math.hypot(q[0]-p[0],q[1]-p[1]));p=q}P.lang=L}
+ const z=klemm(s)*L[200];let a=0,b=200;while(b-a>1){const m=(a+b)>>1;if(L[m]<=z)a=m;else b=m}return bezRoh(P,(a+(z-L[a])/((L[b]-L[a])||1))/200)};
 /* Bodenpunkt und Blickrichtung des Körpers zur Zeit t */
 function bodenPunkt(t){const h0=STAND.h,h1=rad(14);
  if(t<WEG.a){const a=klemm((t-WEG.ab)/(WEG.a-WEG.ab)),{s,v}=fahrt(a,.15,.28),p=bez(WEG.rein,klemm(s)),q=bez(WEG.rein,klemm(s+.02)),r=bez(WEG.rein,klemm(s)-.02),w=Math.atan2(q[0]-r[0],q[1]-r[1]),ww=w<0?w+TAU:w;return {p,h:ww+(h0-ww)*glatt(.70,1,a),v}}
  if(t<WEG.b)return {p:[STAND.x,STAND.z],h:h0+(h1-h0)*glatt(5.8,7.1,t),v:0};
- const a=klemm((t-WEG.b)/(WEG.ende-WEG.b)),{s,v}=fahrt(a,.22,.2),p=bez(WEG.raus,s),q=bez(WEG.raus,Math.min(1,s+.02)),r=bez(WEG.raus,Math.max(0,s-.02)),w=Math.atan2(q[0]-r[0],q[1]-r[1]);return {p,h:h1+(w-h1)*glatt(0,.3,a),v}}
+ const a=klemm((t-WEG.b)/(WEG.ende-WEG.b)),{s,v}=fahrt(a,.3,.22),p=bez(WEG.raus,s),q=bez(WEG.raus,Math.min(1,s+.02)),r=bez(WEG.raus,Math.max(0,s-.02)),w=Math.atan2(q[0]-r[0],q[1]-r[1]);return {p,h:h1+(w-h1)*glatt(-.02,.24,a),v}}
 /* ---------- Gang ----------
    Ablauf eines Doppelschritts je Bein (0 = Ferse setzt auf, 0,62 = Zehen lösen sich, 1 = nächstes Aufsetzen), nach den üblichen Kurven des menschlichen Gangs:
    Ferse auf → Fuß flach → Ferse hebt ab, Abrollen über den Ballen → Bein schwingt dicht über dem Boden nach vorn. TAKT = Dauer eines Schritts in s. */
-const TAKT=.60,STANDZEIT=.62;
+const TAKT=.58,STANDZEIT=.62;
 const kurve=(K,x)=>{for(let i=1;i<K.length;i++)if(x<=K[i][0]){const a=K[i-1],b=K[i];return a[1]+(b[1]-a[1])*glatt(a[0],b[0],x)}return K[K.length-1][1]};
 const NICK=[[0,-.27],[.09,0],[.34,0],[.50,.40],[.62,.98],[.66,.98],[.84,.02],[.93,-.24],[1,-.27]],   /* Fußneigung: + = Ferse hoch */
- KNIE=[[0,4],[.13,13],[.34,5],[.44,10],[.52,24],[.62,44],[1,44]];                                                /* Kniebeugung des tragenden Beins, Grad */
+ KNIE=[[0,6],[.13,11],[.34,6],[.44,11],[.52,24],[.62,42],[1,42]];                                                /* Kniebeugung des tragenden Beins, Grad */
 /* seite 0 rechts, 1 links: Standort (p), Richtung, Abrollwinkel, Anteil am Doppelschritt */
-function fuss(seite,t){const k=Math.floor((t/TAKT-seite)/2),L=(2*k+seite)*TAKT,ziel=l=>{const b=bodenPunkt(l+.44*TAKT),s=seite?1:-1,c=Math.cos(b.h),n=Math.sin(b.h),q=.074-.016*b.v;return {p:[b.p[0]+c*s*q,b.p[1]-n*s*q],h:b.h+s*.08}};
- const A=ziel(L),B=ziel(L+2*TAKT),V=ziel(L-2*TAKT),ph=(t-L)/TAKT/2,w=(X,Y)=>klemm((Math.hypot(X.p[0]-Y.p[0],X.p[1]-Y.p[1])+Math.abs(X.h-Y.h)*.12)/.62),an=w(V,A),ab=w(A,B),nick=kurve(NICK,ph);
+function fuss(seite,t){const k=Math.floor((t/TAKT-seite)/2),L=(2*k+seite)*TAKT,ziel=l=>{const b=bodenPunkt(l+.50*TAKT),s=seite?1:-1,c=Math.cos(b.h),n=Math.sin(b.h),q=.074-.016*b.v;return {p:[b.p[0]+c*s*q,b.p[1]-n*s*q],h:b.h+s*.08}};
+ const A=ziel(L),B=ziel(L+2*TAKT),V=ziel(L-2*TAKT),ph=(t-L)/TAKT/2,w=(X,Y)=>klemm((Math.hypot(X.p[0]-Y.p[0],X.p[1]-Y.p[1])+Math.abs(X.h-Y.h)*.20)/1.05),an=w(V,A),ab=w(A,B),nick=kurve(NICK,ph);
  if(ph<STANDZEIT||ab<.02)return {...A,y:0,nick:nick<0?ph<.5?nick*an:0:ph<=STANDZEIT||ab>=.02?nick*ab:0,ph:ph,stark:ph<.31?an:ab};
  const x=(ph-STANDZEIT)/(1-STANDZEIT),e=glatt(0,1,x);return {p:[mix(A.p[0],B.p[0],e),mix(A.p[1],B.p[1],e)],h:A.h+(B.h-A.h)*e,y:Math.sin(x*Math.PI)*(.014+.016*ab),nick:nick*ab,ph,stark:ab}}
 /* Lage des Fußgelenks: Drehpunkt ist der Ballen beim Abrollen, die Ferse beim Aufsetzen */
@@ -108,7 +111,7 @@ function beckenHoehe(t){const R=CREW.rig,I=R.idx,O=R.ort,l1=vk.len(vk.sub(O[I['l
  return S/5-(O[I['upperleg01.L']][1]-O[0][1])}
 const HUEFTVOR=.022;   /* Hüftgelenk steht im Stand knapp vor dem Fußgelenk */
 /* Zweigelenk: liefert Mittelgelenk für Ziel z, Pol = Richtung, in die das Gelenk zeigt */
-function gelenk2(a,z,l1,l2,pol){let d=vk.sub(z,a),l=vk.len(d);const m=(l1+l2)*.9985;if(l>m){z=vk.add(a,vk.n(d),m);d=vk.sub(z,a);l=m}l=Math.max(l,Math.abs(l1-l2)+.02);const r=vk.n(d),k=(l1*l1-l2*l2+l*l)/(2*l),h=Math.sqrt(Math.max(0,l1*l1-k*k));let p=vk.add(pol,r,-vk.dot(pol,r));p=vk.n(p);return {m:vk.add(vk.add(a,r,k),p,h),z,p}}
+function gelenk2(a,z,l1,l2,pol,weich=0){let d=vk.sub(z,a),l=vk.len(d);const m=(l1+l2)*.9985;/* weich: läuft sanft in die Streckung, statt einzurasten */if(weich&&l>m-weich){l=m-weich*Math.exp(-(l-m+weich)/weich);z=vk.add(a,vk.n(d),l);d=vk.sub(z,a)}if(l>m){z=vk.add(a,vk.n(d),m);d=vk.sub(z,a);l=m}l=Math.max(l,Math.abs(l1-l2)+.02);const r=vk.n(d),k=(l1*l1-l2*l2+l*l)/(2*l),h=Math.sqrt(Math.max(0,l1*l1-k*k));let p=vk.add(pol,r,-vk.dot(pol,r));p=vk.n(p);return {m:vk.add(vk.add(a,r,k),p,h),z,p}}
 
 function crewHaltung(t){const R=CREW.rig,I=R.idx,b=bodenPunkt(t),phase=t/TAKT*Math.PI,v=b.v,yq=w=>qk.achse(YACHSE,w),xq=w=>qk.achse([1,0,0],w),zq=w=>qk.achse([0,0,1],w);
  const greif=glatt(3.25,4.25,t)*(1-glatt(4.95,5.85,t)),gruss=glatt(6.2,7.0,t)*(1-glatt(8.5,9.3,t)),lok=R.lok=[],F=R.fertig=[];
@@ -129,7 +132,7 @@ function crewHaltung(t){const R=CREW.rig,I=R.idx,b=bodenPunkt(t),phase=t/TAKT*Ma
  {const vz=glatt(2.1,2.7,t)*(1-glatt(5.2,5.6,t)),vg=glatt(5.95,6.4,t)*(1-glatt(8.35,8.8,t)),z=lokal(ger).map((q,i)=>mix(mix(q,gT[i],vz),gC[i],vg)),sp=k=>{const n=Math.floor(t/.83+k*.37),h=i=>{const x=Math.sin(i*127.1+k*311.7)*43758.5;return x-Math.floor(x)-.5};return mix(h(n-1),h(n),glatt(0,.07,(t/.83+k*.37-n)*.83))},ay=klemm(z[0]-g[0],-.38,.38)+sp(1)*.075,ax=klemm(z[1]-g[1]-nick,-.2,.25)+sp(2)*.04;for(const e of ['eye.L','eye.R'])lok[I[e]]=qk.mul(yq(ay),xq(ax))}
  /* Beine */
  for(const [s,n] of [['.L',1],['.R',0]]){const H=I['upperleg01'+s],Kn=I['lowerleg01'+s],A=I['foot'+s],Ze=I['toe2-1'+s];rigRechnen();const a=R.x[H],hk=vk.sub(R.ort[Kn],R.ort[H]),ka=vk.sub(R.ort[A],R.ort[Kn]),{f,qf,ort:ziel}=knoechel(n,t);
-  const pol=[Math.sin(mix(b.h,f.h,.6)),.05,Math.cos(mix(b.h,f.h,.6))],q=gelenk2(a,ziel,vk.len(hk),vk.len(ka),pol);
+  const pol=[Math.sin(mix(b.h,f.h,.6)),.05,Math.cos(mix(b.h,f.h,.6))],q=gelenk2(a,ziel,vk.len(hk),vk.len(ka),pol,.022);
   R.q[H]=qk.rahmen(hk,[0,0,1],vk.sub(q.m,a),q.p);F[H]=1;R.q[Kn]=qk.rahmen(ka,[0,0,1],vk.sub(q.z,q.m),q.p);F[Kn]=1;R.q[A]=qf;F[A]=1;lok[Ze]=xq(-Math.max(0,f.nick)*.75)}
  rigRechnen();
  /* Arme */
@@ -174,12 +177,13 @@ function teeZeit(d){const m=d.getHours()*60+d.getMinutes();if(m<TEEZEIT.ab||m>=T
  if(TEEZEIT.tag===null)try{TEEZEIT.tag=localStorage.getItem('lernraum_tee')||''}catch(_){TEEZEIT.tag=''}
  if(TEEZEIT.tag===tag||document.hidden||!tHoch||!CREW.bereit||CREW.an||LR.runde||unterwegs()||!aufBruecke()||!$('dlg').hidden)return false;
  teeBringen();if(!CREW.an)return false;TEEZEIT.tag=tag;try{localStorage.setItem('lernraum_tee',tag)}catch(_){}toast('17:01 Uhr · Tea Time');return true}
-function crewSchritt(jetzt){if(!CREW.bereit)return;if(CREW.tasse.isEnabled()){CREW.dampf.setFloat('t',jetzt/1000);CREW.dampf.setFloat('an',LICHT.an)}
+function crewSchritt(jetzt){if(!CREW.bereit)return;if(CREW.tasse.isEnabled()){CREW.dampf.setFloat('t',jetzt/1000);CREW.dampf.setFloat('an',LICHT.an);
+  /* Luftzug: sie geht zur Lifttür, der Dampf zieht ihr nach und beruhigt sich langsam wieder */const tz=CREW.an?CREW.fest!=null?CREW.fest:(jetzt-CREW.t0)/1000:99,zz=glatt(WEG.b+.2,WEG.b+1.3,tz)*(1-glatt(WEG.ende-.6,WEG.ende+.3,tz)),dz=Math.min(.1,Math.max(0,(jetzt-(CREW.zugT||jetzt))/1000));CREW.zugT=jetzt;CREW.zug=(CREW.zug||0)+(zz-(CREW.zug||0))*(1-Math.exp(-dz*(zz>(CREW.zug||0)?3:.9)));CREW.wind=((CREW.wind||0)+CREW.zug*dz*1.1)%500;CREW.dampf.setFloat('weg',CREW.wind);CREW.dampf.setFloat('zug',CREW.zug*(.85+.15*Math.sin(jetzt/430)))}
  if(!CREW.an)return;const t=CREW.fest!=null?CREW.fest:(jetzt-CREW.t0)/1000;if(K.modus!=='bruecke'||LR.runde||t>WEG.schluss){crewEnde();return}
- /* Tür: auf, wenn sie kommt und geht, dazwischen zu */liftTuer(t<2.1||t>WEG.b+.9&&t<WEG.ende-.25);
+ /* Tür: auf, wenn sie kommt und geht, dazwischen zu */liftTuer(t<2.1||t>WEG.b+.6&&t<WEG.ende-.2);
  crewHaltung(t);if(CREW.klirr&&!CREW.geklirrt){CREW.geklirrt=true;ton('tasse')}
  /* Blick des Captains folgt sanft, außer man schaut sich selbst um */
- if(zieh)CREW.schwenk=false;if(CREW.schwenk){/* zur Lifttür, mit ihr zum Tee und wieder zurück */const k=glatt(-1,0,t)*(1-glatt(12.9,13.3,t)),x=mix(-.52,-.27,glatt(.8,3,t)*(1-glatt(9,10.6,t)));K.blick.x=CREW.blick0.x+(x-CREW.blick0.x)*k;K.blick.y=CREW.blick0.y+(-.13-CREW.blick0.y)*k}}
+ if(zieh)CREW.schwenk=false;if(CREW.schwenk){/* zur Lifttür, mit ihr zum Tee und wieder zurück */const k=glatt(-1,0,t)*(1-glatt(WEG.ende+.4,WEG.schluss-.05,t)),x=mix(-.52,-.27,glatt(.8,3,t)*(1-glatt(WEG.b+.4,WEG.b+1.9,t)));K.blick.x=CREW.blick0.x+(x-CREW.blick0.x)*k;K.blick.y=CREW.blick0.y+(-.13-CREW.blick0.y)*k}}
 /* für „Einstellungen“: welche Uniform steckt wirklich in dieser offizierin.js? */
 function uniformArt(){return new Promise(r=>{if(typeof OFFIZIERIN==='undefined'){r('');return}const i=new Image();i.onerror=()=>r('nicht lesbar');i.onload=()=>{const n=128,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,n,n);const p=x.getImageData(0,0,n,n).data;let frei=0,hell=0;for(let k=0;k<p.length;k+=4){if(p[k+3]<128)frei++;else if(Math.max(p[k],p[k+1],p[k+2])>50)hell++}r(frei>20?'mit durchsichtigen Stellen':hell<200?'ganz schwarz, nichts durchsichtig':'geschlossen, nichts durchsichtig')};i.src=OFFIZIERIN.tex.stoff})}
 function crewEnde(){CREW.an=false;liftTuer(false,true);crewZeigen(false);if(!CREW.klirr)CREW.tasse.setEnabled(false);BR.schatten.getShadowMap().refreshRate=BB.RenderTargetTexture.REFRESHRATE_RENDER_ONCE}
