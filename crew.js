@@ -77,13 +77,16 @@ function rigRechnen(){/* aus Haltungsangaben R.lok (Drehung je Knochen im Modell
 
 /* ---------- Drehbuch ---------- */
 const STAND=(()=>{const h=rad(140),f=[Math.sin(h),0,Math.cos(h)],l=[f[2],0,-f[0]];return {h,x:AB.x-f[0]*.50+l[0]*.155,z:AB.z-f[2]*.50+l[2]*.155}})();
-const pm=(x,z)=>[x/MASS,z/MASS],WEG={rein:[pm(2.9,4.9),pm(2.85,3.9),pm(2.45,2.9),[STAND.x,STAND.z]],raus:[[STAND.x,STAND.z],pm(2.3,2.6),pm(2.65,3.6),pm(2.9,4.9)],ab:.7,a:3.5,b:8.35,ende:11.2};
+const pm=(x,z)=>[x/MASS,z/MASS],/* Lift: Mitte der Kabine und ein Punkt auf der Türachse im Raum; der Weg führt gerade durch die Tür */LK=ort(LIFT.w,LIFT.mitte-.1,0),LP=ort(LIFT.w,4.55,0),
+ WEG={rein:[pm(LK[0],LK[2]),pm(LP[0],LP[2]),pm(2.3,2.95),[STAND.x,STAND.z]],raus:[[STAND.x,STAND.z],pm(2.3,2.5),pm(LP[0],LP[2]),pm(LK[0],LK[2])],start:-1.0,ab:-.35,a:3.5,b:8.35,ende:12.5,schluss:13.35};
+/* zurückgelegter Anteil bei Anfahren (Dauer an) und Abbremsen (ab), dazu die Geschwindigkeit */
+const fahrt=(a,an,ab)=>{const A=1-an/2-ab/2;return {s:a<an?a*a/2/an/A:a<1-ab?(a-an/2)/A:1-(1-a)*(1-a)/2/ab/A,v:Math.min(1,a/an,(1-a)/ab)}};
 const bez=(P,t)=>{const u=1-t;return [0,1].map(k=>u*u*u*P[0][k]+3*u*u*t*P[1][k]+3*u*t*t*P[2][k]+t*t*t*P[3][k])};
 /* Bodenpunkt und Blickrichtung des Körpers zur Zeit t */
 function bodenPunkt(t){const h0=STAND.h,h1=rad(14);
- if(t<WEG.a){const a=klemm((t-WEG.ab)/(WEG.a-WEG.ab)),s=a<.72?a*1.0/.86:1-Math.pow((1-a)/.28,2)*.28*.5/.86,p=bez(WEG.rein,klemm(s)),q=bez(WEG.rein,klemm(s+.02)),r=bez(WEG.rein,klemm(s)-.02),w=Math.atan2(q[0]-r[0],q[1]-r[1]),ww=w<0?w+TAU:w;return {p,h:ww+(h0-ww)*glatt(.70,1,a),v:a<.72?1:(1-a)/.28}}
+ if(t<WEG.a){const a=klemm((t-WEG.ab)/(WEG.a-WEG.ab)),{s,v}=fahrt(a,.15,.28),p=bez(WEG.rein,klemm(s)),q=bez(WEG.rein,klemm(s+.02)),r=bez(WEG.rein,klemm(s)-.02),w=Math.atan2(q[0]-r[0],q[1]-r[1]),ww=w<0?w+TAU:w;return {p,h:ww+(h0-ww)*glatt(.70,1,a),v}}
  if(t<WEG.b)return {p:[STAND.x,STAND.z],h:h0+(h1-h0)*glatt(5.8,7.1,t),v:0};
- const a=klemm((t-WEG.b)/(WEG.ende-WEG.b)),s=a<.25?a*a/.25*.5/.875:(a-.125)/.875,p=bez(WEG.raus,s),q=bez(WEG.raus,Math.min(1,s+.02)),r=bez(WEG.raus,Math.max(0,s-.02)),w=Math.atan2(q[0]-r[0],q[1]-r[1]);return {p,h:h1+(w-h1)*glatt(0,.3,a),v:Math.min(1,a/.25)}}
+ const a=klemm((t-WEG.b)/(WEG.ende-WEG.b)),{s,v}=fahrt(a,.22,.2),p=bez(WEG.raus,s),q=bez(WEG.raus,Math.min(1,s+.02)),r=bez(WEG.raus,Math.max(0,s-.02)),w=Math.atan2(q[0]-r[0],q[1]-r[1]);return {p,h:h1+(w-h1)*glatt(0,.3,a),v}}
 /* ---------- Gang ----------
    Ablauf eines Doppelschritts je Bein (0 = Ferse setzt auf, 0,62 = Zehen lösen sich, 1 = nächstes Aufsetzen), nach den üblichen Kurven des menschlichen Gangs:
    Ferse auf → Fuß flach → Ferse hebt ab, Abrollen über den Ballen → Bein schwingt dicht über dem Boden nach vorn. TAKT = Dauer eines Schritts in s. */
@@ -163,7 +166,7 @@ function crewHaltung(t){const R=CREW.rig,I=R.idx,b=bodenPunkt(t),phase=t/TAKT*Ma
 /* ---------- Ablauf ---------- */
 function teeBringen(wer=1){if(CREW.an)return;if(!aufBruecke()||!$('dlg').hidden){if($('dlg').hidden)toast('Tee wird auf der Brücke serviert.');return}if(!crewBauen()){toast('Einen Moment, die Crew kommt gleich an Bord.');return}
  if(wer===2&&!CREW.zwei){crewZwei(()=>teeBringen(2));return}
- CREW.wer=wer;CREW.an=true;CREW.t0=performance.now()-WEG.ab*1000;CREW.klirr=false;CREW.geklirrt=false;CREW.blick0={x:K.blick.x,y:K.blick.y};CREW.schwenk=true;crewZeigen(true);CREW.tasse.setEnabled(true);BR.schatten.getShadowMap().refreshRate=1;ton('tuer')}
+ CREW.wer=wer;CREW.an=true;CREW.t0=performance.now()-WEG.start*1000;CREW.klirr=false;CREW.geklirrt=false;CREW.blick0={x:K.blick.x,y:K.blick.y};CREW.schwenk=true;crewZeigen(true);CREW.tasse.setEnabled(true);BR.schatten.getShadowMap().refreshRate=1;liftTuer(true)}
 /* Tea Time: täglich 17:01 Uhr (Rechnerzeit) kommt der Tee von selbst, einmal am Tag. Läuft im Sekundentakt der Bildanzeige mit, kein eigener Zeitgeber.
    Ist gerade ein Dialog, eine Runde oder die Außenansicht offen, wartet sie bis 17:15. */
 const TEEZEIT={ab:17*60+1,bis:17*60+15,tag:null};
@@ -172,11 +175,12 @@ function teeZeit(d){const m=d.getHours()*60+d.getMinutes();if(m<TEEZEIT.ab||m>=T
  if(TEEZEIT.tag===tag||document.hidden||!tHoch||!CREW.bereit||CREW.an||LR.runde||unterwegs()||!aufBruecke()||!$('dlg').hidden)return false;
  teeBringen();if(!CREW.an)return false;TEEZEIT.tag=tag;try{localStorage.setItem('lernraum_tee',tag)}catch(_){}toast('17:01 Uhr · Tea Time');return true}
 function crewSchritt(jetzt){if(!CREW.bereit)return;if(CREW.tasse.isEnabled()){CREW.dampf.setFloat('t',jetzt/1000);CREW.dampf.setFloat('an',LICHT.an)}
- if(!CREW.an)return;const t=CREW.fest!=null?CREW.fest:(jetzt-CREW.t0)/1000;if(K.modus!=='bruecke'||LR.runde||t>WEG.ende){crewEnde();return}
+ if(!CREW.an)return;const t=CREW.fest!=null?CREW.fest:(jetzt-CREW.t0)/1000;if(K.modus!=='bruecke'||LR.runde||t>WEG.schluss){crewEnde();return}
+ /* Tür: auf, wenn sie kommt und geht, dazwischen zu */liftTuer(t<2.1||t>WEG.b+.9&&t<WEG.ende-.25);
  crewHaltung(t);if(CREW.klirr&&!CREW.geklirrt){CREW.geklirrt=true;ton('tasse')}
  /* Blick des Captains folgt sanft, außer man schaut sich selbst um */
- if(zieh)CREW.schwenk=false;if(CREW.schwenk){const k=glatt(.6,2.6,t)*(1-glatt(9.2,11.2,t));K.blick.x=CREW.blick0.x+(-.27-CREW.blick0.x)*k;K.blick.y=CREW.blick0.y+(-.13-CREW.blick0.y)*k}}
+ if(zieh)CREW.schwenk=false;if(CREW.schwenk){/* zur Lifttür, mit ihr zum Tee und wieder zurück */const k=glatt(-1,0,t)*(1-glatt(12.9,13.3,t)),x=mix(-.52,-.27,glatt(.8,3,t)*(1-glatt(9,10.6,t)));K.blick.x=CREW.blick0.x+(x-CREW.blick0.x)*k;K.blick.y=CREW.blick0.y+(-.13-CREW.blick0.y)*k}}
 /* für „Einstellungen“: welche Uniform steckt wirklich in dieser offizierin.js? */
 function uniformArt(){return new Promise(r=>{if(typeof OFFIZIERIN==='undefined'){r('');return}const i=new Image();i.onerror=()=>r('nicht lesbar');i.onload=()=>{const n=128,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,n,n);const p=x.getImageData(0,0,n,n).data;let frei=0,hell=0;for(let k=0;k<p.length;k+=4){if(p[k+3]<128)frei++;else if(Math.max(p[k],p[k+1],p[k+2])>50)hell++}r(frei>20?'mit durchsichtigen Stellen':hell<200?'ganz schwarz, nichts durchsichtig':'geschlossen, nichts durchsichtig')};i.src=OFFIZIERIN.tex.stoff})}
-function crewEnde(){CREW.an=false;crewZeigen(false);if(!CREW.klirr)CREW.tasse.setEnabled(false);BR.schatten.getShadowMap().refreshRate=BB.RenderTargetTexture.REFRESHRATE_RENDER_ONCE}
+function crewEnde(){CREW.an=false;liftTuer(false,true);crewZeigen(false);if(!CREW.klirr)CREW.tasse.setEnabled(false);BR.schatten.getShadowMap().refreshRate=BB.RenderTargetTexture.REFRESHRATE_RENDER_ONCE}
 addEventListener('keydown',e=>{const wer={k:2,t:1}[e.key.toLowerCase()]||0;if(!wer||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;if(/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;if(!$('dlg').hidden||LR.runde)return;e.preventDefault();teeBringen(wer)});

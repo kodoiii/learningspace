@@ -196,7 +196,7 @@ function schleife(){const jetzt=performance.now(),dt=Math.min(.25,(jetzt-tAlt)/1
    for(const m of BR.schein||[]){m.setFloat('t',t);m.setFloat('an',an)}for(const m of BR.pulte)m.setFloat('hell',1.25*an*(1+.04*Math.sin(t*2.3)));BR.emblem.setFloat('hell',1.2*an);
    if(GRAFIK.stufe>0&&TIEFE){const v=BR.vol.material;v.setTexture('tiefe',TIEFE.getDepthMap());v.setVector3('auge',kam.position);v.setVector3('blick',K.richt);v.setVector2('bild',new BB.Vector2(maschine.getRenderWidth(),maschine.getRenderHeight()));v.setFloat('t',t);v.setFloat('an',1)}
    if(SPIEGEL)SPIEGEL.mirrorPlane.d=BR.g.position.y}
-  crewSchritt(jetzt);if(UMG.bereit&&!CREW.bereit&&tHoch&&jetzt-tHoch>2500&&s)crewBauen();
+  crewSchritt(jetzt);liftSchritt(dt);if(UMG.bereit&&!CREW.bereit&&tHoch&&jetzt-tHoch>2500&&s)crewBauen();
   if(TIEFE)TIEFE.enabled=s&&GRAFIK.stufe>0;nebenbilder(jetzt,s)}
  STERNE.t.setFloat('pr',Math.max(.8,maschine.getRenderHeight()/1000));
  const B=LR.runde&&!LR.runde.ende?LR.runde.bereich:null;

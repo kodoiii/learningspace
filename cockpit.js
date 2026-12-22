@@ -56,14 +56,16 @@ function brueckeBauen(){const g=new BB.TransformNode('bruecke',szene);BR.g=g;g.v
  for(const [r,b,f,k] of [[2.62,.028,0xffa75a,2.2],[4.55,.02,0x5b9bff,2.0]]){dreh('lichtlinie',[[r-b/2,.004],[r+b/2,.004]],0,360,160,neon(f,k),{schatten:false});for(const s of [-1,1])dreh('fassung',[[r+s*.034-.012,.005],[r+s*.034+.012,.005]],0,360,160,M.metall)}
  for(let i=0;i<24;i++){const a=i*15+7.5;netzPlatte('fuge',a,2.68,4.5,.012,M.bronze)}
  for(let i=0;i<48;i++)netzPlatte('fuge2',i*7.5,4.6,5.5,.008,M.dunkel);
+ /* die Ringe lassen die Lifttür frei */
+ const wandRing=(n,prof,w0,w1,k,mat,o={})=>{for(const [a,b] of [[w0,LIFT.w-LIFT.b],[LIFT.w+LIFT.b,w1]]){const t=(b-a)/(w1-w0);dreh(n,prof,a,b,Math.ceil(k*t),mat,o.quer?{...o,quer:o.quer*t}:o)}};
  /* Wand: Sockel mit Lichtvoute, gepolsterte Brüstung, dahinter Lichtvoute und Holzlamellen, Gesims */
- dreh('sockel',[[5.68,0],[5.68,.1],[5.5,.12]],W0,W1,96,M.dunkel);dreh('sockellicht',[[5.66,.03],[5.66,.075]],W0,W1,96,neon(0xff9a48,2.4),{schatten:false});
+ wandRing('sockel',[[5.68,0],[5.68,.1],[5.5,.12]],W0,W1,96,M.dunkel);wandRing('sockellicht',[[5.66,.03],[5.66,.075]],W0,W1,96,neon(0xff9a48,2.4),{schatten:false});
  const br=[];for(let i=0;i<=14;i++){const t=i/14;br.push([5.5-.075*Math.sin(t*Math.PI)**.6,.14+.74*t])}
- dreh('bruestung',br,W0,W1,120,M.filz,{glatt:true,blk:true});
- dreh('handlauf',[[5.5,.88],[5.4,.9],[5.37,.94],[5.38,.99],[5.42,1.01],[5.56,1.01],[5.6,.98],[5.6,.9]],W0,W1,120,M.furnier,{glatt:true,quer:12});
- dreh('voutenlicht',[[5.74,1.0],[5.62,1.0]],W0,W1,120,neon(0xffa050,3.2),{schatten:false});
- dreh('wand',[[5.76,.9],[5.76,3.95]],W0,W1,120,M.dunkel,{blk:true});
- {const l=polster('lamelle',.062,2.86,.06,.014,5,M.lamelle,null,{uv:1.6});const k=[];for(let w=W0+3;w<W1-2;w+=.98){if(Math.abs((w-W0)/24.4-Math.round((w-W0)/24.4))<.075)continue;const p=ort(w,5.69,2.5);k.push(BB.Matrix.RotationY(-rad(w)).multiply(BB.Matrix.Translation(...p)))}l.thinInstanceAdd(k);l.alwaysSelectAsActiveMesh=true}
+ wandRing('bruestung',br,W0,W1,120,M.filz,{glatt:true,blk:true});
+ wandRing('handlauf',[[5.5,.88],[5.4,.9],[5.37,.94],[5.38,.99],[5.42,1.01],[5.56,1.01],[5.6,.98],[5.6,.9]],W0,W1,120,M.furnier,{glatt:true,quer:12});
+ wandRing('voutenlicht',[[5.74,1.0],[5.62,1.0]],W0,W1,120,neon(0xffa050,3.2),{schatten:false});
+ wandRing('wand',[[5.76,.9],[5.76,3.95]],W0,W1,120,M.dunkel,{blk:true});
+ {const l=polster('lamelle',.062,2.86,.06,.014,5,M.lamelle,null,{uv:1.6});const k=[];for(let w=W0+3;w<W1-2;w+=.98){if(Math.abs(w-LIFT.w)<LIFT.b+1.7||Math.abs((w-W0)/24.4-Math.round((w-W0)/24.4))<.075)continue;const p=ort(w,5.69,2.5);k.push(BB.Matrix.RotationY(-rad(w)).multiply(BB.Matrix.Translation(...p)))}l.thinInstanceAdd(k);l.alwaysSelectAsActiveMesh=true}
  for(let i=0;i<=10;i++){const w=W0+i*24.4,q=polster('pilaster',i%10?.2:.3,4.35,.22,.05,8,M.metall,p=>[p[0],p[1],p[2]+.1*glatt(.8,2.1,p[1])],{uv:1.2,wirft:true});const p=ort(w,5.72,2.17);q.position.set(...p);q.rotation.y=-rad(w);
   const s=polster('pilasterlicht',.022,3.0,.012,.005,3,neon(i%10?0x6aa4ff:0xffa75a,1.9),null,{schatten:false});s.parent=q;s.position.set(0,.1,.114)}
  dreh('gesims',[[5.76,3.95],[5.5,3.95],[5.42,4.0],[5.4,4.1],[5.44,4.2],[5.5,4.24]],W0,W1,120,M.metall,{glatt:true});
@@ -91,7 +93,7 @@ function brueckeBauen(){const g=new BB.TransformNode('bruecke',szene);BR.g=g;g.v
  /* Podest: Nussholz mit Metallkante, Licht darunter */
  {const c=[0,1.1];dreh('podest',[[0,.17],[.9,.17],[1.9,.17]],0,360,96,M.furnier,{mitte:c,quer:1,blk:true});dreh('podestkante',[[1.9,.17],[1.905,.178],[1.99,.178],[2.02,.165],[2.02,.12],[1.98,.105]],0,360,96,M.metall,{mitte:c,glatt:true});
   dreh('podestlicht',[[1.98,.1],[1.96,.04]],0,360,96,neon(0xffa050,3.2),{mitte:c,schatten:false});dreh('podestfuss',[[1.95,.1],[1.95,0]],0,360,96,M.schwarz,{mitte:c});dreh('podestlinie',[[1.52,.173],[1.535,.173]],0,360,96,neon(0xffa75a,1.5),{mitte:c,schatten:false})}
- sesselBauen(M);pulteBauen(M);schirmeBauen(M);ablageBauen(M);volumenBauen();
+ sesselBauen(M);pulteBauen(M);schirmeBauen(M);ablageBauen(M);liftBauen(M);volumenBauen();
  /* Punktlicht von oben mit weichem Schatten */
  const sp=new BB.SpotLight('oben',v3(0,4.66,.1),v3(0,-1,.12),rad(118),1.6,szene);sp.parent=g;sp.diffuse=new BB.Color3(1,.86,.7);sp.specular=sp.diffuse;sp.intensity=9;sp.falloffType=BB.Light.FALLOFF_PHYSICAL;sp.radius=.25;sp.shadowMinZ=.5;sp.shadowMaxZ=7;BR.spot=sp;
  const sg=new BB.ShadowGenerator(1024,sp);sg.usePercentageCloserFiltering=true;sg.filteringQuality=BB.ShadowGenerator.QUALITY_HIGH;sg.bias=.004;sg.normalBias=.01;for(const m of BR.werfer)sg.addShadowCaster(m,true);sg.getShadowMap().refreshRate=BB.RenderTargetTexture.REFRESHRATE_RENDER_ONCE;BR.schatten=sg;
@@ -99,6 +101,34 @@ function brueckeBauen(){const g=new BB.TransformNode('bruecke',szene);BR.g=g;g.v
  for(const m of BR.alle)m.alwaysSelectAsActiveMesh=false;
  konsolenMalen()}
 function netzPlatte(name,w,r0,r1,b,mat){const a=rad(w),s=Math.sin(a),c=-Math.cos(a),q=[-c*b/2,s*b/2],P=[],N=[],U=[];for(const r of [r0,r1])for(const k of [-1,1]){P.push(r*s+q[0]*k,.005,r*c+q[1]*k);N.push(0,1,0);U.push(r,k*b)}return netz(name,P,N,U,[0,1,2,2,1,3],mat)}
+
+/* ---------- Turbolift: Schiebetür in der Wand rechts, dahinter eine kleine Kabine ----------
+   Die Türflügel sind Stücke eines Rings hinter der Wand (Halbmesser 5,82) und drehen sich um die Raummitte zur Seite. Kabine nur gezeichnet, solange die Tür offen ist. */
+const LIFT={w:119,b:8.7,h:3.45,k:0,ziel:0,mitte:6.95,fluegel:[],kabine:null};
+function liftBauen(M){const {w,b,h}=LIFT,an=(m,r,y,q=0)=>{m.position.set(...ort(w+q,r,y));m.rotation.y=-rad(w+q);return m};
+ for(const s of [-1,1]){const g=new BB.TransformNode('liftfluegel',szene);g.parent=BR.g;LIFT.fluegel.push(g);const a=s<0?w-b-.3:w,e=s<0?w:w+b+.3,o=(x={})=>Object.assign({eltern:g},x);
+  dreh('lifttuer',[[5.82,.01],[5.82,h+.03]],a,e,12,M.metall,o({blk:true}));dreh('liftfeld',[[5.82,.5],[5.805,.52],[5.805,h-.42],[5.82,h-.4]],s<0?a+1.6:a+.9,s<0?e-.9:e-1.6,10,M.furnier,o({quer:.9}));
+  for(const y of [.5,h-.4])dreh('liftleiste',[[5.815,y-.02],[5.795,y-.012],[5.795,y+.012],[5.815,y+.02]],a,e,12,M.bronze,o());
+  an(polster('liftkante',.045,h,.07,.012,4,M.chrom,null,o()),5.835,h/2+.01,s*.24);
+  /* Laibung vor und hinter den Flügeln, Lichtleiste */an(polster('liftlaibung',.15,h+.1,.46,.03,8,M.metall,null,{uv:1.2,wirft:true}),5.57,h/2,s*(b+.45));const l=an(polster('liftlicht',.022,h-.3,.012,.005,3,neon(0xffa75a,2),null,{schatten:false}),5.335,h/2,s*(b+.45))}
+ dreh('liftsturz',[[5.84,h],[5.42,h],[5.36,h+.04],[5.36,3.95]],w-b-1.1,w+b+1.1,18,M.metall,{blk:true});dreh('liftschwelle',[[5.6,.006],[6.4,.006]],w-b,w+b,14,M.bronze);
+ {const t=leinwand(512,96),x=t.getContext();x.fillStyle='#000';x.fillRect(0,0,512,96);x.fillStyle=LC.or;x.beginPath();x.roundRect(4,14,60,68,[34,0,0,34]);x.fill();x.fillRect(452,14,26,68);x.fillStyle=LC.la;x.beginPath();x.roundRect(484,14,24,68,[0,24,24,0]);x.fill();x.fillStyle=LC.pf;x.font='600 62px Antonio,"Arial Narrow",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('TURBOLIFT',258,51,370);t.update();
+  const q=BB.MeshBuilder.CreatePlane('liftschild',{width:.98,height:.184,sideOrientation:2},szene);q.parent=BR.g;an(q,5.345,h+.27);q.material=bildMat(t,1.3);q.isPickable=false;q.alphaIndex=20;BR.pulte.push(q.material)}
+ /* Kabine: runder Raum mit Lichtbändern */
+ const k=LIFT.kabine=new BB.TransformNode('liftkabine',szene);k.parent=BR.g;const c=ort(w,LIFT.mitte,0),m=[c[0],c[2]],r=1.14,z0=w+180+50,z1=w+540-50,o=(x={})=>Object.assign({eltern:k,mitte:m,schatten:false},x);
+ const wand=pbr('liftwand',{stoff:'metall',farbe:0xb9b2a8,kachel:[1.2,1.2],relief:.3});wand.emissiveColor=lin(0x6a5138).scale(.5);
+ dreh('liftrund',[[r,0],[r,3.7]],z0,z1,48,wand,o({blk:true,glatt:true}));for(const y of [.35,1.25,2.15,3.05])dreh('liftband',[[r-.012,y-.05],[r-.012,y+.05]],z0+4,z1-4,48,neon(y===2.15?0x8fb4ff:0xffc58a,1.5),o());
+ dreh('liftboden',[[0,.004],[r,.004]],0,360,40,M.dunkel,o());dreh('liftdecke',[[r,3.7],[.72,3.7]],0,360,48,wand,o());dreh('liftleuchte',[[.72,3.69],[0,3.69]],0,360,40,neon(0xffe2bd,2.6),o());
+ for(const s of [-1,1])an(polster('liftseite',.12,3.7,.44,.03,6,wand,null,{eltern:k,schatten:false}),6.12,1.85,s*(b+.15));
+ k.setEnabled(false)}
+/* Tür auf oder zu, mit Zischen; sofort = ohne Bewegung (Abbruch) */
+function liftTuer(auf,sofort){const z=auf?1:0;if(LIFT.ziel===z&&!sofort)return;LIFT.ziel=z;if(sofort){LIFT.k=z;liftStellen()}else zischen(auf)}
+function liftStellen(){const e=glatt(0,1,LIFT.k);LIFT.fluegel.forEach((g,i)=>g.rotation.y=(i?-1:1)*rad(LIFT.b*.985)*e);const an=LIFT.k>0;if(LIFT.kabine.isEnabled(false)!==an)LIFT.kabine.setEnabled(an)}
+function liftSchritt(dt){if(LIFT.k===LIFT.ziel)return;LIFT.k=klemm(LIFT.k+Math.sign(LIFT.ziel-LIFT.k)*dt/.55);liftStellen()}
+/* Druckluft: gefiltertes Rauschen, am Ende ein leiser Anschlag */
+function zischen(auf){if(!spiel().ton)return;/* legt die Tonausgabe an, falls noch nichts zu hören war */ton('');if(!AC)return;try{const t=AC.currentTime+.01,d=.55,n=AC.createBuffer(1,AC.sampleRate*d|0,AC.sampleRate),q=n.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=Math.random()*2-1;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=n;f.type='bandpass';f.Q.value=.8;f.frequency.setValueAtTime(auf?1500:3400,t);f.frequency.exponentialRampToValueAtTime(auf?3800:1200,t+d*.8);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13,t+.03);g.gain.exponentialRampToValueAtTime(.03,t+.3);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(f).connect(g).connect(AC.destination);s.start(t);
+  const o=AC.createOscillator(),h=AC.createGain();o.frequency.setValueAtTime(95,t+.46);o.frequency.exponentialRampToValueAtTime(48,t+.6);h.gain.setValueAtTime(0,t+.45);h.gain.linearRampToValueAtTime(.09,t+.47);h.gain.exponentialRampToValueAtTime(.001,t+.64);o.connect(h).connect(AC.destination);o.start(t+.45);o.stop(t+.66)}catch(_){}}
 
 /* ---------- Kommandosessel ---------- */
 function sesselBauen(M){const s=new BB.TransformNode('sessel',szene);s.parent=BR.g;s.position.set(0,.17,1.1);s.rotation.y=-.68;BR.sessel=s;const o=(x={})=>Object.assign({eltern:s,wirft:true},x);
