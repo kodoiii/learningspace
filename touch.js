@@ -1,0 +1,43 @@
+/* LearningSpace – Bedienung mit den Fingern (iPad, Tablet) und Web-Fassung (Home-Bildschirm, ohne Internet).
+   TOUCH ist nur auf Geräten ohne Maus wahr (oder zum Testen ?touch=1); am PC bleibt alles, wie es ist. Zwei-Finger-Zoom und Antippen: welt.js */
+'use strict';
+const APFEL=/iPad|iPhone/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;   /* das iPad gibt sich als Mac aus */
+const TOUCH=/[?&]touch=1/.test(location.search)||APFEL||matchMedia('(hover:none) and (pointer:coarse)').matches;
+const WEB=!!document.querySelector('meta[name="lernraum-web"]');
+const ALSAPP=navigator.standalone===true||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;
+/* Text für PC oder Finger */
+const pcOder=(pc,finger)=>TOUCH?finger:pc;
+/* Eingabefeld: am Tablet nicht von selbst die Bildschirmtastatur öffnen, sie verdeckt den halben Dialog */
+const fokus=i=>{if(!TOUCH)i.focus()};
+/* Fenster im Hintergrund? (auf dem iPad ist hasFocus nicht verlässlich) */
+const istDa=()=>TOUCH?!document.hidden:document.hasFocus();
+/* Datei teilen statt herunterladen („In Dateien sichern“, AirDrop); false = geht hier nicht */
+function teilen(name,text,typ,sonst){if(!TOUCH||!navigator.canShare)return false;try{const f=new File([text],name,{type:typ.split(';')[0]});if(!navigator.canShare({files:[f]}))return false;navigator.share({files:[f]}).catch(e=>{if(e.name!=='AbortError')sonst()});return true}catch(_){return false}}
+/* Knopf „Einfügen“: liest die Zwischenablage (das iPad fragt kurz mit „Einsetzen“ nach) */
+const einKnopf=()=>TOUCH&&navigator.clipboard&&navigator.clipboard.readText?'<div class="zeile" style="margin-top:10px"><button id="wein2">Einfügen</button><span class="m" id="wein2m"></span></div>':'';
+function einKnopfAn(ein){const b=document.getElementById('wein2');if(b)b.onclick=()=>navigator.clipboard.readText().then(t=>{if(!t.trim()){document.getElementById('wein2m').textContent='Die Zwischenablage ist leer.';return}ein.value=t;ein.dispatchEvent(new Event('input'));document.getElementById('wein2m').textContent='✓ eingefügt'},()=>{document.getElementById('wein2m').textContent='Ging nicht: Feld lange antippen, dann „Einsetzen“.'})}
+
+if(TOUCH){document.body.classList.add('touch');
+ for(const n of ['gesturestart','gesturechange'])addEventListener(n,e=>e.preventDefault(),{passive:false});   /* Safari soll nicht die ganze Seite vergrößern */
+ addEventListener('contextmenu',e=>{if(e.target.id==='c')e.preventDefault()});
+ /* Safari gibt Töne erst nach einem Fingertipp frei, auch nach Anrufen oder App-Wechsel */
+ addEventListener('pointerup',()=>{if(typeof AC!=='undefined'&&AC&&AC.state!=='running')AC.resume().catch(()=>{})},{capture:true});
+ /* Dialog bleibt über der Bildschirmtastatur */
+ const v=window.visualViewport;if(v){const s=document.documentElement.style,an=()=>{s.setProperty('--sh',v.height+'px');s.setProperty('--so',v.offsetTop+'px')};v.addEventListener('resize',an);v.addEventListener('scroll',an);an()}
+ addEventListener('focusout',()=>setTimeout(()=>{if(!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))scrollTo(0,0)},80));
+ /* iPadOS nimmt Seiten im Hintergrund manchmal die Grafik weg: neu starten, der Lernstand ist gespeichert. Nicht in Schleife */
+ document.getElementById('c').addEventListener('webglcontextlost',()=>{let alt=0;try{alt=+sessionStorage.getItem('lernraum_neu')||0;sessionStorage.setItem('lernraum_neu',Date.now())}catch(_){}
+  if(Date.now()-alt<60000){toast('Zu wenig Speicher: andere Apps schließen oder Grafik auf „einfach“ stellen',true);return}
+  const neu=()=>{if(!document.hidden)location.reload()};document.addEventListener('visibilitychange',neu);setTimeout(neu,300)})}
+
+/* ---------- Web-Fassung ---------- */
+if(WEB){if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+ if('serviceWorker' in navigator){const erst=!navigator.serviceWorker.controller,t0=performance.now();let da=false;
+  /* neue Fassung: nur gleich beim Start umschalten, nie mitten im Lernen */
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!erst&&!da&&performance.now()-t0<15000){da=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{if(r.waiting&&!erst)r.waiting.postMessage('neu');
+   if(erst)navigator.serviceWorker.ready.then(()=>{const los=()=>{if(document.getElementById('start')||!document.getElementById('dlg').hidden)setTimeout(los,1000);else toast('Läuft jetzt auch ohne Internet')};los()})}).catch(()=>{})}}
+/* Hinweis vor dem ersten Start: Lernstand von Safari und vom Home-Bildschirm sind getrennt, darum zuerst das Symbol anlegen */
+function dlgHome(dann){let schon=false;try{schon=!!localStorage.getItem('lernraum_home')}catch(_){}
+ if(!WEB||!APFEL||ALSAPP||schon){dann();return}
+ dlg('<h2>Zuerst auf den Home-Bildschirm</h2><div>So startet LearningSpace wie eine App, im ganzen Bild und auch ohne Internet:</div><ol class="wliste"><li>In Safari auf <b>Teilen</b> tippen (Kästchen mit Pfeil nach oben).</li><li><b>„Zum Home-Bildschirm“</b> wählen und bestätigen.</li><li>LearningSpace ab jetzt immer über dieses <b>Symbol</b> öffnen.</li></ol><div class="m">Bitte gleich am Anfang: Dein Lernstand liegt beim Symbol und in Safari getrennt.</div><div class="zeile"><button id="dhw">Hier im Browser weitermachen</button></div>',()=>{document.getElementById('dhw').onclick=()=>{try{localStorage.setItem('lernraum_home','1')}catch(_){}dlgZu();dann()}})}

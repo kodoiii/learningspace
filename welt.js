@@ -1,0 +1,223 @@
+/* LearningSpace – Planetensystem, Kamera, Effekte, Bildaufbereitung, Schleife (Babylon.js). */
+'use strict';
+/* ---------- Licht draußen ---------- */
+const sonne=new BB.DirectionalLight('sonne',v3(-.45,-.62,-.5).normalize(),szene);sonne.diffuse=new BB.Color3(1,.93,.82);sonne.specular=sonne.diffuse;sonne.intensity=3.4;
+const himmelLicht=new BB.HemisphericLight('himmelLicht',v3(0,1,0),szene);himmelLicht.diffuse=new BB.Color3(.42,.55,.95);himmelLicht.groundColor=new BB.Color3(.34,.20,.12);himmelLicht.specular=BB.Color3.Black();himmelLicht.intensity=.75;
+const gruppe=new BB.TransformNode('inseln',szene);
+const DRAUSSEN=[];/* Planeten, Kristalle und Gegner rechnen ihr Licht selbst; eingeschaltet würden beide Lichter nur jedes Material der Brücke zusätzlich belasten */
+sonne.setEnabled(false);himmelLicht.setEnabled(false);
+/* Kristallstufen: grau, rot, orange, gelb, grün, gold */
+const MAT=FARBE.map((f,i)=>{const m=new BB.ShaderMaterial('kristall'+i,szene,'kristall',{attributes:['position','normal'],uniforms:['world','viewProjection','auge','so','farbe','glut','t']});m.setColor3('farbe',lin(f));m.setFloat('glut',[.12,.75,.75,.7,.7,1.15][i]);m.backFaceCulling=false;return m});
+const KGEO=(()=>{/* Kristall: sechsseitiges Prisma mit zwei Spitzen */const P=[],N=[],I=[],k=(y,r,o)=>[0,1,2,3,4,5].map(i=>[r*Math.sin((i+o)*TAU/6),y,r*Math.cos((i+o)*TAU/6)]),a=k(.10,.17,0),b=k(-.12,.15,0),o=[0,.33,0],u=[0,-.29,0];
+ const tri=(x,y,z)=>{const e=y.map((q,i)=>q-x[i]),f=z.map((q,i)=>q-x[i]);let n=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]];const l=Math.hypot(...n),m=[0,1,2].map(i=>(x[i]+y[i]+z[i])/3);n=n.map(q=>q/l);if(n[0]*m[0]+n[1]*m[1]*.3+n[2]*m[2]<0)n=n.map(q=>-q);for(const q of [x,y,z]){I.push(P.length/3);P.push(...q);N.push(...n)}};
+ for(let i=0;i<6;i++){const j=(i+1)%6;tri(o,a[i],a[j]);tri(a[i],b[i],a[j]);tri(a[j],b[i],b[j]);tri(b[i],u,b[j])}const d=new BB.VertexData();d.positions=P;d.normals=N;d.indices=I;return d})();
+
+/* ---------- Schilder: feste Größe am Bildschirm ---------- */
+const SCHILDER=new Set();
+function schild(text,gross,farbe){const c=document.createElement('canvas').getContext('2d'),fs=gross?66:46,fo='600 '+fs+'px Antonio, sans-serif';c.font=fo;c.letterSpacing='3px';const h=fs+20,cap=Math.round(h*.42),w=Math.ceil(c.measureText(text).width)+cap+44,t=leinwand(w,h),x=t.getContext();
+ x.fillStyle='rgba(0,0,0,.72)';x.beginPath();x.roundRect(0,0,w,h,[h/2,10,10,h/2]);x.fill();x.fillStyle=farbe||LC.or;x.beginPath();x.roundRect(0,0,cap,h,[h/2,0,0,h/2]);x.fill();x.font=fo;x.letterSpacing='3px';x.fillStyle=farbe?LC.pf:'#fff';x.textBaseline='middle';x.fillText(text,cap+20,h/2+3);t.update();
+ const m=BB.MeshBuilder.CreatePlane('schild',{size:1,sideOrientation:2},szene),k=(gross?.036:.026)/h;m.material=bildMat(t,1);m.material.depthFunction=WELT.innen?0:BB.Constants.ALWAYS;m.billboardMode=BB.TransformNode.BILLBOARDMODE_ALL;m.isPickable=false;m.alphaIndex=WELT.innen?10:200;m.mass=[w*k,h*k];m.bild=t;m.text=text;SCHILDER.add(m);return m}
+function schildWeg(m){SCHILDER.delete(m);m.bild.dispose();m.material.dispose();m.dispose()}
+function schilderSetzen(){const p=kam.position,q=v3(),r=kam.getDirection(v3(0,0,1));for(const m of SCHILDER){if(!m.parent)continue;m.getAbsolutePosition();q.copyFrom(m.absolutePosition).subtractInPlace(p);const d=Math.max(.1,Math.abs(BB.Vector3.Dot(q,r)))*Math.tan(kam.fov/2)/Math.tan(rad(25));const k=m.klein?.62*d:d;m.scaling.set(m.mass[0]*k,m.mass[1]*k,1)}}
+
+/* ---------- Planetenwelten: Fach = Planet, Thema = Umlaufbahn, Frage = Kristall ----------
+   Immer nur ein Planet groß im Ursprung; die übrigen stehen klein in der Ferne. Wechsel nur per Warp (reise). */
+const REISE={t0:-1e9,dauer:2600,seite:-1};
+/* Draußen steht immer nur ein einziger Planet (WELT.vorn). Ein neuer wird erst beim Warp dorthin gebaut und ersetzt den alten in der Mitte des Flugs. */
+function weltBauen(){const auf=!!BR.g&&!LR.runde&&nahBruecke(4);
+ for(const m of [...SCHILDER])schildWeg(m);for(const o of gruppe.getChildren())o.dispose(false,false);planetenWeg();DRAUSSEN.length=0;
+ bossWeg();WELT.inseln.clear();WELT.huegel.clear();WELT.kristalle.clear();WELT.klick=[];WELT.aktiv=null;WELT.heiss=null;WELT.vorn=null;REISE.t0=-1e9;brueckeSetzen();sonneSetzen(BR.az);
+ const G=gliederung(),F=faecherListe();WELT.welt=weltenVerteilen(F.map(o=>o.fach));if(!F.some(o=>o.fach===WELT.fach)||G.size&&!G.has(WELT.fach)&&!WELT.gewaehlt)WELT.fach=(F.find(o=>G.has(o.fach))||F[0]).fach;
+ if(tHoch){planetLaden(WELT.fach);WELT.vorn=WELT.fach;planetenOrte(performance.now())}
+ konsolenMalen();if(!LR.runde)heimNach(auf)}
+function planetLaden(fach){const P=PLANETEN[WELT.welt.get(fach)],R=3*P.k,th=[...(gliederung().get(fach)||new Map())],ins=new BB.TransformNode('welt',szene),eb=new BB.TransformNode('ebene',szene),i=faecherListe().findIndex(o=>o.fach===fach);ins.parent=gruppe;eb.parent=ins;
+  const klickbar=(m,u)=>{m.userData=u;m.isPickable=true;WELT.klick.push(m)};
+  const seed=1+(parseInt(kennung(fach),36)%97)*.37,rl=rad([2.5,-2,1.5,-2.5][i%4]),ax=v3(Math.sin(rl),1,Math.sin(rl)*.6).normalize(),pl=planetBauen(P,R,seed,eb,true,ax);klickbar(pl.kugel,{art:'planet',fach,name:P.name});
+  const sch=schild(inselText(fach),true);sch.parent=ins;sch.userData={fach};
+  /* Umlaufbahnen in der Äquatorebene, bei Ringplaneten außerhalb des Rings */
+  const innen=P.ring?P.ring[1]*R*1.10:R*1.42,schritt=Math.min(.24*R,1.1*R/Math.max(1,th.length)),lage=pl.kugel.rotationQuaternion,bahnen=new BB.TransformNode('bahnen',szene);bahnen.parent=eb;bahnen.rotationQuaternion=lage.clone();
+  th.forEach(([thema,Q],k)=>{const ro=innen+k*schritt,hg=new BB.TransformNode('bahn',szene),nei=P.ring?0:rad(3.5)*(k%2?1:-1);hg.parent=bahnen;hg.rotation.z=nei;const dr=new BB.TransformNode('orbit',szene);dr.parent=hg;
+   const b=[];for(let j=0;j<=200;j++){const a=j/200*TAU;b.push(v3(ro*Math.sin(a),0,ro*Math.cos(a)))}const bl=BB.MeshBuilder.CreateTube('bahnlinie',{path:b,radius:.007,tessellation:5},szene);bl.material=WELT.bahnMat;bl.parent=hg;bl.isPickable=false;bl.alphaIndex=8;
+   const w=[1.25,-1.2,.75,-.7,1.7,-1.7][k%6],ts=schild(thema.toUpperCase(),false,LC.la);ts.parent=hg;ts.position.set(ro*Math.sin(w),.42,ro*Math.cos(w));klickbar(ts,{art:'thema',fach,thema});hg.userData={schild:ts,orbit:dr,fach,thema};
+   Q.forEach((q,n)=>{const a=(n+.5*(k%2))/Q.length*TAU,m=new BB.Mesh('kristall',szene);KGEO.applyToMesh(m);m.material=MAT[q.box];m.parent=dr;m.position.set(ro*Math.sin(a),0,ro*Math.cos(a));
+    klickbar(m,{art:'kristall',id:q.id,fach:q.fach,thema:q.thema,basis:0,phase:n*.9});DRAUSSEN.push(m);WELT.kristalle.set(q.id,m)});
+   WELT.huegel.set(fach+'|'+thema,hg)});
+  ins.userData={art:'planet',fach,R,abpl:P.abpl||1,name:P.name,planet:pl,schild:sch,ebene:eb,bahnen,r:innen+Math.max(0,th.length-1)*schritt+.4};WELT.inseln.set(fach,ins);
+  WELT.radius=ins.userData.r;schildLage(ins);return ins}
+function planetWeg(fach){const ins=WELT.inseln.get(fach);if(!ins)return;const weg=new Set(ins.getChildMeshes());WELT.klick=WELT.klick.filter(m=>!weg.has(m));for(const m of [...SCHILDER])if(weg.has(m))schildWeg(m);
+ for(let k=DRAUSSEN.length;k--;)if(weg.has(DRAUSSEN[k]))DRAUSSEN.splice(k,1);for(const [k,m] of WELT.kristalle)if(weg.has(m))WELT.kristalle.delete(k);for(const [k,h] of WELT.huegel)if(h.userData.fach===fach)WELT.huegel.delete(k);
+ for(const m of ins.userData.planet.mats){PLANETMATS.splice(PLANETMATS.indexOf(m),1);m.dispose()}WELT.inseln.delete(fach);ins.dispose(false,false)}
+const planetBereit=ins=>ins.getChildMeshes().every(m=>!m.material||m.material.isReady(m));
+WELT.bahnMat=leucht('bahn',0x7fa8ff,.5);WELT.bahnMat.alpha=.28;WELT.bahnMat.disableDepthWrite=true;
+function schildLage(ins){const u=ins.userData,want=inselText(u.fach),li=K.modus==='bruecke';if(u.schild.text!==want||!!u.schild.links!==li){const a=u.schild,n=schild(want,true);if(li){n.bakeTransformIntoVertices(BB.Matrix.Translation(.5,0,0));n.links=true}n.parent=ins;n.userData=a.userData;schildWeg(a);u.schild=n}const s=u.schild;s.position.x=li?u.R*.98:0;s.position.y=li?u.R*u.abpl*.80:u.R*u.abpl*1.12+.55}
+/* Warp zu einem anderen Planeten: 2,6 s. true, wenn eine Reise beginnt */
+function reise(fach){if(fach===WELT.fach||!faecherListe().some(o=>o.fach===fach))return false;for(const f of [...WELT.inseln.keys()])if(f!==WELT.vorn)planetWeg(f);WELT.fach=fach;WELT.gewaehlt=true;WELT.heiss=null;$('tip').style.display='none';konsolenMalen();
+ if(fach===WELT.vorn){REISE.t0=-1e9;return true}
+ if(tHoch)planetLaden(fach).setEnabled(false);REISE.t0=performance.now();warp();return true}
+/* nach dem ersten Bild: das Schiff kommt aus dem Warp, der erste Planet wird erst jetzt gebaut */
+function ankunft(){if(WELT.inseln.size)return;planetLaden(WELT.fach).setEnabled(false);WELT.vorn=null;REISE.t0=WARP.t0=performance.now()-REISE.dauer*.45;vorrat()}
+/* Programme der übrigen Planeten in Ruhe im Hintergrund übersetzen, damit der erste Warp dorthin nicht wartet */
+const VORRAT=[];
+function vorrat(){if(!maschine.getCaps().parallelShaderCompile)return;const arten=[...new Set([...WELT.welt.values()].map(w=>PLANETEN[w].art))];const k=BB.MeshBuilder.CreateSphere('vorrat',{diameter:.1,segments:1},szene);k.setEnabled(false);
+ const eins=()=>{if(!unterwegs()){const a=arten.shift();if(a==null)return;const m=planetMat('planet',['#define ART '+a]);PLANETMATS.pop();m.isReady(k);VORRAT.push(m)}setTimeout(eins,500)};setTimeout(eins,3500)}
+const unterwegs=()=>performance.now()-REISE.t0<REISE.dauer;
+function planetenOrte(jetzt){let a=(jetzt-REISE.t0)/REISE.dauer;
+ if(a>=.5&&WELT.vorn!==WELT.fach&&WELT.inseln.has(WELT.fach)){const n=WELT.inseln.get(WELT.fach);if(planetBereit(n)){planetWeg(WELT.vorn);n.setEnabled(true);WELT.vorn=WELT.fach}else{/* Warp hält an, bis der Planet fertig ist */REISE.t0=WARP.t0=jetzt-REISE.dauer*.5;a=.5}}
+ const ins=WELT.inseln.get(WELT.vorn);if(!ins)return;const p=ins.position;if(a>=1)p.set(0,0,0);else if(a<.5){const e=Math.pow(a/.5,2.6);p.set(REISE.seite*62*e,-3*e,40*e)}else{const e=Math.pow(1-(a-.5)/.5,4);p.set(BR.ziel.x*e,BR.ziel.y*e,-1100*e)}}
+/* steht der Betrachter auf der Brücke, zieht sie ohne Kamerafahrt mit um */
+function heimNach(auf){heim();if(auf&&K.modus==='bruecke'){K.az=K.soll.az;K.el=K.soll.el;K.dist=K.soll.dist;K.ziel.copyFrom(K.soll.ziel)}}
+function kristallSetzen(q,ok){const m=WELT.kristalle.get(q.id);if(!m)return;m.material=MAT[q.box];WELT.effekte.push({m,t0:performance.now(),ok});
+ if(ok)funken(m,q.box>=4?0xffd75a:0x7dff9a);
+ const ins=WELT.inseln.get(q.fach);if(ins)schildLage(ins)}
+const wo=m=>{m.computeWorldMatrix(true);return m.getAbsolutePosition().clone()};
+function funken(m,farbe,n,weit){funkenBei(wo(m),farbe,n,weit)}
+function funkenBei(w,farbe,n=60,weit=1){const p=[],I=[];for(let i=0;i<n;i++){const u=Math.random()*2-1,a=Math.random()*TAU,s=Math.sqrt(1-u*u),k=(1.5+Math.random()*1.5)*weit;p.push(s*Math.cos(a)*k,(Math.abs(u)+.3)*k,s*Math.sin(a)*k);I.push(i)}
+ const m=new BB.Mesh('funken',szene);m.setVerticesData('position',p);m.setIndices(I);m.isPickable=false;m.alwaysSelectAsActiveMesh=true;m.alphaIndex=300;
+ const t=new BB.ShaderMaterial('funken',szene,'funken',{attributes:['position'],uniforms:['view','projection','ort','a','px','gr','farbe'],needAlphaBlending:true});t.pointsCloud=true;t.alphaMode=BB.Engine.ALPHA_ONEONE;t.disableDepthWrite=true;t.setVector3('ort',w);t.setFloat('a',0);t.setFloat('gr',.24*Math.sqrt(weit));t.setFloat('px',maschine.getRenderHeight());t.setColor3('farbe',lin(farbe));m.material=t;WELT.effekte.push({pt:m,t0:performance.now()})}
+function feier(){const F=[0xffcc99,0xffffff,0xa9c6ff];for(let i=0;i<6;i++)setTimeout(()=>{const w=K.ziel.add(v3((Math.random()-.5)*K.dist*.5,K.dist*(.1+Math.random()*.25),(Math.random()-.5)*K.dist*.5));funkenBei(w,F[i%F.length],110,K.dist/12)},i*180)}
+
+/* ---------- Warp: Sterne ziehen sich zu Linien. Fluchtpunkt = Flugrichtung des Schiffs (Welt −z, Mitte der Frontscheibe), unabhängig vom Blick ---------- */
+const WARP={t0:-1e9,n:900};
+S3.warpVertexShader='precision highp float;attribute vec3 position;attribute vec2 ecke;attribute vec3 farbe;uniform mat4 view;uniform mat4 projection;uniform float a;uniform float st;uniform float nah;varying vec2 vE;varying vec3 vF;void main(){float z=-nah-mod(position.z-a*170.,110.);vec3 p=vec3(position.xy,z-ecke.y*(.6+st*30.));vec2 r=normalize(vec2(-position.y,position.x));p.xy+=r*ecke.x*(.012+.0011*-p.z);p.z=min(p.z,-nah*.6);gl_Position=projection*vec4(mat3(view)*p,1.);vE=ecke;vF=farbe;}';
+S3.warpFragmentShader='precision highp float;varying vec2 vE;varying vec3 vF;uniform float st;void main(){float a=exp(-vE.x*vE.x*4.)*smoothstep(0.,.12,vE.y)*pow(clamp(1.-vE.y,0.,1.),1.3);gl_FragColor=vec4(vF*a*st*.95,1.);}';
+(()=>{const P=[],E=[],C=[],I=[];for(let i=0;i<WARP.n;i++){const a=Math.random()*TAU,r=1.6+Math.pow(Math.random(),.7)*20,z=Math.random()*110,u=Math.random(),h=.55+.45*Math.random(),c=[(.62+.26*u)*h,(.78+.16*u)*h,h]   /* nur bläulich-weiß */,b=P.length/3;for(const [x,y] of [[-1,0],[1,0],[1,1],[-1,1]]){P.push(Math.cos(a)*r,Math.sin(a)*r*.7,z);E.push(x,y);C.push(...c)}I.push(b,b+1,b+2,b,b+2,b+3)}
+ const m=new BB.Mesh('warp',szene);m.setVerticesData('position',P);m.setVerticesData('ecke',E,false,2);m.setVerticesData('farbe',C,false,3);m.setIndices(I);m.isPickable=false;m.alwaysSelectAsActiveMesh=true;m.alphaIndex=5;
+ const t=new BB.ShaderMaterial('warp',szene,'warp',{attributes:['position','ecke','farbe'],uniforms:['view','projection','a','st','nah'],needAlphaBlending:true});t.alphaMode=BB.Engine.ALPHA_ONEONE;t.backFaceCulling=false;t.disableDepthWrite=true;t.setFloat('a',0);t.setFloat('st',0);m.material=t;m.setEnabled(false);WARP.m=m;WARP.t=t})();
+function warp(){WARP.t0=performance.now();ton('warp')}
+function warpZeichnen(jetzt){const a=(jetzt-WARP.t0)/REISE.dauer,an=a<1;if(WARP.m.isEnabled()!==an)WARP.m.setEnabled(an);const st=an?glatt(0,.34,a)*(1-glatt(.66,1,a)):0;WARP.t.setFloat('a',jetzt/1000%1100);WARP.t.setFloat('st',st);WARP.t.setFloat('nah',BR.g&&BR.g.visible?13:2);LICHT.puls=st;return st}
+
+/* ---------- Kamera: Kreisen um ein Ziel, weich nachgeführt ---------- */
+const K={az:.6,el:.55,dist:40,ziel:v3(),soll:{az:.6,el:.55,dist:40,ziel:v3()},ruhe:0,nah:1,modus:'bruecke',blick:{x:0,y:0},bl:{x:0,y:0}};
+const nahBruecke=d=>BB.Vector3.Distance(kam.position,BR.eye)<d;
+const aufBruecke=()=>K.modus==='bruecke'&&!LR.runde&&nahBruecke(3);
+function heim(){K.blick.x=K.blick.y=0;K.nah=1;if(K.modus==='bruecke'&&BR.g){K.soll.az=nahWinkel(K.az,BR.az);K.soll.dist=BR.dist;K.soll.el=BR.el;K.soll.ziel.copyFrom(BR.ziel);return}K.soll.dist=Math.max(26,(WELT.radius||8)/.33);K.soll.el=VONOBEN;K.soll.az=nahWinkel(K.az,BR.az);K.soll.ziel.set(0,0,0)}
+function ansichtWechseln(){K.modus=K.modus==='bruecke'?'aussen':'bruecke';K.feldAuf=null;if(!LR.runde)heim();feldMalen()}
+/* Tele statt Weitwinkel (32° statt 50°): Ringe und Bahnen ohne perspektivische Verzerrung */
+const TELE=rad(32),VONOBEN=rad(12.5);
+/* auf der Brücke (Auge in der Ebene) kippt jedes Planetensystem um 12,5° zum Betrachter, draußen steht es gerade */
+let NEIG=1;function neigen(k){const a=VONOBEN*k;for(const i of WELT.inseln.values()){const e=i.userData.ebene;if(!e.rotationQuaternion)e.rotationQuaternion=new BB.Quaternion();BB.Quaternion.RotationAxisToRef(v3(Math.cos(BR.az),0,-Math.sin(BR.az)),a,e.rotationQuaternion);e.computeWorldMatrix(true)}}
+/* Anflug auf den vorderen Planeten (liegt immer im Ursprung): Planet im oberen Bilddrittel über der Frage */
+function flieg(){const u=WELT.inseln.has(WELT.fach)?WELT.inseln.get(WELT.fach).userData:{r:6};K.soll.dist=Math.max(27,u.r/.36);K.soll.ziel.set(0,-K.soll.dist*.105,0);K.soll.el=VONOBEN;K.soll.az=nahWinkel(K.az,-.35)}
+const nahWinkel=(von,zu)=>{let d=zu-von;d=((d+Math.PI)%TAU+TAU)%TAU-Math.PI;return von+d};
+function kameraSetzen(f,jetzt){K.az+=(K.soll.az-K.az)*f;K.el+=(K.soll.el-K.el)*f;K.dist+=(K.soll.dist-K.dist)*f;BB.Vector3.LerpToRef(K.ziel,K.soll.ziel,f,K.ziel);
+ const c=Math.cos(K.el),p=kam.position;p.set(K.ziel.x+K.dist*c*Math.sin(K.az),K.ziel.y+K.dist*Math.sin(K.el),K.ziel.z+K.dist*c*Math.cos(K.az));
+ const ab=aufBruecke();K.bl.x+=((ab?K.blick.x:0)-K.bl.x)*f;K.bl.y+=((ab?K.blick.y:0)-K.bl.y)*f;
+ const w=K.az+Math.PI+K.bl.x,h=klemm(-K.el+K.bl.y,-1.5,1.5);
+ const b=WELT.boss;if(b){const la=Math.max(0,1-(jetzt-b.lach)/600);if(la>0){p.x+=Math.sin(jetzt*.09)*.25*la;p.y+=Math.cos(jetzt*.11)*.2*la}}
+ K.richt=v3(Math.cos(h)*Math.sin(w),Math.sin(h),Math.cos(h)*Math.cos(w));kam.setTarget(p.add(K.richt));
+ const asp=maschine.getRenderWidth()/maschine.getRenderHeight(),eng=2*Math.atan(.85/asp),zf=(nahBruecke(4)&&K.modus==='bruecke'?Math.max(rad(50),eng)/K.nah:TELE)+LICHT.puls*.10;kam.fov+=(zf-kam.fov)*Math.min(1,f*2)}
+
+/* ---------- Maus ---------- */
+let zieh=null,bewegt=0,schwebT=0,schwebU=0;
+/* Finger: einer dreht, zwei zoomen (draußen und in der Runde Abstand, auf der Brücke Blickwinkel K.nah) */
+const FINGER=new Map();let zwei=null,tippT=-1e9;
+const fingerAbstand=()=>{const [a,b]=[...FINGER.values()];return Math.max(20,Math.hypot(a.x-b.x,a.y-b.y))};
+function zoomen(k){if(K.modus==='bruecke'&&!LR.runde)K.nah=klemm(K.nah*k,1,2.4);else K.soll.dist=klemm(K.soll.dist/k,6,600);K.ruhe=performance.now()}
+function fingerWeg(e){if(!FINGER.delete(e.pointerId))return;if(zwei){zwei=null;const r=[...FINGER.values()][0];zieh=r?{x:r.x,y:r.y}:null}}
+/* Fingertipp: etwas daneben zählt auch; Bordstatus und Kursplan kommen beim ersten Tipp näher, beim zweiten zählt er */
+function tippen(e){let o=treffer(e);for(let i=0;i<8&&!o;i++)o=treffer({clientX:e.clientX+18*Math.cos(i*TAU/8),clientY:e.clientY+18*Math.sin(i*TAU/8)});
+ if(o&&/^(kurs|ziel)$/.test(o.userData.aktion)&&aufBruecke()&&!CREW.an&&WELT.heiss!==o){WELT.heiss=o;WELT.zeile=null;K.nah=1;return}
+ WELT.heiss=null;const j=performance.now();if(o)klick(e,o);else if(j-tippT<350)heim();tippT=o?-1e9:j}
+addEventListener('pointerdown',()=>{if(spiel().ton&&!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(_){}}brumm()},{once:true});
+$('c').addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){FINGER.set(e.pointerId,{x:e.clientX,y:e.clientY});if(FINGER.size===2){zieh=null;bewegt=99;zwei=fingerAbstand()}if(FINGER.size>1)return}zieh={x:e.clientX,y:e.clientY};bewegt=0;try{$('c').setPointerCapture(e.pointerId)}catch(_){}});
+$('c').addEventListener('pointermove',e=>{const fi=FINGER.get(e.pointerId);if(fi){fi.x=e.clientX;fi.y=e.clientY}if(zwei){if(fi&&FINGER.size===2){const d=fingerAbstand();zoomen(d/zwei);zwei=d}return}if(zieh){const dx=e.clientX-zieh.x,dy=e.clientY-zieh.y;bewegt+=Math.abs(dx)+Math.abs(dy);if(K.modus==='bruecke'&&!LR.runde){K.blick.x=klemm(K.blick.x+dx*.003/K.nah,-1.1,1.1);K.blick.y=klemm(K.blick.y+dy*.003/K.nah,-.45,.6)}else{K.soll.az-=dx*.006;K.soll.el=klemm(K.soll.el+dy*.005,.08,1.45)}zieh={x:e.clientX,y:e.clientY};K.ruhe=performance.now()}else{/* höchstens alle 40 ms, die letzte Bewegung geht nie verloren */clearTimeout(schwebU);const r=40-(performance.now()-schwebT),los=()=>{schwebT=performance.now();schweben(e)};if(r<=0)los();else schwebU=setTimeout(()=>{if(!zieh)los()},r)}});
+$('c').addEventListener('pointerup',e=>{if(e.pointerType==='touch'){const war=zieh&&!zwei&&FINGER.size===1;fingerWeg(e);if(FINGER.size)return;zieh=null;if(war&&bewegt<14)tippen(e);return}const war=zieh;zieh=null;if(war&&bewegt<6)klick(e)});
+/* abgebrochenes Ziehen darf nicht hängen bleiben, sonst liefe die volle Bildrate weiter */
+for(const n of ['pointercancel','lostpointercapture'])$('c').addEventListener(n,e=>{fingerWeg(e);if(!FINGER.size)zieh=null});
+$('c').addEventListener('pointerleave',e=>{if(e.pointerType==='touch')return;clearTimeout(schwebU);WELT.heiss=null;$('tip').style.display='none'});
+$('c').addEventListener('wheel',e=>{e.preventDefault();if(K.modus==='bruecke'&&!LR.runde)return;K.soll.dist=klemm(K.soll.dist*Math.exp(e.deltaY*.0012),6,600);K.ruhe=performance.now()},{passive:false});
+$('c').addEventListener('dblclick',e=>{if(!treffer(e))heim()});
+function treffer(e){const nah=BR.g&&BR.g.visible&&nahBruecke(3),t=szene.pick(e.clientX,e.clientY,m=>!!m.userData&&m.isEnabled()&&(WELT.klick.includes(m)||nah&&(BR.schirme.includes(m)||m.userData.art==='blk')),false,kam);
+ if(!t||!t.hit)return null;const o=t.pickedMesh;if(o.userData.aktion==='kurs')o.uv=t.getTextureCoordinates();return o.userData.art==='blk'?null:o}
+function klick(e,o=treffer(e)){if(!o)return;const u=o.userData;if(LR.runde&&!LR.runde.ende)return;if(LR.runde)rundeZu();if(unterwegs())return;
+ if(u.art==='konsole'){ton('piep');if(u.aktion==='dran')rundeStarten({});else if(u.aktion==='ziel')dlgZiel();else if(u.aktion==='erfolge')dlgErfolge();else if(u.aktion==='tee')teeBringen();else if(u.aktion==='neu')dlgHinzufuegen();else{const z=kursZeile(o.uv);if(z)fachWaehlen(z.fach);else dlgKurs()}return}
+ if(u.art==='kristall')rundeStarten({fach:u.fach,thema:u.thema},u.id);else if(u.art==='planet')fachWaehlen(u.fach);else if(u.art==='thema')rundeStarten({fach:u.fach,thema:u.thema});else rundeStarten({fach:u.fach})}
+function schweben(e){const o=treffer(e),tip=$('tip');WELT.heiss=o;WELT.zeile=o&&o.userData.aktion==='kurs'?(kursZeile(o.uv)||{}).fach||null:null;$('c').style.cursor=o?'pointer':'grab';if(!o||/^(kurs|ziel)$/.test(o.userData.aktion)){tip.style.display='none';return}
+ const u=o.userData;let t;if(u.art==='konsole'){const z=u.aktion==='kurs'&&kursZeile(o.uv);t='<b>'+esc(z?z.fach:u.aktion==='kurs'?'Prüfungen':u.tip)+'</b>'+(u.aktion==='kurs'?'<br><span class="m">'+(!z?'Klick = Termine eintragen':z.fach!==WELT.fach?'Klick = mit Warp hinfliegen':z.leer?'Klick = Fragen holen':'Klick = Runde starten')+'</span>':'')}else if(u.art==='kristall'){const q=frageVon(u.id);if(!q)return;t='<b>'+esc(q.f.length>90?q.f.slice(0,90)+'…':q.f)+'</b><br><span class="m">'+STUFEN[q.box]+(q.r+q.w?' · '+q.r+'× richtig, '+q.w+'× falsch':'')+'</span>'}
+ else{const L=LR.daten.fragen.filter(q=>q.fach===u.fach&&(!u.thema||q.thema===u.thema));t='<b>'+esc(u.thema?u.fach+' · '+u.thema:u.fach)+'</b><br><span class="m">'+(u.name?u.name+' · ':'Umlaufbahn · ')+L.length+' Fragen · Klick = '+(u.fach!==WELT.fach?'mit Warp hinfliegen':L.length?'Runde starten':'Fragen holen')+'</span>'}
+ tip.innerHTML=t;tip.style.display='block';tip.style.left=Math.min(innerWidth-370,e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px'}
+
+/* ---------- Umgebungsspiegelung: Cockpit einmal in einen Würfel gerendert und je Rauheit gefiltert ---------- */
+const UMG={noetig:false,laeuft:false,fertig:null};
+function umgebungNeu(){UMG.noetig=true}
+/* ohne das Begrüßungsschild, das nur kurz zu sehen ist */
+const umgebungNetze=()=>[...BR.alle.filter(m=>m.isEnabled()),...BR.schirme.filter(q=>!q.ohneAnzeige),HGRUND.m].filter(m=>!BR.schildTeile.includes(m)&&m.parent!==BR.c.haupt.k);
+function umgebungBauen(){if(UMG.laeuft||!BR.g)return;UMG.noetig=false;UMG.laeuft=true;const alt=UMG.probe,sp=new BB.ReflectionProbe('umg',GRAFIK.stufe>1?256:128,szene,true,true);sp.renderList.push(...umgebungNetze());
+ const p=BB.Vector3.TransformCoordinates(v3(0,2.3,-.2),BR.g.computeWorldMatrix(true));sp.position=p;sp.refreshRate=BB.RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
+ const an=LICHT.an;LICHT.an=1;neonSetzen(1);const c=sp.cubeTexture;let fertig=false;const fl=c.onAfterRenderObservable.add(i=>{if(i===5)fertig=true});szene.customRenderTargets.push(c);
+ const nach=szene.onAfterRenderObservable.add(()=>{if(!fertig)return;szene.onAfterRenderObservable.remove(nach);c.onAfterRenderObservable.remove(fl);szene.customRenderTargets.splice(szene.customRenderTargets.indexOf(c),1);LICHT.an=an;
+  const setzen=()=>{/* eigene Texturhülle: der Würfel wird nie wieder überschrieben */const h=new BB.BaseTexture(szene,true,false);h._texture=c.getInternalTexture();h._texture.incrementReferences();h.isCube=true;h.coordinatesMode=BB.Constants.TEXTURE_CUBIC_MODE;h.gammaSpace=false;h.lodGenerationScale=c.lodGenerationScale;MATS.forEach(m=>{if(m!==BR.mat.stein||!SPIEGEL)m.reflectionTexture=h});UMG.fertig=h;UMG.probe=sp;if(alt)setTimeout(()=>alt.dispose(),500);UMG.laeuft=false;UMG.bereit=true};
+  try{const f=new BB.HDRFiltering(maschine,{hdrScale:1,samples:GRAFIK.stufe>1?512:96}),r=f.prefilter(c,()=>{});if(r&&r.then)r.then(setzen,setzen);else setzen()}catch(e){setzen()}})}
+function neonSetzen(k){for(const m of BR.leucht)m.albedoColor.copyFrom(m.basis).scaleInPlace(m.staerke*k)}
+
+/* ---------- Bildaufbereitung und Grafikstufen (3 = alles … 0 = einfach) ---------- */
+/* feste Stufen, nichts schaltet von selbst um (Wunsch des Nutzers) */
+const GRAFIK={stufe:-1,schritte:[0,14,22,32],namen:['einfach','mittel','hoch','sehr hoch']};
+/* erst alles einstellen, dann einmal bauen (grafik → prepare): sonst übersetzt jede Zeile neue Programme */
+{const i=szene.imageProcessingConfiguration;i.toneMappingEnabled=true;i.toneMappingType=BB.ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL;i.exposure=1.08;i.ditheringEnabled=true;i.ditheringIntensity=1/255;i.contrast=1.06;i.vignetteEnabled=true;i.vignetteWeight=1.6;i.vignetteStretch=.4;i.vignetteColor=new BB.Color4(0,0,0,0);i.vignetteBlendMode=BB.ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY}
+const roehre=new BB.DefaultRenderingPipeline('roehre',true,szene,[kam],false);roehre.imageProcessingEnabled=true;
+roehre.bloomEnabled=true;roehre.bloomThreshold=.92;roehre.bloomWeight=.42;roehre.bloomKernel=72;roehre.bloomScale=.5;
+let SSAO=null,SPIEGEL=null,TIEFE=null;
+function grafik(n){n=klemm(n,0,3);if(n===GRAFIK.stufe)return;GRAFIK.stufe=n;const d=devicePixelRatio||1;maschine.setHardwareScalingLevel(1/((TOUCH?[1,Math.min(d,1.25),Math.min(d,1.5),Math.min(d,2)]:[.75,1,Math.min(d,1.5),Math.min(d,2)])[n]));maschine.resize();
+ roehre.samples=n>=2?4:1;roehre.fxaaEnabled=n<2;roehre.bloomEnabled=n>0;roehre.grainEnabled=n>1;roehre.grain.intensity=3.5;roehre.grain.animated=true;roehre.prepare();
+ if(SSAO){SSAO.dispose();SSAO=null}
+ if(n>=3&&BB.SSAO2RenderingPipeline.IsSupported){SSAO=new BB.SSAO2RenderingPipeline('ssao',szene,{ssaoRatio:.5,blurRatio:.5},[kam],true);SSAO.radius=.5;SSAO.totalStrength=.55;SSAO.base=0;SSAO.samples=16;SSAO.maxZ=40;SSAO.minZAspect=.4;SSAO.textureSamples=4}
+ if(BR.vol){BR.vol.setEnabled(n>0);BR.vol.material.setFloat('schritte',GRAFIK.schritte[n])}
+ spiegelSetzen()}
+function spiegelSetzen(){const n=GRAFIK.stufe,m=BR.mat&&BR.mat.stein;if(!m||!tHoch)return;/* der Bodenspiegel kommt erst nach dem ersten Bild dazu */if(SPIEGEL){m.reflectionTexture=null;SPIEGEL.dispose();SPIEGEL=null}if(n<2){m.reflectionTexture=UMG.fertig;return}
+ const s=new BB.MirrorTexture('spiegel',n>2?1024:512,szene,true,BB.Constants.TEXTURETYPE_HALF_FLOAT);s.mirrorPlane=new BB.Plane(0,-1,0,BR.g.position.y);s.renderList=[...BR.alle.filter(q=>q!==BR.boden&&!/licht(linie)|fassung|fuge/.test(q.name)),...BR.schirme.filter(q=>!q.ohneAnzeige),BR.pultA,HGRUND.m].filter(Boolean);s.adaptiveBlurKernel=20;s.level=1;m.reflectionTexture=s;SPIEGEL=s}
+
+/* ---------- Schleife ---------- */
+function groesse(){maschine.resize()}addEventListener('resize',groesse);
+let tAlt=performance.now(),tHoch=0;
+/* Energie sparen: volle Bildrate (höchstens 60) nur, wenn sich etwas Schnelles bewegt oder jemand Maus/Tasten benutzt; in Ruhe 15, Fenster im Hintergrund 5 Bilder/s. Bildqualität bleibt gleich. */
+const TAKTE={voll:60,ruhe:15,fern:5,letzt:-1e9,wach:0,bilder:0,jetzt:60};
+/* eine Maus, die nur zittert (unter 3 Bildpunkte), weckt nicht */
+let mausX=-99,mausY=-99;
+for(const n of ['pointermove','pointerdown','wheel','keydown','resize','focus'])addEventListener(n,e=>{if(n==='pointermove'){if(Math.hypot(e.clientX-mausX,e.clientY-mausY)<3)return;mausX=e.clientX;mausY=e.clientY}if($('dlg').hidden)TAKTE.wach=performance.now()+1200},{passive:true,capture:true});
+const kameraZieht=j=>{const s=K.soll,frei=K.modus!=='bruecke'&&!LR.runde&&j-K.ruhe>6000;return Math.abs(s.az-K.az)>(frei?.03:.0015)||Math.abs(s.el-K.el)>.0015||Math.abs(s.dist-K.dist)>.004*K.dist||BB.Vector3.Distance(s.ziel,K.ziel)>.02||aufBruecke()&&Math.abs(K.blick.x-K.bl.x)+Math.abs(K.blick.y-K.bl.y)>.002};
+/* Grund für die volle Bildrate (steht in der Anzeige rechts unten), leer = Ruhe */
+function wachGrund(j){const b=WELT.boss;return !tHoch||j-tHoch<8000?'Start':zieh||zwei?'Ziehen':unterwegs()||j-WARP.t0<REISE.dauer?'Warp':CREW.an?'Tee':kameraZieht(j)?'Kamera':WELT.effekte.length?'Effekt':b&&(j-b.t0<4000||j-b.hit<1500||j-b.lach<1500)?'Endgegner':SCHILDAN.v>0&&SCHILDAN.v<1?'Schild':j<TAKTE.wach?'Eingabe':''}
+const bewegtSich=j=>!!wachGrund(j);
+/* Bodenspiegel und Tiefenbild: jedes Bild nur bei bewegter Kamera, sonst jedes zweite, in Ruhe etwa einmal je Sekunde. Nur bei Änderung setzen: jedes Setzen löst sofort ein Neuzeichnen aus */
+function nebenbilder(j,innen){const n=!innen?0:TAKTE.jetzt!==TAKTE.voll?15:kameraZieht(j)?1:2;for(const q of [SPIEGEL,TIEFE&&TIEFE.getDepthMap()])if(q&&q.refreshRate!==n)q.refreshRate=n}
+/* Anzeige rechts unten: wirklich gezeichnete Bilder je Sekunde, Grafikstufe, Grund. Reiner Text, löst kein Neuzeichnen der Szene aus */
+{let n0=0,t0=performance.now();setInterval(()=>{const j=performance.now(),n=TAKTE.bilder,el=$('fps');if(tHoch){TAKTE.fps=(n-n0)/(j-t0)*1000;const g=wachGrund(j),x=Math.round(TAKTE.fps)+' Bilder/s · '+GRAFIK.namen[GRAFIK.stufe]+' · '+(g||(istDa()?'Ruhe':'Hintergrund'));if(el.textContent!==x)el.textContent=x}n0=n;t0=j;if(typeof teeZeit==='function')teeZeit(new Date())},1000)}
+function takt(){const j=performance.now(),n=bewegtSich(j)?TAKTE.voll:istDa()?TAKTE.ruhe:TAKTE.fern;TAKTE.jetzt=n;if(j-TAKTE.letzt<1000/n-4)return;TAKTE.letzt=j;TAKTE.bilder++;schleife()}
+function schleife(){const jetzt=performance.now(),dt=Math.min(.25,(jetzt-tAlt)/1000);tAlt=jetzt;const t=jetzt/1000;
+ if(!zieh&&!LR.runde&&K.modus!=='bruecke'&&jetzt-K.ruhe>6000)K.soll.az+=dt*.05;
+ const f=1-Math.exp(-dt*3.5);NEIG+=((K.modus==='bruecke'&&!LR.runde?1:0)-NEIG)*f;neigen(NEIG);warpZeichnen(jetzt);kameraSetzen(f,jetzt);
+ if(BR.g){const s=K.modus==='bruecke'&&nahBruecke(4);if(s!==BR.g.visible||BR.g.isEnabled()!==s){BR.g.visible=s;BR.g.setEnabled(s)}if(s!==!!WELT.innen){WELT.innen=s;WELT.inseln.forEach(schildLage);for(const m of SCHILDER){m.material.depthFunction=s?0:BB.Constants.ALWAYS;m.alphaIndex=s?10:200}}
+  if(UMG.noetig)umgebungBauen();
+  /* Hochfahren: Licht geht nacheinander an */
+  if(tHoch&&!UMG.laeuft){const a=(jetzt-tHoch)/1000,h=klemm(a/1.8),fl=a<.7?(.35+.65*Math.abs(Math.sin(a*31)*Math.sin(a*13))):1;LICHT.an=glatt(0,1,h)*fl;neonSetzen(glatt(0,.6,h)*fl*(1+LICHT.puls*.9))}
+  LICHT.t=t;const an=LICHT.an;if(s){BR.spot.intensity=9*an;BR.scheibe.setFloat('an',an*(1+LICHT.puls*.3));BR.glas.setVector3('auge',kam.position);BR.glas.setFloat('an',an);
+   schirmeHeben(dt,aufBruecke()&&!unterwegs()&&!CREW.an&&$('dlg').hidden);const sv=schildSchritt(dt,!!tHoch&&$('dlg').hidden);for(const q of BR.schirme){if(q.ohneAnzeige)continue;const m=q.material,z=WELT.heiss===q?1:0;q.heiss=(q.heiss||0)+(z-(q.heiss||0))*Math.min(1,dt*10);m.setFloat('t',t);m.setFloat('an',klemm((jetzt-tHoch)/1000*.8-.5)*(q===BR.c.haupt.mesh?sv:1));m.setFloat('heiss',q.heiss)}
+   for(const m of BR.schein||[]){m.setFloat('t',t);m.setFloat('an',an)}for(const m of BR.pulte)m.setFloat('hell',1.25*an*(1+.04*Math.sin(t*2.3)));BR.emblem.setFloat('hell',1.2*an);
+   if(GRAFIK.stufe>0&&TIEFE){const v=BR.vol.material;v.setTexture('tiefe',TIEFE.getDepthMap());v.setVector3('auge',kam.position);v.setVector3('blick',K.richt);v.setVector2('bild',new BB.Vector2(maschine.getRenderWidth(),maschine.getRenderHeight()));v.setFloat('t',t);v.setFloat('an',1)}
+   if(SPIEGEL)SPIEGEL.mirrorPlane.d=BR.g.position.y}
+  crewSchritt(jetzt);if(UMG.bereit&&!CREW.bereit&&tHoch&&jetzt-tHoch>2500&&s)crewBauen();
+  if(TIEFE)TIEFE.enabled=s&&GRAFIK.stufe>0;nebenbilder(jetzt,s)}
+ STERNE.t.setFloat('pr',Math.max(.8,maschine.getRenderHeight()/1000));
+ const B=LR.runde&&!LR.runde.ende?LR.runde.bereich:null;
+ planetenOrte(jetzt);WELT.inseln.forEach((ins,f)=>{const u=ins.userData;planetSetzen(u.planet,t,WELT.heiss===u.planet.kugel?1:0);u.schild.setEnabled(!unterwegs()&&!LR.runde)});
+ WELT.huegel.forEach(hg=>{const u=hg.userData,mein=!B||!B.thema||B.thema===u.thema&&B.fach===u.fach;u.orbit.rotation.y=t*.025;if(hg.isEnabled(false)!==mein)hg.setEnabled(mein);u.schild.setEnabled(!B?!WELT.innen&&!unterwegs():false)});
+ if(WELT.boss)bossBild(WELT.boss,t,jetzt);
+ for(const m of MAT){m.setVector3('auge',kam.position);m.setVector3('so',SONNE.richt);m.setFloat('t',t)}
+ WELT.kristalle.forEach(m=>{const u=m.userData;m.rotation.y=t*.8+u.phase;const s=m===WELT.aktiv?1.7+Math.sin(t*5)*.15:1;m.scaling.set(s*.62,s*.95,s*.62)});
+ WELT.effekte=WELT.effekte.filter(x=>{const a=(jetzt-x.t0)/1000;
+  if(x.ex){x.ex.material.setFloat('a',Math.min(1,a/1.5));if(a>1.5){x.ex.material.dispose();x.ex.dispose();return false}return true}
+  if(x.pt){x.pt.material.setFloat('a',a);if(a>1.1){x.pt.material.dispose();x.pt.dispose();return false}return true}
+  if(x.m.isDisposed())return false;if(a>.8){x.m.rotation.z=0;return false}const s=1+(x.ok?.9:.5)*Math.sin(a/.8*Math.PI);x.m.scaling.scaleInPlace(s);if(!x.ok)x.m.rotation.z=Math.sin(a*40)*.35*(1-a/.8);return true});
+ schilderSetzen();szene.render();
+}
+function grafikMerken(){try{localStorage.setItem('lernraum_grafik',JSON.stringify({stufe:GRAFIK.stufe}))}catch(_){}}
+function grafikWahl(w){grafik(+w);grafikMerken()}
+/* gespeicherte Stufe; Einträge der früheren Automatik (auto:true, oft heruntergestuft) gelten als „hoch“ */
+function grafikGespeichert(){try{const g=JSON.parse(localStorage.getItem('lernraum_grafik')||'{}');return !g.auto&&[0,1,2,3].includes(g.stufe)?g.stufe:pcOder(2,1)}catch(_){return pcOder(2,1)}}
+function weltStarten(){TIEFE=szene.enableDepthRenderer(kam,false,true,undefined,true);TIEFE.getDepthMap().renderList=BR.alle.filter(m=>!/fuge|linie|fassung/.test(m.name));
+ const u=/[?&]grafik=(\d)/.exec(location.search);if(u)grafik(+u[1]);else{grafik(grafikGespeichert());grafikMerken()}
+ K.az=K.soll.az;K.el=K.soll.el;K.dist=K.soll.dist;K.ziel.copyFrom(K.soll.ziel);LICHT.an=1;groesse();kameraSetzen(1,performance.now());
+ /* Vorlauf ohne Bild: alle Programme gleichzeitig übersetzen lassen, Texturen abwarten, dann erst zeichnen */
+ let stoffDa=false;Promise.all(STOFFWARTE).then(()=>stoffDa=true);const vor=()=>{if(szene.isReady()&&stoffDa)maschine.runRenderLoop(takt);else setTimeout(vor,15)};vor();
+ const los=()=>{if(UMG.bereit&&szene.isReady()){tHoch=performance.now();spiegelSetzen();$('start').classList.add('weg');setTimeout(()=>$('start').remove(),900);WELT.ladezeit=tHoch/1000;setTimeout(ankunft,120)}else setTimeout(los,20)};los()}
