@@ -37,12 +37,18 @@ if(TOUCH){document.body.classList.add('touch');
   const neu=()=>{if(!document.hidden)location.reload()};document.addEventListener('visibilitychange',neu);setTimeout(neu,300)})}
 
 /* ---------- Web-Fassung ---------- */
+const NEU={da:false,sofort:false};
 if(WEB){if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
- if('serviceWorker' in navigator){const erst=!navigator.serviceWorker.controller,t0=performance.now();let da=false;
-  /* neue Fassung: nur gleich beim Start umschalten, nie mitten im Lernen */
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!erst&&!da&&performance.now()-t0<15000){da=true;location.reload()}});
-  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{if(r.waiting&&!erst)r.waiting.postMessage('neu');
-   if(erst)navigator.serviceWorker.ready.then(()=>{const los=()=>{if(document.getElementById('start')||!document.getElementById('dlg').hidden)setTimeout(los,1000);else toast('Läuft jetzt auch ohne Internet')};los()})}).catch(()=>{})}}
+ if('serviceWorker' in navigator){const S=navigator.serviceWorker,erst=!S.controller,t0=performance.now();let da=!erst;
+  /* neue Version ist da: gleich beim Start oder auf Knopfdruck umschalten, sonst beim nächsten Öffnen oder Zurückkehren; nie mitten im Lernen */
+  S.addEventListener('controllerchange',()=>{if(!da){da=true;return}if(NEU.sofort||performance.now()-t0<15000){location.reload();return}NEU.da=true;toast('Neue Version geladen, sie startet beim nächsten Öffnen')});
+  S.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(NEU.da&&!LR.runde&&document.getElementById('dlg').hidden)location.reload();else r.update().catch(()=>{})});
+   if(erst)S.ready.then(()=>{const los=()=>{if(document.getElementById('start')||!document.getElementById('dlg').hidden)setTimeout(los,1000);else toast('Läuft jetzt auch ohne Internet')};los()})}).catch(()=>{})}}
+/* Knopf in den Einstellungen: neue Version suchen, laden und gleich starten. Der Lernstand ist gespeichert */
+async function neueVersion(m){const sag=t=>{m.textContent=t};try{sag('Suche …');if(NEU.da){location.reload();return}const r=await navigator.serviceWorker.getRegistration();if(!r){sag('Hier nicht möglich.');return}
+  NEU.sofort=true;try{await r.update()}catch(_){NEU.sofort=false;sag('Keine Verbindung zum Internet.');return}
+  const n=r.installing||r.waiting;if(!n){NEU.sofort=false;sag('Du hast schon die neueste Version.');return}
+  sag('Neue Version wird geladen, dann startet sie …');n.addEventListener('statechange',()=>{if(n.state==='redundant'){NEU.sofort=false;sag('Laden abgebrochen, bitte noch einmal.')}})}catch(_){NEU.sofort=false;sag('Das hat nicht geklappt.')}}
 /* Hinweis vor dem ersten Start: Lernstand von Safari und vom Home-Bildschirm sind getrennt, darum zuerst das Symbol anlegen */
 function dlgHome(dann){let schon=false;try{schon=!!localStorage.getItem('lernraum_home')}catch(_){}
  if(!WEB||!APFEL||ALSAPP||schon){dann();return}

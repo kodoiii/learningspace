@@ -99,13 +99,21 @@ let NEIG=1;function neigen(k){const a=VONOBEN*k;for(const i of WELT.inseln.value
 /* Anflug auf den vorderen Planeten (liegt immer im Ursprung): Planet im oberen Bilddrittel über der Frage */
 function flieg(){const u=WELT.inseln.has(WELT.fach)?WELT.inseln.get(WELT.fach).userData:{r:6};K.soll.dist=Math.max(27,u.r/.36);K.soll.ziel.set(0,-K.soll.dist*.105,0);K.soll.el=VONOBEN;K.soll.az=nahWinkel(K.az,-.35)}
 const nahWinkel=(von,zu)=>{let d=zu-von;d=((d+Math.PI)%TAU+TAU)%TAU-Math.PI;return von+d};
+/* Endgegner am iPhone/iPad: Blick und Zoom so, dass er im freien Teil des Bildes steht (über den Fragen, im flachen Querformat links daneben) */
+const GB={x:0,y:0,t:-1e9,frei:null};
+function gegnerBlick(p){const b=WELT.boss;if(!TOUCH||!b||unterwegs()||$('quiz').hidden)return null;const B=innerWidth,H=innerHeight,j=performance.now();
+ if(j-GB.t>250){GB.t=j;const q=$('quiz').getBoundingClientRect(),o=Math.max(0,$('kopf').getBoundingClientRect().bottom);GB.frei=q.left>B*.3?[0,o,q.left,H]:[0,o,B,q.top]}
+ const [x0,y0,x1,y1]=GB.frei,fb=x1-x0,fh=y1-y0;if(fb<80||fh<60)return null;
+ const d=wo(b.kern).subtract(p),l=d.length(),tv=klemm(Math.max(3.3/(.47*fb),1.75/(.46*fh))*H/2/l,Math.tan(rad(12)),Math.tan(rad(48))),cx=(x0+x1)/B-1,cy=1-(y0+y1)/H;
+ return {fov:2*Math.atan(tv),x:nahWinkel(0,Math.atan2(d.x,d.z)+Math.atan(cx*tv*B/H)-(K.az+Math.PI)),y:Math.asin(klemm(d.y/l,-1,1))-Math.atan(cy*tv)+K.el}}
 function kameraSetzen(f,jetzt){K.az+=(K.soll.az-K.az)*f;K.el+=(K.soll.el-K.el)*f;K.dist+=(K.soll.dist-K.dist)*f;BB.Vector3.LerpToRef(K.ziel,K.soll.ziel,f,K.ziel);
  const c=Math.cos(K.el),p=kam.position;p.set(K.ziel.x+K.dist*c*Math.sin(K.az),K.ziel.y+K.dist*Math.sin(K.el),K.ziel.z+K.dist*c*Math.cos(K.az));
  const ab=aufBruecke();K.bl.x+=((ab?K.blick.x:0)-K.bl.x)*f;K.bl.y+=((ab?K.blick.y:0)-K.bl.y)*f;
- const w=K.az+Math.PI+K.bl.x,h=klemm(-K.el+K.bl.y,-1.5,1.5);
+ const gb=gegnerBlick(p);GB.x+=((gb?gb.x:0)-GB.x)*f;GB.y+=((gb?gb.y:0)-GB.y)*f;
+ const w=K.az+Math.PI+K.bl.x+GB.x,h=klemm(-K.el+K.bl.y+GB.y,-1.5,1.5);
  const b=WELT.boss;if(b){const la=Math.max(0,1-(jetzt-b.lach)/600);if(la>0){p.x+=Math.sin(jetzt*.09)*.25*la;p.y+=Math.cos(jetzt*.11)*.2*la}}
  K.richt=v3(Math.cos(h)*Math.sin(w),Math.sin(h),Math.cos(h)*Math.cos(w));kam.setTarget(p.add(K.richt));
- const asp=maschine.getRenderWidth()/maschine.getRenderHeight(),eng=2*Math.atan(.85/asp),zf=(nahBruecke(4)&&K.modus==='bruecke'?Math.max(rad(50),eng)/K.nah:TELE)+LICHT.puls*.10;kam.fov+=(zf-kam.fov)*Math.min(1,f*2)}
+ const asp=maschine.getRenderWidth()/maschine.getRenderHeight(),eng=2*Math.atan(.85/asp),zf=(nahBruecke(4)&&K.modus==='bruecke'?Math.max(rad(50),eng)/K.nah:gb?gb.fov:TELE)+LICHT.puls*.10;kam.fov+=(zf-kam.fov)*Math.min(1,f*2)}
 
 /* ---------- Maus ---------- */
 let zieh=null,bewegt=0,schwebT=0,schwebU=0;
