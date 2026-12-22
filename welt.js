@@ -168,7 +168,11 @@ function spiegelSetzen(){const n=GRAFIK.stufe,m=BR.mat&&BR.mat.stein;if(!m||!tHo
  const s=new BB.MirrorTexture('spiegel',n>2?1024:512,szene,true,BB.Constants.TEXTURETYPE_HALF_FLOAT);s.mirrorPlane=new BB.Plane(0,-1,0,BR.g.position.y);s.renderList=[...BR.alle.filter(q=>q!==BR.boden&&!/licht(linie)|fassung|fuge/.test(q.name)),...BR.schirme.filter(q=>!q.ohneAnzeige),BR.pultA,HGRUND.m].filter(Boolean);s.adaptiveBlurKernel=20;s.level=1;m.reflectionTexture=s;SPIEGEL=s}
 
 /* ---------- Schleife ---------- */
-function groesse(){maschine.resize()}addEventListener('resize',groesse);
+/* iPhone und iPad melden das Drehen, bevor die neue Größe gilt. Darum nachsehen, sobald sich die Zeichenfläche wirklich ändert, und einmal je Sekunde (bildPasst), sonst bleibt das Bild verzerrt */
+let massB=0,massH=0;
+function groesse(){const c=$('c');massB=c.clientWidth;massH=c.clientHeight;maschine.resize()}
+function bildPasst(){const c=$('c'),b=c.clientWidth,h=c.clientHeight;if(!b||!h||b===massB&&h===massH&&Math.abs(c.width/c.height*h/b-1)<.02)return;groesse();TAKTE.wach=performance.now()+1200}
+groesse();addEventListener('resize',()=>{groesse();if(TOUCH)for(const t of [100,300,600])setTimeout(bildPasst,t)});if(window.ResizeObserver)new ResizeObserver(()=>{if(tHoch)bildPasst()}).observe($('c'));
 let tAlt=performance.now(),tHoch=0;
 /* Energie sparen: volle Bildrate (höchstens 60) nur, wenn sich etwas Schnelles bewegt oder jemand Maus/Tasten benutzt; in Ruhe 15, Fenster im Hintergrund 5 Bilder/s. Bildqualität bleibt gleich. */
 const TAKTE={voll:60,ruhe:15,fern:5,letzt:-1e9,wach:0,bilder:0,jetzt:60};
@@ -182,7 +186,7 @@ const bewegtSich=j=>!!wachGrund(j);
 /* Bodenspiegel und Tiefenbild: jedes Bild nur bei bewegter Kamera, sonst jedes zweite, in Ruhe etwa einmal je Sekunde. Nur bei Änderung setzen: jedes Setzen löst sofort ein Neuzeichnen aus */
 function nebenbilder(j,innen){const n=!innen?0:TAKTE.jetzt!==TAKTE.voll?15:kameraZieht(j)?1:2;for(const q of [SPIEGEL,TIEFE&&TIEFE.getDepthMap()])if(q&&q.refreshRate!==n)q.refreshRate=n}
 /* Anzeige rechts unten: wirklich gezeichnete Bilder je Sekunde, Grafikstufe, Grund. Reiner Text, löst kein Neuzeichnen der Szene aus */
-{let n0=0,t0=performance.now();setInterval(()=>{const j=performance.now(),n=TAKTE.bilder,el=$('fps');if(tHoch){TAKTE.fps=(n-n0)/(j-t0)*1000;const g=wachGrund(j),x=Math.round(TAKTE.fps)+' Bilder/s · '+GRAFIK.namen[GRAFIK.stufe]+' · '+(g||(istDa()?'Ruhe':'Hintergrund'));if(el.textContent!==x)el.textContent=x}n0=n;t0=j;if(typeof teeZeit==='function')teeZeit(new Date())},1000)}
+{let n0=0,t0=performance.now();setInterval(()=>{const j=performance.now(),n=TAKTE.bilder,el=$('fps');if(tHoch){TAKTE.fps=(n-n0)/(j-t0)*1000;const g=wachGrund(j),x=Math.round(TAKTE.fps)+' Bilder/s · '+GRAFIK.namen[GRAFIK.stufe]+' · '+(g||(istDa()?'Ruhe':'Hintergrund'));if(el.textContent!==x)el.textContent=x}n0=n;t0=j;if(tHoch)bildPasst();if(typeof teeZeit==='function')teeZeit(new Date())},1000)}
 function takt(){const j=performance.now(),n=bewegtSich(j)?TAKTE.voll:istDa()?TAKTE.ruhe:TAKTE.fern;TAKTE.jetzt=n;if(j-TAKTE.letzt<1000/n-4)return;TAKTE.letzt=j;TAKTE.bilder++;schleife()}
 function schleife(){const jetzt=performance.now(),dt=Math.min(.25,(jetzt-tAlt)/1000);tAlt=jetzt;const t=jetzt/1000;
  if(!zieh&&!LR.runde&&K.modus!=='bruecke'&&jetzt-K.ruhe>6000)K.soll.az+=dt*.05;

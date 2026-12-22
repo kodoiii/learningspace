@@ -145,9 +145,9 @@ body.touch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
 .touch .fz{height:44px}.touch .fz i{height:38px;line-height:38px}.touch .tz{min-height:42px}.touch .tz .weg{visibility:visible;height:42px;padding:0 12px;border-radius:0}
 .touch .fa button{height:42px;border-radius:0;padding:0 14px}.touch .fa button:first-child{border-radius:21px 0 0 21px}.touch .fa button:last-child{border-radius:0 21px 21px 0}
 .touch #fliste,.touch #dlgk,.touch #quiz>.in{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.touch #quiz{bottom:calc(22px + env(safe-area-inset-bottom))}.touch #quiz.lcr{padding-top:44px}.touch #qkopf{height:44px;line-height:44px}.touch #qkopf .x{height:44px;border-radius:0 16px 0 0}
+.touch #quiz{bottom:calc(22px + env(safe-area-inset-bottom));max-width:calc(100% - 40px - 2*max(env(safe-area-inset-left),env(safe-area-inset-right)))}.touch #quiz.lcr{padding-top:44px}.touch #qkopf{height:44px;line-height:44px}.touch #qkopf .x{height:44px;border-radius:0 16px 0 0}
 .touch #qant button{height:auto;min-height:56px;padding:0;border-radius:28px 6px 6px 28px}.touch .wgross button{height:auto;padding:0;border-radius:30px 6px 6px 30px}
-.touch #dlg{top:var(--so,0);bottom:auto;height:var(--sh,100%);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.touch #dlg{top:var(--so,0);bottom:auto;height:var(--sh,100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .touch #dlgk textarea{font-size:16px;height:150px}.touch #dlgk select{font-size:17px;height:44px;border-radius:22px}.touch #dlgk pre{font-size:14px}
 .touch .wahl label{padding:8px 0}.touch .wahl input{width:22px;height:22px;vertical-align:middle}
 .touch #toast{top:calc(20px + env(safe-area-inset-top))}.touch #fps{bottom:calc(7px + env(safe-area-inset-bottom))}
@@ -270,7 +270,7 @@ function feldMalen(){const F=gliederung(),alle=LR.daten.fragen,j=Date.now(),S=sp
  const dran=alle.filter(q=>faellig(q,j)).length,neu=alle.filter(q=>!q.box).length;
  $('stat').innerHTML='<span title="'+S.xp+' XP, nächstes Level bei '+levelXp(lv+1)+' XP">LEVEL<b>'+lv+'</b></span><span title="Tage in Folge gelernt">TAGE IN FOLGE<b>'+se+'</b></span><span title="Antworten heute">HEUTE<b>'+Math.min(heute,S.ziel)+' / '+S.ziel+'</b></span>'+
   (TOUCH&&K.modus==='bruecke'?'<button id="btee">Tee</button><button id="bkol">Kollegin</button><button id="bschi">Schild</button>':'')+'<button id="bans" title="Ansicht wechseln">'+(K.modus==='bruecke'?'Außenansicht':'Brücke')+'</button><button id="bton" title="Töne an/aus">'+(S.ton?'Ton an':'Ton aus')+'</button>';
- $('bton').onclick=()=>{S.ton=!S.ton;speichern();feldMalen();ton('ok');brumm()};$('bans').onclick=ansichtWechseln;if($('btee')){$('btee').onclick=()=>teeBringen(1);$('bkol').onclick=()=>teeBringen(2);$('bschi').onclick=schildUm}konsolenMalen();
+ $('bton').onclick=()=>{S.ton=!S.ton;if(TOUCH)tonFrei();speichern();feldMalen();ton('ok');brumm()};$('bans').onclick=ansichtWechseln;if($('btee')){$('btee').onclick=()=>teeBringen(1);$('bkol').onclick=()=>teeBringen(2);$('bschi').onclick=schildUm}konsolenMalen();
  let h='<button id="fz3" title="auf-/zuklappen">Meine Fächer</button>';
  if(auf){h+='<div id="fliste">';faecherListe().forEach(({fach,leer},i)=>{const T=F.get(fach)||new Map(),L=[...T.values()].flat(),an=fach===WELT.fach,pt=pruefTage(fach),rest=L.filter(q=>q.box<4).length;
   h+='<div class="fach'+(an?' an':'')+(leer?' leer':'')+'"><div class="fz" data-f="'+esc(fach)+'" title="'+(an?leer?'Fragen holen':'Runde starten':'mit Warp hinfliegen (Taste '+(i+1)+')')+'"><i>'+(i+1)+'</i>'+(S.erfolge['boss:'+fach]?'★ ':'')+esc(fach)+'<span class="n">'+(leer?'noch leer':(L.length-rest)+' / '+L.length)+'</span></div>'+
@@ -323,7 +323,7 @@ function dlgEinstellungen(){const S=spiel(),wahl=(id,L,w)=>'<select id="'+id+'">
  dlg('<h2>Einstellungen</h2>'+z('Grafik',wahl('dgr',[['3','sehr hoch'],['2','hoch'+pcOder(' (empfohlen)','')],['1','mittel'+pcOder('',' (empfohlen)')],['0','einfach']],GRAFIK.stufe))+z('Töne',wahl('dto',[[1,'an'],[0,'aus']],S.ton?1:0))+z('Ansicht',wahl('dan',[['bruecke','Brücke'],['aussen','Außenansicht']],K.modus))+z('Tagesziel',wahl('dzi',[10,20,30,50].map(n=>[n,n+' Antworten']),S.ziel))+
   '<div class="zeile"><button id="dname2">Name ändern</button><button id="dschiff2">Schiff umbenennen</button><button class="haupt" id="dzu">Fertig</button></div><div class="m" style="margin-top:14px">Die Grafik bleibt immer so, wie du sie einstellst. Ruckelt es, wähle eine Stufe weniger. Ohne Bewegung zeichnet LearningSpace nur 15 Bilder pro Sekunde, das spart Strom.'+(WELT.ladezeit?' Letzter Start: '+WELT.ladezeit.toFixed(1).replace('.',',')+' s.':'')+'</div><div class="m" id="dfig" style="margin-top:8px"></div>',()=>{
   uniformArt().then(u=>{const d=$('dfig');if(d)d.textContent=(u?'Uniform: '+u+'. ':'')+(location.protocol==='file:'?'Geöffnet aus: '+decodeURIComponent(location.pathname).replace(/^\/(?=[A-Z]:)/i,'').replace(/\/[^/]*$/,''):'')});
-  $('dgr').onchange=()=>grafikWahl($('dgr').value);$('dto').onchange=()=>{S.ton=$('dto').value==='1';speichern();feldMalen();brumm()};$('dan').onchange=()=>{if(K.modus!==$('dan').value)ansichtWechseln()};$('dzi').onchange=()=>{S.ziel=+$('dzi').value;speichern();feldMalen()};
+  $('dgr').onchange=()=>grafikWahl($('dgr').value);$('dto').onchange=()=>{S.ton=$('dto').value==='1';if(TOUCH)tonFrei();speichern();feldMalen();brumm()};$('dan').onchange=()=>{if(K.modus!==$('dan').value)ansichtWechseln()};$('dzi').onchange=()=>{S.ziel=+$('dzi').value;speichern();feldMalen()};
   $('dname2').onclick=dlgName;$('dschiff2').onclick=dlgSchiff;$('dzu').onclick=dlgZu})}
 /* Beispiele je Fach: Themen und Fragen, die im Assistenten als Muster erscheinen */
 const MUSTER={

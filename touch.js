@@ -17,11 +17,17 @@ function teilen(name,text,typ,sonst){if(!TOUCH||!navigator.canShare)return false
 const einKnopf=()=>TOUCH&&navigator.clipboard&&navigator.clipboard.readText?'<div class="zeile" style="margin-top:10px"><button id="wein2">Einfügen</button><span class="m" id="wein2m"></span></div>':'';
 function einKnopfAn(ein){const b=document.getElementById('wein2');if(b)b.onclick=()=>navigator.clipboard.readText().then(t=>{if(!t.trim()){document.getElementById('wein2m').textContent='Die Zwischenablage ist leer.';return}ein.value=t;ein.dispatchEvent(new Event('input'));document.getElementById('wein2m').textContent='✓ eingefügt'},()=>{document.getElementById('wein2m').textContent='Ging nicht: Feld lange antippen, dann „Einsetzen“.'})}
 
+/* Ton auf iPhone/iPad: als „Wiedergabe“ anmelden, sonst schweigt er, solange der Stummschalter an der Seite an ist. Ton in der App aus: keine Anmeldung */
+function tonFrei(){try{const an=spiel().ton,s=navigator.audioSession;if(s){const w=an?'playback':'auto';if(s.type!==w)s.type=w}if(!an){if(AC&&AC.state==='running')AC.suspend().catch(()=>{});return}
+ if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume().then(()=>brumm(),()=>{})}catch(_){}}
+
 if(TOUCH){document.body.classList.add('touch');
  for(const n of ['gesturestart','gesturechange'])addEventListener(n,e=>e.preventDefault(),{passive:false});   /* Safari soll nicht die ganze Seite vergrößern */
  addEventListener('contextmenu',e=>{if(e.target.id==='c')e.preventDefault()});
  /* Safari gibt Töne erst nach einem Fingertipp frei, auch nach Anrufen oder App-Wechsel */
- addEventListener('pointerup',()=>{if(typeof AC!=='undefined'&&AC&&AC.state!=='running')AC.resume().catch(()=>{})},{capture:true});
+ for(const n of ['pointerup','touchend','click'])addEventListener(n,tonFrei,{capture:true,passive:true});
+ /* App verlassen: Tonausgabe anhalten, damit Musik anderer Apps nicht blockiert bleibt */
+ document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend().catch(()=>{});else if(spiel().ton)AC.resume().catch(()=>{})});
  /* Dialog bleibt über der Bildschirmtastatur */
  const v=window.visualViewport;if(v){const s=document.documentElement.style,an=()=>{s.setProperty('--sh',v.height+'px');s.setProperty('--so',v.offsetTop+'px')};v.addEventListener('resize',an);v.addEventListener('scroll',an);an()}
  addEventListener('focusout',()=>setTimeout(()=>{if(!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))scrollTo(0,0)},80));
