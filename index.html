@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="lernraum-version" content="17 vom 23.12.2026">
+<meta name="lernraum-version" content="18 vom 23.12.2026">
 <meta name="lernraum-name" content="">
 <meta name="lernraum-web" content="1">
 <meta name="robots" content="noindex">
@@ -127,7 +127,8 @@ body.runde #kopf,body.runde #feld{display:none}
 #toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--pf);color:#000;font:600 18px/38px var(--lc);letter-spacing:.6px;border-radius:19px;padding:0 24px;box-shadow:0 0 0 5px #000;display:none;z-index:6}
 #start{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:3;transition:opacity .8s;pointer-events:none}
 #start.weg{opacity:0}#start .lcr{width:min(560px,90%)}#start .in{padding:34px 34px 30px}
-#start b{display:block;font:600 52px/1 var(--lc);letter-spacing:3px;color:var(--or)}
+/* Schriftzug als SVG mit fester Länge: passt immer ganz in den Rahmen, auch hochkant und solange die eigene Schrift noch lädt */#start b{display:block}#start svg{display:block;width:100%;max-width:325px;height:auto}#start text{font:600 52px var(--lc);letter-spacing:3px;fill:var(--or)}
+@media(max-width:500px){#start .lcr{padding-left:20px}#start .in{padding:30px 24px 26px 22px}}
 #start i{display:block;height:8px;margin:22px 0 14px;background:linear-gradient(90deg,#0000,var(--pf),#0000) 0/50% 100% no-repeat #2b2938;animation:lauf 1.2s infinite linear}
 #start small{font:400 18px var(--lc);letter-spacing:1px;text-transform:uppercase;color:var(--la)}
 @keyframes lauf{from{background-position:-100% 0}to{background-position:200% 0}}
@@ -177,7 +178,7 @@ body.touch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
 <div id="fps"></div>
 <div id="tip"></div>
 <div id="toast"></div>
-<div id="start"><div class="lcr"><div class="in"><b>LEARNINGSPACE</b><i></i><small>Systeme werden hochgefahren</small></div></div></div>
+<div id="start"><div class="lcr"><div class="in"><b><svg viewBox="0 0 325 52" role="img" aria-label="LearningSpace"><text x="0" y="46" textLength="323" lengthAdjust="spacingAndGlyphs">LEARNINGSPACE</text></svg></b><i></i><small>Systeme werden hochgefahren</small></div></div></div>
 <script src="schrift.js"></script>
 <script src="touch.js"></script>
 <script src="stoffe.js"></script>
