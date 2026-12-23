@@ -131,7 +131,9 @@ function zischen(auf){if(!spiel().ton)return;/* legt die Tonausgabe an, falls no
   const o=AC.createOscillator(),h=AC.createGain();o.frequency.setValueAtTime(95,t+.46);o.frequency.exponentialRampToValueAtTime(48,t+.6);h.gain.setValueAtTime(0,t+.45);h.gain.linearRampToValueAtTime(.09,t+.47);h.gain.exponentialRampToValueAtTime(.001,t+.64);o.connect(h).connect(AC.destination);o.start(t+.45);o.stop(t+.66)}catch(_){}}
 
 /* ---------- Kommandosessel ---------- */
-function sesselBauen(M){const s=new BB.TransformNode('sessel',szene);s.parent=BR.g;s.position.set(0,.17,1.1);s.rotation.y=-.68;BR.sessel=s;const o=(x={})=>Object.assign({eltern:s,wirft:true},x);
+function sesselBauen(M){const s=new BB.TransformNode('sessel',szene);s.parent=BR.g;s.position.set(0,.17,1.1);s.rotation.y=-.68;BR.sessel=s;
+ /* Klickfläche: hinsetzen */const kb=BB.MeshBuilder.CreateBox('sitzbox',{width:.8,height:1.75,depth:.8},szene);kb.parent=s;kb.position.y=.95;kb.isVisible=false;kb.material=M.schwarz;kb.isPickable=true;kb.userData={art:'konsole',aktion:'sitz',tip:'Kommandosessel · Klick oder Taste S: hinsetzen'};BR.sitzbox=kb;BR.schirme.push(Object.assign(kb,{ohneAnzeige:true}));
+ const o=(x={})=>Object.assign({eltern:s,wirft:true},x);
  /* Fuß */
  const f=[[0,.5],[.13,.5],[.15,.47],[.085,.4],[.07,.3],[.075,.2],[.12,.12],[.24,.07],[.38,.045],[.42,.03],[.42,0]];dreh('fuss',f,0,360,48,M.chrom,o({glatt:true}));dreh('fusslicht',[[.425,.012],[.445,.004]],0,360,48,neon(0x6aa4ff,2.2),{eltern:s,schatten:false});
  for(let i=0;i<5;i++){const w=i*72;rohr('fussrippe',[ort(w,.11,.17),ort(w,.2,.105),ort(w,.33,.068),ort(w,.4,.05)],.014,M.bronze,o({seg:8}))}
@@ -223,10 +225,11 @@ function schirmeBauen(M){LICHT.schirme=[];
  seite('status',-87,0x99aaff,'ziel','Bordstatus · Klick: Tagesziel ändern');seite('kurs',87,0xcc99cc,'kurs','Kursplan')}
 
 /* Seitenschirm unter der Maus löst sich von der Konsole, kommt auf halbe Entfernung heran (doppelt so groß) und dreht sich senkrecht zum Betrachter; bleibt dabei ganz im Bild */
-function schirmeHeben(dt,frei){const eye=[0,CEY,CEZ],asp=maschine.getRenderWidth()/maschine.getRenderHeight(),vh=kam.fov/2,hh=Math.atan(Math.tan(vh)*asp);
+function schirmeHeben(dt,frei){const eye=SITZ.jetzt,sk=glatt(.5,1,SITZ.k)*SITZ.f,asp=maschine.getRenderWidth()/maschine.getRenderHeight(),vh=kam.fov/2,hh=Math.atan(Math.tan(vh)*asp);
  for(const n of ['status','kurs']){const c=BR.c[n],will=frei&&WELT.heiss===c.mesh;c.seit=will===c.will?c.seit+dt:0;c.will=will;if(c.seit>(will?.10:.25))c.vor=klemm(c.vor+(will?dt:-dt)/.35);
-  const g=glatt(0,1,c.vor),a=c.k0.position,b=c.k0.rotation;if(!g){if(c.war){c.k.position.copyFrom(a);c.k.rotation.copyFrom(b);c.mesh.alphaIndex=40;c.war=false}continue}c.war=true;c.mesh.alphaIndex=70;
-  const d=[a.x-eye[0],a.y-eye[1],a.z-eye[2]],l=Math.hypot(...d)/2,rh=Math.atan(c.bm/2/l)+.02,rv=Math.atan(c.hm/2/l)+.02,mh=-K.bl.x,mv=K.bl.y;
+  const g=glatt(0,1,c.vor),a=c.k0.position.clone(),b=c.k0.rotation.clone();let m=1;if(sk>.001){/* im Sitzen kommen sie nach vorn */const z=sitzSchirm(n,hh);BB.Vector3.LerpToRef(a,v3(...z.p),sk,a);b.x=mix(b.x,z.r[0],sk);b.y=mix(b.y,z.r[1],sk);m=mix(1,z.m,sk)}
+  if(c.k.scaling.x!==m)c.k.scaling.setAll(m);if(!g){c.k.position.copyFrom(a);c.k.rotation.copyFrom(b);if(c.war){c.mesh.alphaIndex=40;c.war=false}continue}c.war=true;c.mesh.alphaIndex=70;
+  const d=[a.x-eye[0],a.y-eye[1],a.z-eye[2]],l=Math.hypot(...d)/2,rh=Math.atan(c.bm*m/2/l)+.02,rv=Math.atan(c.hm*m/2/l)+.02,mh=-K.bl.x,mv=K.bl.y;
   const w=klemm(Math.atan2(d[0],-d[2]),mh-Math.max(0,hh-rh),mh+Math.max(0,hh-rh)),e=klemm(Math.asin(d[1]/l/2),mv-Math.max(0,vh-rv),mv+Math.max(0,vh-rv)),r=[Math.cos(e)*Math.sin(w),Math.sin(e),-Math.cos(e)*Math.cos(w)];
   c.k.position.set(mix(a.x,eye[0]+r[0]*l,g),mix(a.y,eye[1]+r[1]*l,g),mix(a.z,eye[2]+r[2]*l,g));c.k.rotation.set(mix(b.x,e,g),mix(b.y,-w,g),0)}
  const z=BR.c.kurs.vor>.5&&WELT.heiss===BR.c.kurs.mesh?WELT.zeile:null;if(z!==BR.zeile){BR.zeile=z;konsolenMalen()}}

@@ -87,8 +87,8 @@ function warp(){WARP.t0=performance.now();ton('warp')}
 function warpZeichnen(jetzt){const a=(jetzt-WARP.t0)/REISE.dauer,an=a<1;if(WARP.m.isEnabled()!==an)WARP.m.setEnabled(an);const st=an?glatt(0,.34,a)*(1-glatt(.66,1,a)):0;WARP.t.setFloat('a',jetzt/1000%1100);WARP.t.setFloat('st',st);WARP.t.setFloat('nah',BR.g&&BR.g.visible?13:2);LICHT.puls=st;return st}
 
 /* ---------- Kamera: Kreisen um ein Ziel, weich nachgeführt ---------- */
-const K={az:.6,el:.55,dist:40,ziel:v3(),soll:{az:.6,el:.55,dist:40,ziel:v3()},ruhe:0,nah:1,modus:'bruecke',blick:{x:0,y:0},bl:{x:0,y:0}};
-const nahBruecke=d=>BB.Vector3.Distance(kam.position,BR.eye)<d;
+const K={az:.6,el:.55,dist:40,ziel:v3(),soll:{az:.6,el:.55,dist:40,ziel:v3()},ruhe:0,nah:1,modus:'bruecke',blick:{x:0,y:0},bl:{x:0,y:0},basis:v3()};
+const nahBruecke=d=>BB.Vector3.Distance(K.basis,BR.eye)<d;   /* K.basis: Kamera ohne den Weg zum Sessel (sitz.js) */
 const aufBruecke=()=>K.modus==='bruecke'&&!LR.runde&&nahBruecke(3);
 function heim(){K.blick.x=K.blick.y=0;K.nah=1;if(K.modus==='bruecke'&&BR.g){K.soll.az=nahWinkel(K.az,BR.az);K.soll.dist=BR.dist;K.soll.el=BR.el;K.soll.ziel.copyFrom(BR.ziel);return}K.soll.dist=Math.max(26,(WELT.radius||8)/.33);K.soll.el=VONOBEN;K.soll.az=nahWinkel(K.az,BR.az);K.soll.ziel.set(0,0,0)}
 function ansichtWechseln(){K.modus=K.modus==='bruecke'?'aussen':'bruecke';K.feldAuf=null;if(!LR.runde)heim();feldMalen()}
@@ -108,12 +108,13 @@ function gegnerBlick(p){const b=WELT.boss;if(!TOUCH||!b||unterwegs()||$('quiz').
  return {fov:2*Math.atan(tv),x:nahWinkel(0,Math.atan2(d.x,d.z)+Math.atan(cx*tv*B/H)-(K.az+Math.PI)),y:Math.asin(klemm(d.y/l,-1,1))-Math.atan(cy*tv)+K.el}}
 function kameraSetzen(f,jetzt){K.az+=(K.soll.az-K.az)*f;K.el+=(K.soll.el-K.el)*f;K.dist+=(K.soll.dist-K.dist)*f;BB.Vector3.LerpToRef(K.ziel,K.soll.ziel,f,K.ziel);
  const c=Math.cos(K.el),p=kam.position;p.set(K.ziel.x+K.dist*c*Math.sin(K.az),K.ziel.y+K.dist*Math.sin(K.el),K.ziel.z+K.dist*c*Math.cos(K.az));
+ K.basis.copyFrom(p);p.x+=SITZ.jetzt[0];p.y+=SITZ.jetzt[1]-CEY;p.z+=SITZ.jetzt[2]-CEZ;
  const ab=aufBruecke();K.bl.x+=((ab?K.blick.x:0)-K.bl.x)*f;K.bl.y+=((ab?K.blick.y:0)-K.bl.y)*f;
  const gb=gegnerBlick(p);GB.x+=((gb?gb.x:0)-GB.x)*f;GB.y+=((gb?gb.y:0)-GB.y)*f;
  const w=K.az+Math.PI+K.bl.x+GB.x,h=klemm(-K.el+K.bl.y+GB.y,-1.5,1.5);
  const b=WELT.boss;if(b){const la=Math.max(0,1-(jetzt-b.lach)/600);if(la>0){p.x+=Math.sin(jetzt*.09)*.25*la;p.y+=Math.cos(jetzt*.11)*.2*la}}
  K.richt=v3(Math.cos(h)*Math.sin(w),Math.sin(h),Math.cos(h)*Math.cos(w));kam.setTarget(p.add(K.richt));
- const asp=maschine.getRenderWidth()/maschine.getRenderHeight(),eng=2*Math.atan(.85/asp),zf=(nahBruecke(4)&&K.modus==='bruecke'?Math.max(rad(50),eng)/K.nah:gb?gb.fov:TELE)+LICHT.puls*.10;kam.fov+=(zf-kam.fov)*Math.min(1,f*2)}
+ const asp=maschine.getRenderWidth()/maschine.getRenderHeight(),eng=2*Math.atan(.85/asp),zf=(nahBruecke(4)&&K.modus==='bruecke'?Math.max(rad(mix(50,SITZ.sicht,glatt(.3,1,SITZ.k))),eng)/K.nah:gb?gb.fov:TELE)+LICHT.puls*.10;kam.fov+=(zf-kam.fov)*Math.min(1,f*2)}
 
 /* ---------- Maus ---------- */
 let zieh=null,bewegt=0,schwebT=0,schwebU=0;
@@ -124,22 +125,23 @@ function zoomen(k){if(K.modus==='bruecke'&&!LR.runde)K.nah=klemm(K.nah*k,1,2.4);
 function fingerWeg(e){if(!FINGER.delete(e.pointerId))return;if(zwei){zwei=null;const r=[...FINGER.values()][0];zieh=r?{x:r.x,y:r.y}:null}}
 /* Fingertipp: etwas daneben zählt auch; Bordstatus und Kursplan kommen beim ersten Tipp näher, beim zweiten zählt er */
 function tippen(e){let o=treffer(e);for(let i=0;i<8&&!o;i++)o=treffer({clientX:e.clientX+18*Math.cos(i*TAU/8),clientY:e.clientY+18*Math.sin(i*TAU/8)});
- if(o&&/^(kurs|ziel)$/.test(o.userData.aktion)&&aufBruecke()&&!CREW.an&&WELT.heiss!==o){WELT.heiss=o;WELT.zeile=null;K.nah=1;return}
- WELT.heiss=null;const j=performance.now();if(o)klick(e,o);else if(j-tippT<350)heim();tippT=o?-1e9:j}
+ if(o&&/^(kurs|ziel)$/.test(o.userData.aktion)&&aufBruecke()&&!CREW.an&&WELT.heiss!==o){sitzDann(null);WELT.heiss=o;WELT.zeile=null;K.nah=1;return}
+ WELT.heiss=null;const j=performance.now();if(o)klick(e,o);else if(j-tippT<350){if(SITZ.an&&aufBruecke())aufstehen();else heim()}tippT=o?-1e9:j}
 addEventListener('pointerdown',()=>{if(spiel().ton&&!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(_){}}brumm()},{once:true});
 $('c').addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){FINGER.set(e.pointerId,{x:e.clientX,y:e.clientY});if(FINGER.size===2){zieh=null;bewegt=99;zwei=fingerAbstand()}if(FINGER.size>1)return}zieh={x:e.clientX,y:e.clientY};bewegt=0;try{$('c').setPointerCapture(e.pointerId)}catch(_){}});
-$('c').addEventListener('pointermove',e=>{const fi=FINGER.get(e.pointerId);if(fi){fi.x=e.clientX;fi.y=e.clientY}if(zwei){if(fi&&FINGER.size===2){const d=fingerAbstand();zoomen(d/zwei);zwei=d}return}if(zieh){const dx=e.clientX-zieh.x,dy=e.clientY-zieh.y;bewegt+=Math.abs(dx)+Math.abs(dy);if(K.modus==='bruecke'&&!LR.runde){K.blick.x=klemm(K.blick.x+dx*.003/K.nah,-1.1,1.1);K.blick.y=klemm(K.blick.y+dy*.003/K.nah,-.45,.6)}else{K.soll.az-=dx*.006;K.soll.el=klemm(K.soll.el+dy*.005,.08,1.45)}zieh={x:e.clientX,y:e.clientY};K.ruhe=performance.now()}else{/* höchstens alle 40 ms, die letzte Bewegung geht nie verloren */clearTimeout(schwebU);const r=40-(performance.now()-schwebT),los=()=>{schwebT=performance.now();schweben(e)};if(r<=0)los();else schwebU=setTimeout(()=>{if(!zieh)los()},r)}});
+$('c').addEventListener('pointermove',e=>{const fi=FINGER.get(e.pointerId);if(fi){fi.x=e.clientX;fi.y=e.clientY}if(zwei){if(fi&&FINGER.size===2){const d=fingerAbstand();zoomen(d/zwei);zwei=d}return}if(zieh){const dx=e.clientX-zieh.x,dy=e.clientY-zieh.y;bewegt+=Math.abs(dx)+Math.abs(dy);if(K.modus==='bruecke'&&!LR.runde){K.blick.x=klemm(K.blick.x+dx*.003/K.nah,SITZ.an?-2.3:-1.1,SITZ.an?2.3:1.1);K.blick.y=klemm(K.blick.y+dy*.003/K.nah,-.45,.6)}else{K.soll.az-=dx*.006;K.soll.el=klemm(K.soll.el+dy*.005,.08,1.45)}zieh={x:e.clientX,y:e.clientY};K.ruhe=performance.now()}else{/* höchstens alle 40 ms, die letzte Bewegung geht nie verloren */clearTimeout(schwebU);const r=40-(performance.now()-schwebT),los=()=>{schwebT=performance.now();schweben(e)};if(r<=0)los();else schwebU=setTimeout(()=>{if(!zieh)los()},r)}});
 $('c').addEventListener('pointerup',e=>{if(e.pointerType==='touch'){const war=zieh&&!zwei&&FINGER.size===1;fingerWeg(e);if(FINGER.size)return;zieh=null;if(war&&bewegt<14)tippen(e);return}const war=zieh;zieh=null;if(war&&bewegt<6)klick(e)});
 /* abgebrochenes Ziehen darf nicht hängen bleiben, sonst liefe die volle Bildrate weiter */
 for(const n of ['pointercancel','lostpointercapture'])$('c').addEventListener(n,e=>{fingerWeg(e);if(!FINGER.size)zieh=null});
 $('c').addEventListener('pointerleave',e=>{if(e.pointerType==='touch')return;clearTimeout(schwebU);WELT.heiss=null;$('tip').style.display='none'});
 $('c').addEventListener('wheel',e=>{e.preventDefault();if(K.modus==='bruecke'&&!LR.runde)return;K.soll.dist=klemm(K.soll.dist*Math.exp(e.deltaY*.0012),6,600);K.ruhe=performance.now()},{passive:false});
-$('c').addEventListener('dblclick',e=>{if(!treffer(e))heim()});
+$('c').addEventListener('dblclick',e=>{if(treffer(e))return;if(SITZ.an&&aufBruecke()){if(performance.now()-SITZ.seit>900)aufstehen()}else heim()});
 function treffer(e){const nah=BR.g&&BR.g.visible&&nahBruecke(3),t=szene.pick(e.clientX,e.clientY,m=>!!m.userData&&m.isEnabled()&&(WELT.klick.includes(m)||nah&&(BR.schirme.includes(m)||m.userData.art==='blk')),false,kam);
  if(!t||!t.hit)return null;const o=t.pickedMesh;if(o.userData.aktion==='kurs')o.uv=t.getTextureCoordinates();return o.userData.art==='blk'?null:o}
-function klick(e,o=treffer(e)){if(!o)return;const u=o.userData;if(LR.runde&&!LR.runde.ende)return;if(LR.runde)rundeZu();if(unterwegs())return;
- if(u.art==='konsole'){ton('piep');if(u.aktion==='dran')rundeStarten({});else if(u.aktion==='ziel')dlgZiel();else if(u.aktion==='erfolge')dlgErfolge();else if(u.aktion==='tee')teeBringen();else if(u.aktion==='neu')dlgHinzufuegen();else{const z=kursZeile(o.uv);if(z)fachWaehlen(z.fach);else dlgKurs()}return}
+function klick(e,o=treffer(e)){if(!o)return;const u=o.userData,uv=o.uv;if(LR.runde&&!LR.runde.ende)return;if(LR.runde)rundeZu();if(unterwegs())return;
+ if(u.art==='konsole'){ton('piep');if(u.aktion==='sitz'){setzen();return}if(/^(ziel|erfolge|kurs)$/.test(u.aktion)&&sitzDann(()=>konsole(u,uv)))return;konsole(u,uv);return}
  if(u.art==='kristall')rundeStarten({fach:u.fach,thema:u.thema},u.id);else if(u.art==='planet')fachWaehlen(u.fach);else if(u.art==='thema')rundeStarten({fach:u.fach,thema:u.thema});else rundeStarten({fach:u.fach})}
+function konsole(u,uv){if(u.aktion==='dran')rundeStarten({});else if(u.aktion==='ziel')dlgZiel();else if(u.aktion==='erfolge')dlgErfolge();else if(u.aktion==='tee')teeBringen();else if(u.aktion==='neu')dlgHinzufuegen();else{const z=kursZeile(uv);if(z)fachWaehlen(z.fach);else dlgKurs()}}
 function schweben(e){const o=treffer(e),tip=$('tip');WELT.heiss=o;WELT.zeile=o&&o.userData.aktion==='kurs'?(kursZeile(o.uv)||{}).fach||null:null;$('c').style.cursor=o?'pointer':'grab';if(!o||/^(kurs|ziel)$/.test(o.userData.aktion)){tip.style.display='none';return}
  const u=o.userData;let t;if(u.art==='konsole'){const z=u.aktion==='kurs'&&kursZeile(o.uv);t='<b>'+esc(z?z.fach:u.aktion==='kurs'?'Prüfungen':u.tip)+'</b>'+(u.aktion==='kurs'?'<br><span class="m">'+(!z?'Klick = Termine eintragen':z.fach!==WELT.fach?'Klick = mit Warp hinfliegen':z.leer?'Klick = Fragen holen':'Klick = Runde starten')+'</span>':'')}else if(u.art==='kristall'){const q=frageVon(u.id);if(!q)return;t='<b>'+esc(q.f.length>90?q.f.slice(0,90)+'…':q.f)+'</b><br><span class="m">'+STUFEN[q.box]+(q.r+q.w?' · '+q.r+'× richtig, '+q.w+'× falsch':'')+'</span>'}
  else{const L=LR.daten.fragen.filter(q=>q.fach===u.fach&&(!u.thema||q.thema===u.thema));t='<b>'+esc(u.thema?u.fach+' · '+u.thema:u.fach)+'</b><br><span class="m">'+(u.name?u.name+' · ':'Umlaufbahn · ')+L.length+' Fragen · Klick = '+(u.fach!==WELT.fach?'mit Warp hinfliegen':L.length?'Runde starten':'Fragen holen')+'</span>'}
@@ -187,7 +189,7 @@ const TAKTE={voll:60,ruhe:TOUCH?5:15,sanft:15,fern:5,letzt:-1e9,wach:0,bilder:0,
 /* eine Maus, die nur zittert (unter 3 Bildpunkte), weckt nicht */
 let mausX=-99,mausY=-99;
 for(const n of ['pointermove','pointerdown','wheel','keydown','resize','focus'])addEventListener(n,e=>{if(n==='pointermove'){if(Math.hypot(e.clientX-mausX,e.clientY-mausY)<3)return;mausX=e.clientX;mausY=e.clientY}if($('dlg').hidden)TAKTE.wach=performance.now()+1200},{passive:true,capture:true});
-const kameraZieht=j=>{const s=K.soll,frei=K.modus!=='bruecke'&&!LR.runde&&j-K.ruhe>6000;return Math.abs(s.az-K.az)>(frei?.03:.0015)||Math.abs(s.el-K.el)>.0015||Math.abs(s.dist-K.dist)>.004*K.dist||BB.Vector3.Distance(s.ziel,K.ziel)>.02||aufBruecke()&&Math.abs(K.blick.x-K.bl.x)+Math.abs(K.blick.y-K.bl.y)>.002};
+const kameraZieht=j=>{if(sitzGeht())return true;const s=K.soll,frei=K.modus!=='bruecke'&&!LR.runde&&j-K.ruhe>6000;return Math.abs(s.az-K.az)>(frei?.03:.0015)||Math.abs(s.el-K.el)>.0015||Math.abs(s.dist-K.dist)>.004*K.dist||BB.Vector3.Distance(s.ziel,K.ziel)>.02||aufBruecke()&&Math.abs(K.blick.x-K.bl.x)+Math.abs(K.blick.y-K.bl.y)>.002};
 /* Grund für die volle Bildrate (steht in der Anzeige rechts unten), leer = Ruhe */
 function wachGrund(j){const b=WELT.boss;return !tHoch||j-tHoch<8000?'Start':zieh||zwei?'Ziehen':unterwegs()||j-WARP.t0<REISE.dauer?'Warp':CREW.an?'Tee':kameraZieht(j)?'Kamera':WELT.effekte.length?'Effekt':b&&(j-b.t0<4000||j-b.hit<1500||j-b.lach<1500)?'Endgegner':SCHILDAN.v>0&&SCHILDAN.v<1?'Schild':j<TAKTE.wach?'Eingabe':''}
 const bewegtSich=j=>!!wachGrund(j);
@@ -200,7 +202,7 @@ function nebenbilder(j,innen){const n=!innen?0:TAKTE.jetzt!==TAKTE.voll?(TOUCH&&
 function takt(){const j=performance.now(),n=bewegtSich(j)?TAKTE.voll:istDa()?ruheTakt(j):TAKTE.fern;/* aus der Ruhe geweckt: die lange Pause zählt nicht als Bewegungszeit, sonst springt die Kamera im ersten Bild */if(n===TAKTE.voll&&TAKTE.jetzt!==n)tAlt=Math.max(tAlt,j-34);TAKTE.jetzt=n;if(j-TAKTE.letzt<1000/n-4)return;TAKTE.letzt=j;TAKTE.bilder++;schleife()}
 function schleife(){const jetzt=performance.now(),dt=Math.min(.25,(jetzt-tAlt)/1000);tAlt=jetzt;const t=jetzt/1000;
  if(kreist(jetzt))K.soll.az+=dt*.05;
- const f=1-Math.exp(-dt*3.5);NEIG+=((K.modus==='bruecke'&&!LR.runde?1:0)-NEIG)*f;neigen(NEIG);warpZeichnen(jetzt);kameraSetzen(f,jetzt);
+ const f=1-Math.exp(-dt*3.5);NEIG+=((K.modus==='bruecke'&&!LR.runde?1:0)-NEIG)*f;neigen(NEIG);warpZeichnen(jetzt);sitzSchritt(dt,f);kameraSetzen(f,jetzt);
  if(BR.g){const s=K.modus==='bruecke'&&nahBruecke(4);if(s!==BR.g.visible||BR.g.isEnabled()!==s){BR.g.visible=s;BR.g.setEnabled(s)}if(s!==!!WELT.innen){WELT.innen=s;WELT.inseln.forEach(schildLage);for(const m of SCHILDER){m.material.depthFunction=s?0:BB.Constants.ALWAYS;m.alphaIndex=s?10:200}}
   if(UMG.noetig)umgebungBauen();
   /* Hochfahren: Licht geht nacheinander an */

@@ -1,4 +1,4 @@
-/* LearningSpace – Offizierin bringt dem Captain eine Tasse Earl Grey (Taste T oder Klick auf die Ablage; Taste K: zweite Offizierin, offizierin2.js wird dann erst geladen). Figur: offizierin.js.
+/* LearningSpace – Offizierin bringt dem Captain eine Tasse Earl Grey (Taste T oder Klick auf die Ablage; Taste K: zweite Offizierin, offizierin2.js; Umschalt+T: Offizier in Rot, offizier.js; beide werden dann erst geladen). Figur: offizierin.js.
    Alle Bewegungen gerechnet: Schritte mit festem Stand (Fußplanung), Beine und Arme über Zweigelenk-IK, Blick, Blinzeln, Lächeln. Koordinaten: Cockpit. */
 'use strict';
 const CREW={bereit:false,an:false,t0:0,fest:null,netze:{},knochen:{},tasse:null};
@@ -21,7 +21,7 @@ const YACHSE=[0,1,0];
 function ablageBauen(M){const c=[ABLAGE.x,ABLAGE.z],o=(x={})=>Object.assign({mitte:c},x),h=ABLAGE.y-.955,k=1.4;
  dreh('ablagefuss',[[.0,.86+h],[.034,.86+h],[.036,.6+h],[.044,.12],[.10,.05],[.18,.022],[.19,0]].reverse(),0,360,40,M.metall,o({glatt:true,wirft:true}));
  dreh('ablageteller',[[.0,.86+h],[.09*k,.868+h],[.125*k,.885+h],[.13*k,.9+h],[.122*k,.911+h],[0,.911+h]],0,360,56,M.schwarz,o({glatt:true,wirft:true}));dreh('ablagering',[[.106*k,.9125+h],[.113*k,.9125+h]],0,360,64,neon(0xffa75a,2),o({schatten:false}));
- dreh('ablagedorn',[[.05,.911+h],[.05,.945+h],[.042,.951+h],[0,.952+h]],0,360,32,M.chrom,o({glatt:true,wirft:true}));
+ /* schlanker Stiel: daneben haben die Finger unter der Untertasse Platz */dreh('ablagedorn',[[.040,.911+h],[.034,.915+h],[.022,.924+h],[.020,.938+h],[.024,.949+h],[.022,.952+h],[0,.952+h]],0,360,32,M.chrom,o({glatt:true,wirft:true}));
  rohr('ablagearm',[[ABLAGE.x+.02,.96,ABLAGE.z-.02],[ABLAGE.x+.10,.86,ABLAGE.z-.12],[ABLAGE.x+.13,.74,ABLAGE.z-.32]],.022,M.metall,{seg:12});
  const f=BB.MeshBuilder.CreateCylinder('teetaste',{height:.5,diameter:.42},szene);f.parent=BR.g;f.position.set(ABLAGE.x,ABLAGE.y+.05,ABLAGE.z);f.isVisible=false;f.material=M.schwarz;f.isPickable=true;f.userData={art:'konsole',aktion:'tee',tip:'Tee, Earl Grey, heiß · Klick oder Taste T'};BR.schirme.push(Object.assign(f,{ohneAnzeige:true}))}
 
@@ -41,38 +41,50 @@ function tasseBauen(){const g=new BB.TransformNode('tasse',szene);g.parent=CREW.
  const d=BB.MeshBuilder.CreatePlane('dampf',{width:.27,height:.145,sideOrientation:2},szene);d.parent=g;d.position.y=.128;d.material=m;d.billboardMode=BB.TransformNode.BILLBOARDMODE_Y;d.isPickable=false;d.alphaIndex=50;CREW.dampf=m;g.setEnabled(false);CREW.tasse=g}
 
 /* ---------- Figur laden ---------- */
+/* Griff um die Untertasse, je Figur ausgerechnet (tests/griff-suchen.js): vier Finger flach darunter, der Daumen hält von oben auf dem Rand dagegen.
+   Zwei Haltungen: trag = unterwegs, ab = beim Abstellen (nur Fingerspitzen unter dem Rand). Werte: 0-2 Tassenmitte vor, neben, über dem Handgelenk; 3 Neigung und 4 Drehung der Hand; 5-7 Beugung der Fingerglieder, 8 Unterschied je Finger; 9-11 Daumenglieder, 12 Daumen seitlich */
+const GRIFF={sie:{trag:[0.133,-0.0001,0.0296,-0.1202,-0.0614,-0.0073,-0.0786,-0.0786,0,0.6136,-0.4261,-0.5743,0.0102],ab:[0.1755,0.0275,0.046,-0.3377,0.0573,-0.1,0.1865,0.1865,0,0.1306,-0.2999,-0.0714,0.615]},er:{trag:[0.1461,0,0.0316,-0.031,-0.0709,-0.0959,0.0325,0.0325,0,0.6115,-0.454,-0.5905,0.1437],ab:[0.2045,0.0353,0.042,-0.3201,0.1906,-0.0999,-0.0076,0.3874,0.0319,-0.1273,-0.1526,-0.4659,0.6999]}};
 /* Hautporen: gekachelte Feinzeichnung, im Browser gerechnet (Babylon-Detailkarte: R Helligkeit, G/A Neigung, B Rauheit) */
 function poren(){const n=512,r=zufall(41),H=new Float32Array(n*n),R=new Float32Array(n*n).fill(.5);
  const tupf=(F,x,y,q,k)=>{const w=Math.ceil(q*2.2);for(let j=-w;j<=w;j++)for(let i=-w;i<=w;i++){const e=Math.exp(-(i*i+j*j)/(q*q));F[((y+j+n)%n|0)*n+((x+i+n)%n|0)]+=k*e}};
  for(let i=0;i<5200;i++)tupf(H,r()*n|0,r()*n|0,1.3+r()*1.6,-.55-r()*.6);for(let i=0;i<1500;i++)tupf(H,r()*n|0,r()*n|0,5+r()*5,(r()-.45)*.5);for(let i=0;i<260;i++)tupf(R,r()*n|0,r()*n|0,12+r()*16,(r()-.5)*.35);
  const D=new Uint8Array(n*n*4),h=(x,y)=>H[((y+n)%n)*n+(x+n)%n];for(let y=0;y<n;y++)for(let x=0;x<n;x++){const k=(y*n+x)*4,dx=(h(x-1,y)-h(x+1,y))*.32,dy=(h(x,y-1)-h(x,y+1))*.32,l=1/Math.hypot(dx,dy,1);D[k]=128+klemm(h(x,y)*.10,-.3,.3)*127;D[k+1]=128+dy*l*127;D[k+2]=255*klemm(R[y*n+x]-h(x,y)*.10);D[k+3]=128+dx*l*127}
  const t=new BB.RawTexture(D,n,n,BB.Constants.TEXTUREFORMAT_RGBA,szene,true,false,BB.Texture.TRILINEAR_SAMPLINGMODE);t.wrapU=t.wrapV=BB.Texture.WRAP_ADDRESSMODE;t.uScale=t.vScale=22;t.anisotropicFilteringLevel=8;t.gammaSpace=false;return t}
-function crewBauen(){if(CREW.bereit||typeof OFFIZIERIN==='undefined'||!UMG.fertig)return CREW.bereit;const O=OFFIZIERIN,un=(t,T)=>new T(Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer);
- CREW.g=new BB.TransformNode('crew',szene);CREW.g.parent=BR.g;CREW.g.scaling.setAll(MASS);
- const sk=new BB.Skeleton('offizierin','offizierin',szene);sk.useTextureToStoreBoneMatrices=true;const R=CREW.rig={n:O.knochen.length,name:[],el:[],ort:[],b:[],q:[],x:[],idx:{}};
- O.knochen.forEach(([n,p,x,y,z],i)=>{R.name.push(n);R.el.push(p);R.ort.push([x,y,z]);R.idx[n]=i;const v=p<0?[x,y,z]:vk.sub([x,y,z],R.ort[p]);R.b.push(new BB.Bone(n,sk,p<0?null:R.b[p],BB.Matrix.Translation(...v)));R.q.push([0,0,0,1]);R.x.push([x,y,z])});R.ende=O.ende;CREW.sk=sk;
- const bild=k=>{const t=new BB.Texture(O.tex[k],szene);t.anisotropicFilteringLevel=8;return t};
+const auspacken=(t,T)=>new T(Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer);
+/* ein Netz mit Knochen und Gesichtsformen für die Figur F */
+function figurNetz(F,k,n,mat){const un=auspacken,m=new BB.Mesh('crew_'+k,szene),v=new BB.VertexData(),lies=(t,T,f)=>Float32Array.from(un(t,T),f);v.positions=lies(n.p,Int16Array,x=>x*n.m);v.normals=lies(n.no,Int8Array,x=>x/127);v.uvs=lies(n.u,Uint16Array,x=>x/65535);v.indices=un(n.t,Uint16Array);v.matricesIndices=lies(n.b,Uint8Array,x=>x);v.matricesWeights=lies(n.g,Uint8Array,x=>x/255);v.applyToMesh(m);
+  m.numBoneInfluencers=4;m.skeleton=F.sk;m.parent=CREW.g;m.material=mat;m.isPickable=false;m.alwaysSelectAsActiveMesh=true;m.receiveShadows=true;if(k==='wimper'||k==='braue')m.alphaIndex=45;
+  if(n.zu||n.lach||n.brau){const mm=new BB.MorphTargetManager(szene);for(const w of ['zu','lach','brau']){const t=new BB.MorphTarget(w,0,szene),p=Float32Array.from(v.positions);if(n[w]){const d=un(n[w][1],Int16Array);for(let i=0;i<p.length;i++)p[i]+=d[i]*n[w][0]}t.setPositions(p);const N=Float32Array.from(v.normals);if(n[w]&&n[w][2]){const d=un(n[w][2],Int8Array);for(let i=0;i<N.length;i++)N[i]+=d[i]/63}t.setNormals(N);mm.addTarget(t);F.morph[w].push(t)}m.morphTargetManager=mm}
+  F.netze[k]=m;m.setEnabled(false);return m}
+/* Figur mit eigenem Skelett, eigenen Netzen und Materialien. CREW zeigt immer auf die Figur, die gerade spielt (teeBringen). bilder: schon geladene Texturen */
+function figurBauen(O,samt,bilder){const F={netze:{},morph:{zu:[],lach:[],brau:[]}};
+ const sk=new BB.Skeleton('offizierin','offizierin',szene);sk.useTextureToStoreBoneMatrices=true;const R=F.rig={n:O.knochen.length,name:[],el:[],ort:[],b:[],q:[],x:[],idx:{}};
+ O.knochen.forEach(([n,p,x,y,z],i)=>{R.name.push(n);R.el.push(p);R.ort.push([x,y,z]);R.idx[n]=i;const v=p<0?[x,y,z]:vk.sub([x,y,z],R.ort[p]);R.b.push(new BB.Bone(n,sk,p<0?null:R.b[p],BB.Matrix.Translation(...v)));R.q.push([0,0,0,1]);R.x.push([x,y,z])});R.ende=O.ende;F.sk=sk;
+ /* Maße im Verhältnis zur ersten Offizierin, für die sind alle Haltungen eingerichtet */{const w=(a,b)=>vk.len(vk.sub(R.ort[R.idx[a]],R.ort[R.idx[b]])),M={arm:w('upperarm01.R','lowerarm01.R')+w('lowerarm01.R','wrist.R'),hand:w('wrist.R','finger3-1.R'),hoch:R.ort[R.idx['upperarm01.R']][1],breit:Math.abs(R.ort[R.idx['upperarm01.R']][0])};CREW.masse=CREW.masse||M;R.mass=Object.fromEntries(Object.keys(M).map(k=>[k,M[k]/CREW.masse[k]]))}
+ const bild=k=>{const t=bilder?bilder[k]:new BB.Texture(O.tex[k],szene);t.anisotropicFilteringLevel=8;return t};
  const MA={haut:pbr('haut',{rau:.5}),stoff:pbr('uniform',{rau:.82,samt:.22}),haar:pbr('haar',{rau:.42}),auge:pbr('auge',{rau:.12,lack:1,lackRau:.03}),wimper:pbr('wimper',{farbe:0x1a120e,rau:.7}),braue:pbr('braue',{rau:.7}),schuh:pbr('schuh',{farbe:0x131417,rau:.42,lack:.25,lackRau:.3}),gold:pbr('abzeichen',{farbe:0xe0ac4c,met:.9,rau:.28})};
  {const d=MA.haut.detailMap;d.texture=poren();d.isEnabled=true;d.diffuseBlendLevel=.35;d.bumpLevel=.32;d.roughnessBlendLevel=.5}
  /* etwas kühler: gleicht das orange Raumlicht auf der Haut aus */MA.haut.albedoColor=new BB.Color3(.96,1,1.10);
- MA.haut.subSurface.isTranslucencyEnabled=false;MA.stoff.sheen.color=new BB.Color3(.35,.45,.8);MA.haar.anisotropy.isEnabled=true;MA.haar.anisotropy.intensity=.55;MA.haar.anisotropy.direction=new BB.Vector2(0,1);
+ MA.haut.subSurface.isTranslucencyEnabled=false;MA.stoff.sheen.color=new BB.Color3(...samt);MA.haar.anisotropy.isEnabled=true;MA.haar.anisotropy.intensity=.55;MA.haar.anisotropy.direction=new BB.Vector2(0,1);
  for(const k of ['haut','stoff','haar','auge','wimper','braue']){const m=MA[k];m.albedoTexture=bild(k);if(/haar|wimper|braue/.test(k)){m.albedoTexture.hasAlpha=true;m.useAlphaFromAlbedoTexture=true;m.alphaCutOff=.45;m.transparencyMode=k==='haar'?1:2}}
  /* Schultern und Ärmel: gleicher Stoff, durchsichtige Stellen der Textur geben die Haut darunter frei */
  MA.stoff.albedoTexture.hasAlpha=true;MA.stoff.transparencyMode=0;const fr=MA.stofffrei=pbr('uniformfrei',{rau:.82,samt:.22});fr.sheen.color=MA.stoff.sheen.color;fr.albedoTexture=MA.stoff.albedoTexture;fr.useAlphaFromAlbedoTexture=true;fr.alphaCutOff=.5;fr.transparencyMode=1;MA.schulterhaut=MA.haut;
- CREW.mat=MA;CREW.netz=(k,n,mat)=>{const m=new BB.Mesh('crew_'+k,szene),v=new BB.VertexData(),lies=(t,T,f)=>Float32Array.from(un(t,T),f);v.positions=lies(n.p,Int16Array,x=>x*n.m);v.normals=lies(n.no,Int8Array,x=>x/127);v.uvs=lies(n.u,Uint16Array,x=>x/65535);v.indices=un(n.t,Uint16Array);v.matricesIndices=lies(n.b,Uint8Array,x=>x);v.matricesWeights=lies(n.g,Uint8Array,x=>x/255);v.applyToMesh(m);
-  m.numBoneInfluencers=4;m.skeleton=sk;m.parent=CREW.g;m.material=mat;m.isPickable=false;m.alwaysSelectAsActiveMesh=true;m.receiveShadows=true;if(k==='wimper'||k==='braue')m.alphaIndex=45;
-  if(n.zu||n.lach||n.brau){const mm=new BB.MorphTargetManager(szene);for(const w of ['zu','lach','brau']){const t=new BB.MorphTarget(w,0,szene),p=Float32Array.from(v.positions);if(n[w]){const d=un(n[w][1],Int16Array);for(let i=0;i<p.length;i++)p[i]+=d[i]*n[w][0]}t.setPositions(p);const N=Float32Array.from(v.normals);if(n[w]&&n[w][2]){const d=un(n[w][2],Int8Array);for(let i=0;i<N.length;i++)N[i]+=d[i]/63}t.setNormals(N);mm.addTarget(t);(CREW.morph=CREW.morph||{zu:[],lach:[],brau:[]})[w].push(t)}m.morphTargetManager=mm}
-  CREW.netze[k]=m;m.setEnabled(false);return m};
- for(const [k,n] of Object.entries(O.netze))CREW.netz(k,n,MA[k]);
+ F.mat=MA;for(const [k,n] of Object.entries(O.netze))figurNetz(F,k,n,MA[k]);return F}
+function crewBauen(){if(CREW.bereit||typeof OFFIZIERIN==='undefined'||!UMG.fertig)return CREW.bereit;CREW.g=new BB.TransformNode('crew',szene);CREW.g.parent=BR.g;CREW.g.scaling.setAll(MASS);
+ Object.assign(CREW,CREW.eins=figurBauen(OFFIZIERIN,[.35,.45,.8]));
  CREW.anmelden=alle=>{for(const m of alle){if(TIEFE&&!/glas|henkel|wimper|braue/.test(m.name))TIEFE.getDepthMap().renderList.push(m);if(!/glas|wimper|braue/.test(m.name))BR.schatten.addShadowCaster(m,false);if(m.material&&m.material.rlUmgebung)m.material.reflectionTexture=UMG.fertig}if(SPIEGEL)SPIEGEL.renderList.push(...alle)};
  tasseBauen();const alle=[...Object.values(CREW.netze),...CREW.teile];for(const m of Object.values(CREW.netze))BR.alle.push(m);
  CREW.anmelden(alle);CREW.alle=alle;rigRechnen();CREW.bereit=true;return true}
 /* zweite Offizierin: gleiche Figur und Uniform, anderes Haar, andere Haut, Augen und Brauen */
 function crewZwei(dann){if(CREW.zwei){dann();return}if(CREW.laedt)return;CREW.laedt=true;const fertig=()=>{CREW.laedt=false},s=document.createElement('script');s.src='offizierin2.js';s.onerror=()=>{fertig();toast('Die zweite Offizierin ist gerade nicht erreichbar.')};
- s.onload=()=>{const O=OFFIZIERIN2,M=CREW.mat,T={},warten=Object.entries(O.tex).map(([k,u])=>new Promise(r=>{T[k]=new BB.Texture(u,szene,false,true,BB.Texture.TRILINEAR_SAMPLINGMODE,r,r);T[k].anisotropicFilteringLevel=8;T[k].hasAlpha=/haar|braue/.test(k)}));
-  Promise.all(warten).then(()=>{const m=pbr('haar2',{rau:.36});m.anisotropy.isEnabled=true;m.anisotropy.intensity=.55;m.anisotropy.direction=new BB.Vector2(0,1);m.albedoTexture=T.haar;m.useAlphaFromAlbedoTexture=true;m.alphaCutOff=.45;m.transparencyMode=1;const h=CREW.netz('haar2',O.netze.haar,m);BR.alle.push(h);CREW.anmelden([h]);
+ s.onload=()=>{const O=OFFIZIERIN2,M=CREW.eins.mat,T={},warten=Object.entries(O.tex).map(([k,u])=>new Promise(r=>{T[k]=new BB.Texture(u,szene,false,true,BB.Texture.TRILINEAR_SAMPLINGMODE,r,r);T[k].anisotropicFilteringLevel=8;T[k].hasAlpha=/haar|braue/.test(k)}));
+  Promise.all(warten).then(()=>{const m=pbr('haar2',{rau:.36});m.anisotropy.isEnabled=true;m.anisotropy.intensity=.55;m.anisotropy.direction=new BB.Vector2(0,1);m.albedoTexture=T.haar;m.useAlphaFromAlbedoTexture=true;m.alphaCutOff=.45;m.transparencyMode=1;const h=figurNetz(CREW.eins,'haar2',O.netze.haar,m);BR.alle.push(h);CREW.anmelden([h]);
    CREW.zwei=[1,2].map(v=>Object.fromEntries(['haut','auge','braue'].map(k=>[k,v===1?M[k].albedoTexture:T[k]])));fertig();dann()})};document.head.appendChild(s)}
-function crewZeigen(an){for(const [k,m] of Object.entries(CREW.netze))m.setEnabled(an&&k!==(CREW.wer===2?'haar':'haar2'));if(an&&CREW.zwei)for(const [k,t] of Object.entries(CREW.zwei[CREW.wer-1]))CREW.mat[k].albedoTexture=t}
+/* Offizier in Rot: eigener Körper, wird beim ersten Mal nachgeladen; gezeigt erst, wenn alle Programme übersetzt sind */
+function crewMann(dann){if(CREW.mann){dann();return}if(CREW.laedt)return;CREW.laedt=true;const s=document.createElement('script');s.src='offizier.js';s.onerror=()=>{CREW.laedt=false;s.remove();toast('Der Offizier ist gerade nicht erreichbar.')};
+ s.onload=()=>{const T={};Promise.all(Object.entries(OFFIZIER.tex).map(([k,u])=>new Promise(r=>{T[k]=new BB.Texture(u,szene,false,true,BB.Texture.TRILINEAR_SAMPLINGMODE,r,r)}))).then(()=>{const F=figurBauen(OFFIZIER,[.8,.32,.30],T),N=Object.values(F.netze);for(const m of N)BR.alle.push(m);CREW.anmelden(N);
+  const los=()=>{CREW.mann=F;CREW.laedt=false;dann()};Promise.race([Promise.all(N.map(m=>m.material.forceCompilationAsync(m).catch(()=>{}))),new Promise(r=>setTimeout(r,4000))]).then(los)})};document.head.appendChild(s)}
+function crewZeigen(an){for(const F of [CREW.eins,CREW.mann])if(F)for(const [k,m] of Object.entries(F.netze))m.setEnabled(an&&F.netze===CREW.netze&&k!==(CREW.wer===2?'haar':'haar2'));if(an&&CREW.zwei&&CREW.wer<3)for(const [k,t] of Object.entries(CREW.zwei[CREW.wer-1]))CREW.mat[k].albedoTexture=t}
 function rigRechnen(){/* aus Haltungsangaben R.lok (Drehung je Knochen im Modellraum relativ zum Elternteil) die Lage aller Knochen */const R=CREW.rig;for(let i=0;i<R.n;i++){const p=R.el[i];if(p>=0){R.x[i]=vk.add(R.x[p],qk.rot(R.q[p],vk.sub(R.ort[i],R.ort[p])));if(!R.fertig||!R.fertig[i])R.q[i]=R.lok&&R.lok[i]?qk.mul(R.q[p],R.lok[i]):R.q[p]}}}
 
 /* ---------- Drehbuch ---------- */
@@ -86,14 +98,14 @@ const bezRoh=(P,t)=>{const u=1-t;return [0,1].map(k=>u*u*u*P[0][k]+3*u*u*t*P[1][
 const bez=(P,s)=>{let L=P.lang;if(!L){L=[0];let p=bezRoh(P,0);for(let i=1;i<=200;i++){const q=bezRoh(P,i/200);L.push(L[i-1]+Math.hypot(q[0]-p[0],q[1]-p[1]));p=q}P.lang=L}
  const z=klemm(s)*L[200];let a=0,b=200;while(b-a>1){const m=(a+b)>>1;if(L[m]<=z)a=m;else b=m}return bezRoh(P,(a+(z-L[a])/((L[b]-L[a])||1))/200)};
 /* Bodenpunkt und Blickrichtung des Körpers zur Zeit t */
-function bodenPunkt(t){const h0=STAND.h,h1=rad(14);
+function bodenPunkt(t){const h0=STAND.h,h1=CREW.zuSitz?rad(188):rad(14);   /* zum Gruß dreht sie sich zum Captain: stehend hinten im Raum oder im Sessel */
  if(t<WEG.a){const a=klemm((t-WEG.ab)/(WEG.a-WEG.ab)),{s,v}=fahrt(a,.15,.28),p=bez(WEG.rein,klemm(s)),q=bez(WEG.rein,klemm(s+.02)),r=bez(WEG.rein,klemm(s)-.02),w=Math.atan2(q[0]-r[0],q[1]-r[1]),ww=w<0?w+TAU:w;return {p,h:ww+(h0-ww)*glatt(.70,1,a),v}}
  if(t<WEG.b)return {p:[STAND.x,STAND.z],h:h0+(h1-h0)*glatt(5.8,7.1,t),v:0};
- const a=klemm((t-WEG.b)/(WEG.ende-WEG.b)),{s,v}=fahrt(a,.3,.22),p=bez(WEG.raus,s),q=bez(WEG.raus,Math.min(1,s+.02)),r=bez(WEG.raus,Math.max(0,s-.02)),w=Math.atan2(q[0]-r[0],q[1]-r[1]);return {p,h:h1+(w-h1)*glatt(-.02,.24,a),v}}
+ const a=klemm((t-WEG.b)/(WEG.ende-WEG.b)),{s,v}=fahrt(a,.3,.22),p=bez(WEG.raus,s),q=bez(WEG.raus,Math.min(1,s+.02)),r=bez(WEG.raus,Math.max(0,s-.02)),w=Math.atan2(q[0]-r[0],q[1]-r[1]);return {p,h:h1+(w-h1)*glatt(-.02,CREW.zuSitz?.36:.24,a),v}}
 /* ---------- Gang ----------
    Ablauf eines Doppelschritts je Bein (0 = Ferse setzt auf, 0,62 = Zehen lösen sich, 1 = nächstes Aufsetzen), nach den üblichen Kurven des menschlichen Gangs:
    Ferse auf → Fuß flach → Ferse hebt ab, Abrollen über den Ballen → Bein schwingt dicht über dem Boden nach vorn. TAKT = Dauer eines Schritts in s. */
-const TAKT=.58,STANDZEIT=.62;
+let TAKT=.70,HUB=1.3;const STANDZEIT=.62,GANG={sie:[.70,1.3],er:[.80,1.7]};   /* er: weniger, dafür größere Schritte (Schrittdauer, Faktor für die Fußhöhe) */
 const kurve=(K,x)=>{for(let i=1;i<K.length;i++)if(x<=K[i][0]){const a=K[i-1],b=K[i];return a[1]+(b[1]-a[1])*glatt(a[0],b[0],x)}return K[K.length-1][1]};
 const NICK=[[0,-.27],[.09,0],[.34,0],[.50,.40],[.62,.98],[.66,.98],[.84,.02],[.93,-.24],[1,-.27]],   /* Fußneigung: + = Ferse hoch */
  KNIE=[[0,6],[.13,11],[.34,6],[.44,11],[.52,24],[.62,42],[1,42]];                                                /* Kniebeugung des tragenden Beins, Grad */
@@ -101,7 +113,7 @@ const NICK=[[0,-.27],[.09,0],[.34,0],[.50,.40],[.62,.98],[.66,.98],[.84,.02],[.9
 function fuss(seite,t){const k=Math.floor((t/TAKT-seite)/2),L=(2*k+seite)*TAKT,ziel=l=>{const b=bodenPunkt(l+.50*TAKT),s=seite?1:-1,c=Math.cos(b.h),n=Math.sin(b.h),q=.074-.016*b.v;return {p:[b.p[0]+c*s*q,b.p[1]-n*s*q],h:b.h+s*.08}};
  const A=ziel(L),B=ziel(L+2*TAKT),V=ziel(L-2*TAKT),ph=(t-L)/TAKT/2,w=(X,Y)=>klemm((Math.hypot(X.p[0]-Y.p[0],X.p[1]-Y.p[1])+Math.abs(X.h-Y.h)*.20)/1.05),an=w(V,A),ab=w(A,B),nick=kurve(NICK,ph);
  if(ph<STANDZEIT||ab<.02)return {...A,y:0,nick:nick<0?ph<.5?nick*an:0:ph<=STANDZEIT||ab>=.02?nick*ab:0,ph:ph,stark:ph<.31?an:ab};
- const x=(ph-STANDZEIT)/(1-STANDZEIT),e=glatt(0,1,x);return {p:[mix(A.p[0],B.p[0],e),mix(A.p[1],B.p[1],e)],h:A.h+(B.h-A.h)*e,y:Math.sin(x*Math.PI)*(.014+.016*ab),nick:nick*ab,ph,stark:ab}}
+ const x=(ph-STANDZEIT)/(1-STANDZEIT),e=glatt(0,1,x);return {p:[mix(A.p[0],B.p[0],e),mix(A.p[1],B.p[1],e)],h:A.h+(B.h-A.h)*e,y:Math.sin(x*Math.PI)*(.014+.016*ab)*HUB,nick:nick*ab,ph,stark:ab}}
 /* Lage des Fußgelenks: Drehpunkt ist der Ballen beim Abrollen, die Ferse beim Aufsetzen */
 function knoechel(seite,t){const f=fuss(seite,t),R=CREW.rig,yq=qk.achse(YACHSE,f.h),qf=qk.mul(yq,qk.achse([1,0,0],f.nick)),rest=[0,R.ort[R.idx[seite?'foot.L':'foot.R']][1],.005],dp=f.nick>0?[0,0,.13]:[0,0,-.05];
  return {f,qf,ort:vk.add(vk.add([f.p[0],f.y,f.p[1]],qk.rot(yq,dp)),qk.rot(qf,vk.sub(rest,dp)))}}
@@ -125,7 +137,7 @@ function crewHaltung(t){const R=CREW.rig,I=R.idx,b=bodenPunkt(t),phase=t/TAKT*Ma
  rigRechnen();
  /* Blick: zur Tasse, zum Captain, geradeaus */
  const kopf=R.x[I.head],brust=R.q[I.spine01],lokal=z=>{const d=vk.n(qk.rot(qk.inv(brust),vk.sub(z,vk.add(kopf,[0,.09,0]))));return [klemm(Math.atan2(d[0],d[2]),-1.15,1.15),klemm(-Math.asin(klemm(d[1],-1,1)),-.5,.6)]};
- const ger=vk.add(kopf,[Math.sin(b.h)*3,-.12,Math.cos(b.h)*3]),tas=[AB.x,AB.y+.03,AB.z],cap=[0,(CEY-.1)/MASS,CEZ/MASS],zT=glatt(2.3,3.3,t)*(1-glatt(5.4,6.1,t));
+ const ger=vk.add(kopf,[Math.sin(b.h)*3,-.12,Math.cos(b.h)*3]),tas=[AB.x,AB.y+.03,AB.z],cap=[SITZ.jetzt[0]/MASS,(SITZ.jetzt[1]-.1)/MASS,SITZ.jetzt[2]/MASS],zT=glatt(2.3,3.3,t)*(1-glatt(5.4,6.1,t));
  let g=lokal(ger);const gT=lokal(tas),gC=lokal(cap);g=g.map((q,i)=>mix(q,gT[i],zT));g=g.map((q,i)=>mix(q,gC[i],gruss));const nick=Math.exp(-Math.pow((t-7.55)/.2,2))*.16;
  [['neck01',.2],['neck02',.2],['neck03',.2],['head',.4]].forEach(([n,k])=>lok[I[n]]=qk.mul(yq(g[0]*k),qk.mul(xq(g[1]*k+nick*k),zq(-gruss*.10*k))));
  /* Augen: eilen dem Kopf voraus und springen alle knappe Sekunde ein wenig weiter, statt starr zu blicken */
@@ -143,23 +155,23 @@ function crewHaltung(t){const R=CREW.rig,I=R.idx,b=bodenPunkt(t),phase=t/TAKT*Ma
   /* Hand: Richtung und Handfläche */const m=O[I['finger3-1'+s]],hd=vk.sub(m,O[H]),hn=vk.n(hd),sp=vk.sub(R.ende['finger3-3'+s],m);let fl0=vk.n(vk.add(sp,hn,-vk.dot(sp,hn)));const quer=vk.n(vk.sub(O[I['finger5-1'+s]],O[I['finger2-1'+s]]));let nn=vk.n(vk.x(quer,hn));if(vk.dot(nn,fl0)<0)nn=nn.map(q=>-q);CREW['nn'+s]=nn;CREW['quer'+s]=quer;
   R.q[H]=qk.rahmen(hd,nn,hand,flaeche);
   /* halbe Drehung schon im Unterarm */const rel=qk.mul(qk.inv(R.q[E]),R.q[H]),d=vk.dot([rel[0],rel[1],rel[2]],r2);let w=2*Math.atan2(d,rel[3]);if(w>Math.PI)w-=TAU;if(w<-Math.PI)w+=TAU;R.q[E2]=qk.mul(R.q[E],qk.achse(r2,w*.55))};
- const finger=(s,k,daumen,locker=0)=>{const nn=CREW['nn'+s],O=R.ort,d3=vk.n(vk.sub(O[I['finger3-2'+s]],O[I['finger3-1'+s]]));/* locker: Finger liegen beieinander statt gespreizt */for(let i=2;i<=5;i++)for(let j=1;j<=3;j++){const a=I['finger'+i+'-'+j+s],n=j<3?O[I['finger'+i+'-'+(j+1)+s]]:null,d=n?vk.n(vk.sub(n,O[a])):null;if(d)CREW['fd'+i+s]=d;const ax=vk.n(vk.x(CREW['fd'+i+s],nn)),w=(Array.isArray(k)?k[j-1]:k)*(1+(.12+.16*locker)*(i-3))+locker*.012*Math.sin(t*1.3+i*.8);lok[a]=qk.achse(ax,w);if(j===1&&locker)lok[a]=qk.mul(lok[a],qk.achse(nn,.75*locker*Math.atan2(vk.dot(nn,vk.x(d,d3)),vk.dot(d,d3))))}
-  for(let j=1;j<=3;j++){const a=I['finger1-'+j+s],d=j<3?vk.n(vk.sub(O[I['finger1-'+(j+1)+s]],O[a])):vk.n(vk.sub(R.ende['finger1-3'+s],O[a]));lok[a]=qk.achse(vk.n(vk.x(d,nn)),daumen[j-1]);if(locker&&j<3)lok[a]=qk.mul(qk.achse(vk.n(vk.x(d,d3)),(j===1?.32:.18)*locker),lok[a])}};
+ const finger=(s,k,daumen,locker=0,je=0,seit=0)=>{const nn=CREW['nn'+s],O=R.ort,d3=vk.n(vk.sub(O[I['finger3-2'+s]],O[I['finger3-1'+s]]));/* locker: Finger liegen beieinander statt gespreizt */for(let i=2;i<=5;i++)for(let j=1;j<=3;j++){const a=I['finger'+i+'-'+j+s],n=j<3?O[I['finger'+i+'-'+(j+1)+s]]:null,d=n?vk.n(vk.sub(n,O[a])):null;if(d)CREW['fd'+i+s]=d;const ax=vk.n(vk.x(CREW['fd'+i+s],nn)),w=(Array.isArray(k)?k[j-1]:k)*(1+(.12*(je?0:1)+.16*locker)*(i-3))+je*(i-3.5)+locker*.012*Math.sin(t*1.3+i*.8);lok[a]=qk.achse(ax,w);if(j===1&&locker)lok[a]=qk.mul(lok[a],qk.achse(nn,.75*locker*Math.atan2(vk.dot(nn,vk.x(d,d3)),vk.dot(d,d3))))}
+  for(let j=1;j<=3;j++){const a=I['finger1-'+j+s],d=j<3?vk.n(vk.sub(O[I['finger1-'+(j+1)+s]],O[a])):vk.n(vk.sub(R.ende['finger1-3'+s],O[a]));lok[a]=qk.achse(vk.n(vk.x(d,nn)),daumen[j-1]);if(j===1&&seit)lok[a]=qk.mul(qk.achse(nn,seit),lok[a]);if(locker&&j<3)lok[a]=qk.mul(qk.achse(vk.n(vk.x(d,d3)),(j===1?.32:.18)*locker),lok[a])}};
  /* Arme hängen ruhig an der Hosennaht; die Hände pendeln nur wenige Zentimeter, als Ausgleich zum Schwanken des Oberkörpers */
  const PENDEL=.010;
  /* links */
- {const sw=-welle(.6)*PENDEL,U=R.x[I['upperarm01.L']],l=qk.rot(kq,[.058,-.457,.035+sw-greif*.05]);arm('.L',vk.add(U,l),qk.rot(kq,[.35,0,-1]),qk.rot(kq,[.02,-1,.16+sw*.5]),qk.rot(kq,[-1,-.1,-.12]),1);finger('.L',[.09,.15,.10],[.02,.06,.05],1)}
+ {const sw=-welle(.6)*PENDEL,U=R.x[I['upperarm01.L']],l=qk.rot(kq,[.058-.09*(R.mass.breit-1),-.457*R.mass.arm,.035+sw-greif*.05]);arm('.L',vk.add(U,l),qk.rot(kq,[.35,0,-1]),qk.rot(kq,[.02,-1,.16+sw*.5]),qk.rot(kq,[-1,-.1,-.12]),1);finger('.L',[.09,.15,.10],[.02,.06,.05],1)}
  /* rechts: trägt die Untertasse am Rand, stellt sie ab, zieht die Hand zurück */
- const abst=glatt(3.35,4.35,t),los=glatt(4.72,5.0,t),weg=glatt(4.95,5.9,t),sw=welle(.6)*PENDEL,wackel=Math.sin(phase*2)*.004*v;
- const trag=K0([-.13,1.115+wackel+hoch*.6,.43]),ueber=[AB.x,AB.y+.05*(1-glatt(4.15,4.6,t)),AB.z];let T=vk.mix(trag,ueber,abst);T[1]+=Math.sin(abst*Math.PI)*.05;
- const hr=vk.n(vk.mix(qk.rot(kq,[.42,.02,.9]),qk.rot(kq,[.18,-.10,.98]),abst)),up=[0,1,0];
- const griff=vk.add(vk.add(T,hr,-.142),[0,-.012,0]);let Hz=griff;Hz=vk.add(Hz,hr,-.10*los);
- const U=R.x[I['upperarm01.R']],frei=vk.add(U,qk.rot(kq,[-.058,-.457,.035+sw]));Hz=vk.mix(Hz,frei,weg);
- const hd=vk.n(vk.mix(hr,qk.rot(kq,[-.02,-1,.16+sw*.5]),weg)),hf=vk.n(vk.mix(up,qk.rot(kq,[1,-.1,-.12]),weg));
- arm('.R',Hz,vk.n(vk.mix(qk.rot(kq,[-.55,-.75,-.45]),qk.rot(kq,[-.35,0,-1]),weg)),hd,hf,weg);const gr=1-glatt(4.7,5.0,t);finger('.R',[mix(.09,.10,gr),mix(.15,.12,gr),.10],[mix(.02,.42,gr),mix(.06,.38,gr),mix(.05,.3,gr)],1-gr);
+ const abst=glatt(3.35,4.35,t),los=glatt(4.74,5.05,t),weg=glatt(5.0,5.95,t),sw=welle(.6)*PENDEL,wackel=Math.sin(phase*2)*.004*v;
+ const trag=K0([-.13*R.mass.breit,1.115*R.mass.hoch+wackel+hoch*.6,.43]),ueber=[AB.x,AB.y+.05*(1-glatt(4.15,4.6,t)),AB.z];let T=vk.mix(trag,ueber,abst);T[1]+=Math.sin(abst*Math.PI)*.05;
+ const Gr=R===(CREW.mann||{}).rig?GRIFF.er:GRIFF.sie,gab=glatt(3.5,4.1,t),G=Gr.trag.map((x,i)=>mix(x,Gr.ab[i],gab)),hr=vk.n(vk.mix(qk.rot(kq,[.42,G[3],.9]),qk.rot(kq,[.18,G[3],.98]),abst)),up=[0,1,0],hs=vk.n(vk.x(up,hr)),zurTasse=[0,1,2].map(i=>hr[i]*G[0]+hs[i]*G[1]+up[i]*G[2]);
+ const griff=vk.sub(T,zurTasse);let Hz=griff;/* waagerecht unter der Untertasse hervor */Hz=vk.add(Hz,vk.n([hr[0],0,hr[2]]),-.13*los);
+ const U=R.x[I['upperarm01.R']],frei=vk.add(U,qk.rot(kq,[-.058+.09*(R.mass.breit-1),-.457*R.mass.arm,.035+sw]));Hz=vk.mix(Hz,frei,weg);
+ const hd=vk.n(vk.mix(hr,qk.rot(kq,[-.02,-1,.16+sw*.5]),weg)),hf=vk.n(vk.mix(vk.n(vk.add(up,hs,G[4])),qk.rot(kq,[1,-.1,-.12]),weg));
+ arm('.R',Hz,vk.n(vk.mix(qk.rot(kq,[-.55,-.75,-.45]),qk.rot(kq,[-.35,0,-1]),weg)),hd,hf,weg);/* erst hebt der Daumen ab, dann gleiten die Finger unter der Untertasse hervor, erst danach wird die Hand locker */const gr=1-glatt(4.98,5.3,t),auf=.35*glatt(4.62,4.76,t);finger('.R',[.09,.15,.10].map((x,i)=>mix(x,G[5+i],gr)),[.02,.06,.05].map((x,i)=>mix(x,G[9+i]+(i?0:auf),gr)),1-gr,G[8]*gr,G[12]*gr);
  rigRechnen();
  /* Tasse */
- const steht=t>=4.62,c=CREW.tasse;if(steht)c.position.set(AB.x,AB.y-.003,AB.z);else{/* folgt der wirklichen Hand, bleibt waagerecht */const h=R.x[I['wrist.R']],q=vk.add(vk.add(h,hr,.142),[0,.012,0]),k=glatt(4.1,4.6,t);c.position.set(mix(q[0],AB.x,k),mix(q[1],AB.y-.003,k),mix(q[2],AB.z,k))}c.rotation.y=-.9+(steht?0:0);
+ const steht=t>=4.62,c=CREW.tasse;if(steht)c.position.set(AB.x,AB.y-.003,AB.z);else{/* folgt der wirklichen Hand, bleibt waagerecht */const h=R.x[I['wrist.R']],q=vk.add(h,zurTasse),k=glatt(4.45,4.61,t);c.position.set(mix(q[0],AB.x,k),mix(q[1],AB.y-.003,k),mix(q[2],AB.z,k))}c.rotation.y=-.9+(steht?0:0);
  CREW.klirr=steht;
  /* Knochen übergeben */
  const M=new BB.Matrix(),Qb=new BB.Quaternion(),eins=BB.Vector3.One(),P=v3();for(let i=0;i<R.n;i++){const p=R.el[i],q=p<0?R.q[i]:qk.mul(qk.inv(R.q[p]),R.q[i]),x=p<0?R.x[i]:vk.sub(R.ort[i],R.ort[p]);Qb.set(...q);P.set(...x);BB.Matrix.ComposeToRef(eins,Qb,P,M);R.b[i].getLocalMatrix().copyFrom(M);R.b[i].markAsDirty()}
@@ -169,7 +181,8 @@ function crewHaltung(t){const R=CREW.rig,I=R.idx,b=bodenPunkt(t),phase=t/TAKT*Ma
 /* ---------- Ablauf ---------- */
 function teeBringen(wer=1){if(CREW.an)return;if(!aufBruecke()||!$('dlg').hidden){if($('dlg').hidden)toast('Tee wird auf der Brücke serviert.');return}if(!crewBauen()){toast('Einen Moment, die Crew kommt gleich an Bord.');return}
  if(wer===2&&!CREW.zwei){crewZwei(()=>teeBringen(2));return}
- CREW.wer=wer;CREW.an=true;CREW.t0=performance.now()-WEG.start*1000;CREW.klirr=false;CREW.geklirrt=false;CREW.blick0={x:K.blick.x,y:K.blick.y};CREW.schwenk=true;crewZeigen(true);CREW.tasse.setEnabled(true);BR.schatten.getShadowMap().refreshRate=1;liftTuer(true)}
+ if(wer===3&&!CREW.mann){crewMann(()=>teeBringen(3));return}
+ CREW.wer=wer;CREW.zuSitz=SITZ.an;Object.assign(CREW,wer===3?CREW.mann:CREW.eins);[TAKT,HUB]=wer===3?GANG.er:GANG.sie;CREW.an=true;CREW.t0=performance.now()-WEG.start*1000;CREW.klirr=false;CREW.geklirrt=false;CREW.blick0={x:K.blick.x,y:K.blick.y};CREW.schwenk=true;crewZeigen(true);CREW.tasse.setEnabled(true);BR.schatten.getShadowMap().refreshRate=1;liftTuer(true)}
 /* Tea Time: täglich 17:01 Uhr (Rechnerzeit) kommt der Tee von selbst, einmal am Tag. Läuft im Sekundentakt der Bildanzeige mit, kein eigener Zeitgeber.
    Ist gerade ein Dialog, eine Runde oder die Außenansicht offen, wartet sie bis 17:15. */
 const TEEZEIT={ab:17*60+1,bis:17*60+15,tag:null};
@@ -183,8 +196,8 @@ function crewSchritt(jetzt){if(!CREW.bereit)return;if(CREW.tasse.isEnabled()){CR
  /* Tür: auf, wenn sie kommt und geht, dazwischen zu */liftTuer(t<2.1||t>WEG.b+.6&&t<WEG.ende-.2);
  crewHaltung(t);if(CREW.klirr&&!CREW.geklirrt){CREW.geklirrt=true;ton('tasse')}
  /* Blick des Captains folgt sanft, außer man schaut sich selbst um */
- if(zieh)CREW.schwenk=false;if(CREW.schwenk){/* zur Lifttür, mit ihr zum Tee und wieder zurück */const k=glatt(-1,0,t)*(1-glatt(WEG.ende+.4,WEG.schluss-.05,t)),x=mix(-.52,-.27,glatt(.8,3,t)*(1-glatt(WEG.b+.4,WEG.b+1.9,t)));K.blick.x=CREW.blick0.x+(x-CREW.blick0.x)*k;K.blick.y=CREW.blick0.y+(-.13-CREW.blick0.y)*k}}
+ if(zieh)CREW.schwenk=false;if(CREW.schwenk){/* zur Lifttür, mit ihr zum Tee und wieder zurück */const k=glatt(-1,0,t)*(1-glatt(WEG.ende+.4,WEG.schluss-.05,t)),m=glatt(.8,3,t)*(1-glatt(WEG.b+.4,WEG.b+1.9,t)),x=SITZ.an?mix(-2.05,-1.86,m):mix(-.52,-.27,m),y=SITZ.an?.10:-.13;K.blick.x=CREW.blick0.x+(x-CREW.blick0.x)*k;K.blick.y=CREW.blick0.y+(y-CREW.blick0.y)*k}}
 /* für „Einstellungen“: welche Uniform steckt wirklich in dieser offizierin.js? */
 function uniformArt(){return new Promise(r=>{if(typeof OFFIZIERIN==='undefined'){r('');return}const i=new Image();i.onerror=()=>r('nicht lesbar');i.onload=()=>{const n=128,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,n,n);const p=x.getImageData(0,0,n,n).data;let frei=0,hell=0;for(let k=0;k<p.length;k+=4){if(p[k+3]<128)frei++;else if(Math.max(p[k],p[k+1],p[k+2])>50)hell++}r(frei>20?'mit durchsichtigen Stellen':hell<200?'ganz schwarz, nichts durchsichtig':'geschlossen, nichts durchsichtig')};i.src=OFFIZIERIN.tex.stoff})}
 function crewEnde(){CREW.an=false;liftTuer(false,true);crewZeigen(false);if(!CREW.klirr)CREW.tasse.setEnabled(false);BR.schatten.getShadowMap().refreshRate=BB.RenderTargetTexture.REFRESHRATE_RENDER_ONCE}
-addEventListener('keydown',e=>{const wer={k:2,t:1}[e.key.toLowerCase()]||0;if(!wer||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;if(/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;if(!$('dlg').hidden||LR.runde)return;e.preventDefault();teeBringen(wer)});
+addEventListener('keydown',e=>{const wer={k:2,t:e.shiftKey?3:1}[e.key.toLowerCase()]||0;if(!wer||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;if(/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;if(!$('dlg').hidden||LR.runde)return;e.preventDefault();teeBringen(wer)});
