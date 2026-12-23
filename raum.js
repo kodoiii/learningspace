@@ -96,6 +96,8 @@ S3.funkenFragmentShader='precision highp float;varying float vA;uniform vec3 far
 
 /* Sterne: Yale Bright Star Catalogue bis 6,0 mag (sterne4d.js). Farben wie in 4Deep Version 96 (Enterprise-Kulisse):
    bis 3,0 mag annähernd visuelle Spektralfarbe (Beteigeuze/Aldebaran orange, Rigel blauweiß), schwächere blass. */
+/* Helligkeit vA etwas höher als dort (Wunsch des Nutzers, dort 1.2-m*.12, .45 bis 1). Farbe und Lichtabfall genau wie bei Apollo 13 in 4Deep (sternPunkteBauen): dort geht der Wert unverändert ins Bild. Hier rechnet die Bildkette linear und mit Tonwertkurve (KHR Neutral, Belichtung 1,08 in welt.js),
+   deshalb rechnet der Shader beides vorher heraus; sonst wirkt derselbe Faktor deutlich bunter. */
 const STERNFARBE=1.2;
 function kFarbe(K,mag){const t=K/100;let r=t<=66?255:329.7*Math.pow(t-60,-.1332),g=t<=66?99.47*Math.log(t)-161.1:288.1*Math.pow(t-60,-.0755),b=t>=66?255:t<=19?0:138.5*Math.log(t-10)-305;
  const c=[r,g,b].map(v=>klemm(v,0,255)/255),m=Math.max(...c);
@@ -108,9 +110,9 @@ HIMMEL.basis=(()=>{const f=aeq(HIMMEL.ra,HIMMEL.de),n=v3(0,0,1),o=n.subtract(f.s
  /* gegen den Uhrzeigersinn rollen, dann um hoch° anheben */
  const X=r.scale(c).add(o.scale(-s)),Y=r.scale(s).add(o.scale(c)),h=rad(HIMMEL.hoch),F=f.scale(Math.cos(h)).add(Y.scale(-Math.sin(h))),O=Y.scale(Math.cos(h)).add(f.scale(Math.sin(h)));return {X,Y:O,F}})();
 const zuRaum=e=>{const b=HIMMEL.basis;return [BB.Vector3.Dot(e,b.X),BB.Vector3.Dot(e,b.Y),-BB.Vector3.Dot(e,b.F)]};
-S3.sterneVertexShader='precision highp float;attribute vec3 position;attribute float mag;attribute vec3 farbe;uniform mat4 view;uniform mat4 projection;uniform float pr;uniform vec2 dreh;varying vec3 vF;varying float vA;varying float vK;void main(){vec3 q=vec3(position.x*dreh.x+position.z*dreh.y,position.y,-position.x*dreh.y+position.z*dreh.x);vec3 d=mat3(view)*q;vec4 p=projection*vec4(d,1.);p.z=p.w*.99999;gl_Position=p;'+
- 'float m=clamp(mag,-1.5,6.);gl_PointSize=pr*(2.3+max(0.,4.8-m)*1.45);vA=clamp(1.35-m*.115,.62,1.35);vK=clamp((3.2-m)/3.2,0.,1.);vF=pow(farbe,vec3(2.2));}';
-S3.sterneFragmentShader='precision highp float;varying vec3 vF;varying float vA;varying float vK;uniform float hell;void main(){vec2 d=gl_PointCoord-.5;float r=dot(d,d)*4.;if(r>1.)discard;float a=exp(-r*5.5)*(1.+vK*.9)+exp(-r*1.6)*.16*(1.-r);gl_FragColor=vec4(vF*a*vA*hell,1.);}';
+S3.sterneVertexShader='precision highp float;attribute vec3 position;attribute float mag;attribute vec3 farbe;uniform mat4 view;uniform mat4 projection;uniform float pr;uniform vec2 dreh;varying vec3 vF;varying float vA;void main(){vec3 q=vec3(position.x*dreh.x+position.z*dreh.y,position.y,-position.x*dreh.y+position.z*dreh.x);vec3 d=mat3(view)*q;vec4 p=projection*vec4(d,1.);p.z=p.w*.99999;gl_Position=p;'+
+ 'float m=clamp(mag,-1.5,6.);gl_PointSize=pr*(2.3+max(0.,4.8-m)*1.45);vA=clamp(1.27-m*.105,.66,1.08);vF=farbe;}';
+S3.sterneFragmentShader='precision highp float;varying vec3 vF;varying float vA;uniform float hell;void main(){vec2 d=gl_PointCoord-.5;float r=dot(d,d)*4.;if(r>1.)discard;float a=exp(-r*4.5)+exp(-r*1.2)*.12;vec3 c=pow(vF*a*vA,vec3(2.2));float m=min(c.r,min(c.g,c.b));c+=(m<.04?.4*sqrt(m):m+.04)-m;gl_FragColor=vec4(c*hell/1.08,1.);}';
 const STERNE=(()=>{const q=STERNE4D.d,n=STERNE4D.n,P=new Float32Array(n*3),M=new Float32Array(n),C=new Float32Array(n*3),I=new Uint32Array(n);
  for(let i=0;i<n;i++){const mag=q[i*4+2]/100;P.set(zuRaum(aeq(q[i*4]/100,q[i*4+1]/100)),i*3);M[i]=mag;C.set(kFarbe(q[i*4+3]*10,mag),i*3);I[i]=i}
  const m=new BB.Mesh('sterne',szene);m.setVerticesData('position',P);m.setVerticesData('mag',M,false,1);m.setVerticesData('farbe',C,false,3);m.setIndices(I);
