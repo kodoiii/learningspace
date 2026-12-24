@@ -1,3 +1,6 @@
+Sternenflug (sternenraum.js): HYG-Datenbank 4.1, David Nash (astronexus), https://github.com/astronexus/HYG-Database
+Lizenz CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Bearbeitet: gefiltert, gerundet und in ein eigenes Format umgesetzt; sternenraum.js steht unter derselben Lizenz.
+
 Sternbilder im LearningSpace (sternbilder.js)
 
 1. Linien der Sternbilder

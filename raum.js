@@ -121,7 +121,7 @@ const STERNE=(()=>{const q=STERNE4D.d,n=STERNE4D.n,P=new Float32Array(n*3),M=new
  m.material=t;m.alwaysSelectAsActiveMesh=true;m.isPickable=false;m.alphaIndex=1;return {m,t,n}})();
 /* Himmelsgrund: Milchstraße an der echten Stelle (galaktische Koordinaten), Orionnebel, Barnards Bogen, Plejaden */
 S3.himmelVertexShader='precision highp float;attribute vec3 position;uniform mat4 view;uniform mat4 projection;varying vec3 vD;void main(){vD=position;vec4 p=projection*vec4(mat3(view)*position,1.);p.z=p.w*.999995;gl_Position=p;}';
-S3.himmelFragmentShader=`precision highp float;varying vec3 vD;uniform vec2 dreh;uniform vec3 bX;uniform vec3 bY;uniform vec3 bF;uniform float hell;
+S3.himmelFragmentShader=`precision highp float;varying vec3 vD;uniform vec2 dreh;uniform vec3 bX;uniform vec3 bY;uniform vec3 bF;uniform float hell;uniform float nebel;
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*n3(p);p=p*2.03+1.7;a*=.5;}return s;}
@@ -134,13 +134,13 @@ void main(){vec3 w=normalize(vD);vec3 l=vec3(w.x*dreh.x-w.z*dreh.y,w.y,w.x*dreh.
  float dun=smoothstep(.46,.68,fbm(e*8.+4.)+.16*exp(-pow(sb/.05,2.)))*exp(-pow(sb/.11,2.));
  float mw=band*(.35+1.1*g*f*2.)*(1.-.8*dun);
  vec3 c=mix(vec3(.60,.72,1.),vec3(1.,.80,.58),smoothstep(-.2,.9,cl)*.8+.15*g)*mw*.085;
- float d=acos(clamp(dot(e,aq(83.82,-5.39)),-1.,1.))*57.2958;
+ vec3 grund=c;float d=acos(clamp(dot(e,aq(83.82,-5.39)),-1.,1.))*57.2958;
  c+=(vec3(.95,.30,.42)*exp(-d*d*4.)*.5+vec3(.7,.35,.5)*exp(-d*1.6)*.03)*(.6+.8*n3(e*160.));
  float b=acos(clamp(dot(e,aq(84.5,-1.5)),-1.,1.))*57.2958;float seite=smoothstep(-.02,.09,dot(e,aq(174.,0.)-aq(84.5,-1.5)*dot(aq(174.,0.),aq(84.5,-1.5))));
  c+=vec3(.75,.12,.16)*exp(-pow((b-6.6)/.9,2.))*seite*fbm(e*24.)*.010;
  float lo=acos(clamp(dot(e,aq(83.8,9.9)),-1.,1.))*57.2958;c+=vec3(.7,.14,.18)*exp(-pow(lo/3.4,2.))*fbm(e*20.)*.016;
  float pl=acos(clamp(dot(e,aq(56.75,24.1)),-1.,1.))*57.2958;c+=vec3(.35,.55,1.)*exp(-pl*pl*1.6)*.05*(.5+n3(e*120.));
- gl_FragColor=vec4(c*hell,1.);}`;
-const HGRUND=(()=>{const m=BB.MeshBuilder.CreateSphere('himmel',{diameter:2,segments:24,sideOrientation:2},szene),t=new BB.ShaderMaterial('himmel',szene,'himmel',{attributes:['position'],uniforms:['view','projection','dreh','bX','bY','bF','hell']}),b=HIMMEL.basis;
+ c=mix(grund,c,nebel);gl_FragColor=vec4(c*hell,1.);}`;
+const HGRUND=(()=>{const m=BB.MeshBuilder.CreateSphere('himmel',{diameter:2,segments:24,sideOrientation:2},szene),t=new BB.ShaderMaterial('himmel',szene,'himmel',{attributes:['position'],uniforms:['view','projection','dreh','bX','bY','bF','hell','nebel']}),b=HIMMEL.basis;t.setFloat('nebel',1);
  t.setVector3('bX',b.X);t.setVector3('bY',b.Y);t.setVector3('bF',b.F);t.setVector2('dreh',new BB.Vector2(1,0));t.setFloat('hell',1);t.backFaceCulling=false;t.disableDepthWrite=true;m.material=t;m.alwaysSelectAsActiveMesh=true;m.isPickable=false;return {m,t}})();
 function himmelDrehen(az){const d=HIMMEL.dreh=new BB.Vector2(Math.cos(az),Math.sin(az));if(typeof HB!=='undefined'&&HB.da)for(const q of [HB.linien,HB.figuren,HB.schrift])q.t.setVector2('dreh',d);STERNE.t.setVector2('dreh',d);HGRUND.t.setVector2('dreh',d)}

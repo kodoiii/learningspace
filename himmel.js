@@ -41,33 +41,34 @@ function hbBauen(){const D=STERNBILDER,ecken=(I,n)=>{for(let i=0;i<n;i++)I.push(
    for(const [i,j] of [[0,1],[1,1],[1,0],[0,0]]){P.push(...p);W.push(l+i*b/2,h+(j-.5)*Z/2);U.push((X+i*b)/B,(Y+(1-j)*Z)/H);M.push(mag)}X+=b+6};
   for(const [t,,,,,ra,de] of D.bilder)dazu(t.toUpperCase(),ra,de,-9,true);for(const [t,ra,de,mag] of D.namen)dazu(t,ra,de,mag,false);if(Y+Z>H)console.error('Namenstafel zu klein');
   const T=new BB.DynamicTexture('hbNamen',c,szene,true,BB.Texture.TRILINEAR_SAMPLINGMODE);T.update(false);T.wrapU=T.wrapV=BB.Texture.CLAMP_ADDRESSMODE;
-  HB.schrift=hbNetz('hbNamen','hbName',{position:[P,3],weg:[W,2],uv:[U,2],mag:[M,1]},ecken([],M.length/4),['bild','gr','grenze','bildF','sternF'],['tafel']);HB.schrift.t.setTexture('tafel',T);hbFarbe(HB.schrift.t,'bildF',HB.BILD);hbFarbe(HB.schrift.t,'sternF',HB.STERN)}
+  HB.schrift=hbNetz('hbNamen','hbName',{position:[P,3],weg:[W,2],uv:[U,2],mag:[M,1]},ecken([],M.length/4),['bild','gr','grenze','bildF','sternF'],['tafel']);HB.schrift.t.setTexture('tafel',T);HB.tafel=T;hbFarbe(HB.schrift.t,'bildF',HB.BILD);hbFarbe(HB.schrift.t,'sternF',HB.STERN)}
  STERNBILDER.bild=null;HB.da=true;if(HA.an)haLeiste()}
 function hbLaden(){if(HB.da||HB.laedt)return;HB.laedt=true;const s=document.createElement('script');s.src='sternbilder.js';s.onload=()=>{HB.laedt=false;hbBauen();hbWach()};s.onerror=()=>{HB.laedt=false;s.remove();hbJetzt().wahl=0;toast('Die Sternbilder sind gerade nicht erreichbar.',true)};document.head.appendChild(s)}
 /* für das Überblenden kurz mit voller Bildrate zeichnen */
 function hbWach(){TAKTE.wach=Math.max(TAKTE.wach||0,performance.now()+1500)}
 function himmelWahl(w,namen=hbJetzt().namen){const q=hbJetzt();q.wahl=w;q.namen=namen;if(HA.an)haLeiste();hbWach()}
-function himmelUm(){const w=(hbJetzt().wahl+1)%3;himmelWahl(w,HA.an?w>0:HB.namen);if(!HA.an)toast(['Sternbilder aus','Sternbilder: Linien','Sternbilder: Figuren'][HB.wahl])}
+function himmelUm(){const w=SF.an?(HA.wahl?0:1):(hbJetzt().wahl+1)%3;himmelWahl(w,HA.an?w>0:HB.namen);if(!HA.an)toast(['Sternbilder aus','Sternbilder: Linien','Sternbilder: Figuren'][HB.wahl])}
 /* je Bild (welt.js): frei = weder Runde noch Warp */
 function himmelSchritt(dt,frei){const W=hbJetzt();if((W.wahl||HA.an)&&!HB.da&&tHoch)hbLaden();if(!HB.da)return;
- const zu=(k,z)=>HB[k]=klemm(HB[k]+(z?dt:-dt)/(z?.9:.4)),g=x=>glatt(0,1,x),v=g(zu('v',frei&&W.wahl>0)),f=g(zu('f',frei&&W.wahl>1)),n=g(zu('n',frei&&W.namen&&(W.wahl>0||HA.an)));
+ const zu=(k,z)=>HB[k]=klemm(HB[k]+(z?dt:-dt)/(z?.9:.4)),g=x=>glatt(0,1,x),v=g(zu('v',frei&&W.wahl>0)),f=g(zu('f',frei&&W.wahl>1&&!SF.an)),n=g(zu('n',frei&&W.namen&&(W.wahl>0||HA.an)));
  const b=maschine.getRenderWidth(),h=maschine.getRenderHeight(),px=h/Math.max(1,$('c').clientHeight),bild=new BB.Vector2(b,h);
  const setz=(q,a)=>{const an=a>0;if(q.m.isEnabled(false)!==an)q.m.setEnabled(an);if(an)q.t.setFloat('hell',a)};
  {const z=HA.an?(HA.nr>=0?HA.nr:HA.fest):-1;if(z!==HA.heiss){HA.hv=Math.max(0,HA.hv-dt*6);if(HA.hv===0)HA.heiss=z}else HA.hv=klemm(HA.hv+(z>=0?dt*4:0));const q=new BB.Vector2(HA.heiss,glatt(0,1,HA.hv));HB.linien.t.setVector2('vor',q);HB.figuren.t.setVector2('vor',q)}
- setz(HB.linien,v*.62);setz(HB.figuren,f*HB.bild.isReady()*.28);setz(HB.schrift,n);
+ setz(HB.linien,SF.an?0:v*.62);setz(HB.figuren,f*HB.bild.isReady()*.28);setz(HB.schrift,SF.an?0:n);
  HB.linien.t.setVector2('bild',bild);HB.linien.t.setFloat('breit',Math.max(1,1.15*px));
- HB.schrift.t.setVector2('bild',bild);HB.schrift.t.setFloat('gr',px*klemm($('c').clientHeight/800,.8,1.25));HB.schrift.t.setFloat('grenze',2.4+klemm((rad(48)-kam.fov)/rad(22))*1.6)}
+ HB.schrift.t.setVector2('bild',bild);HB.schrift.t.setFloat('gr',px*klemm($('c').clientHeight/800,.8,1.25));HB.schrift.t.setFloat('grenze',2.4+klemm((rad(48)-kam.fov)/rad(22))*1.6);
+ flugSchritt(dt,v,n,bild,px)}
 /* ---------- Himmelsansicht ---------- */
 const haWinkel=d=>((d+180)%360+360)%360-180;
 /* Wechsel hinter einer kurzen Schwarzblende */
 function himmelAnsicht(an=!HA.an){if(an===HA.an||HA.wechsel||!tHoch||LR.runde||unterwegs()||CREW.an||!WELT.vorn||!$('dlg').hidden)return;HA.wechsel=true;const c=$('c');c.style.transition='opacity .22s';c.style.opacity=0;hbWach();ton('piep');
- setTimeout(()=>{HA.an=an;HA.nr=HA.fest=-1;WELT.heiss=null;WELT.zeile=null;$('tip').style.display='none';
+ setTimeout(()=>{if(!an)flugWeg();HA.an=an;HA.nr=HA.fest=-1;WELT.heiss=null;WELT.zeile=null;$('tip').style.display='none';
   if(an){HA.vorher=K.modus;if(SITZ.an)aufstehen();K.modus='himmel'}else{K.modus=HA.vorher;kam.upVector.set(0,1,0);kam.fov=K.modus==='bruecke'?rad(50):TELE;const n=WELT.inseln.get(WELT.vorn);if(n)n.setEnabled(true);heimNach(true)}
   SONNE.m.setEnabled(!an);document.body.classList.toggle('himmel',an);feldMalen();haLeiste();hbWach();requestAnimationFrame(()=>{c.style.opacity=1;setTimeout(()=>{c.style.transition='';HA.wechsel=false},240)})},240)}
 /* Kamera (am Ende von kameraSetzen); Zentrum bleibt, wo die Kamera steht: die Sterne sind unendlich weit weg */
 function himmelKamera(f){const s=HA.soll,g=1-Math.pow(1-f,2.2);HA.ra+=haWinkel(s.ra-HA.ra)*g;HA.de+=(s.de-HA.de)*g;HA.fov+=(s.fov-HA.fov)*g;
  K.richt=v3(...zuRaum(aeq(HA.ra,HA.de)));kam.upVector.copyFromFloats(...zuRaum(v3(0,0,1)));kam.setTarget(kam.position.add(K.richt));kam.fov=rad(HA.fov);const n=WELT.inseln.get(WELT.vorn);if(n&&n.isEnabled(false))n.setEnabled(false)}
-const himmelZieht=()=>HA.wechsel||HA.an&&(Math.abs(haWinkel(HA.soll.ra-HA.ra))*Math.cos(rad(HA.de))+Math.abs(HA.soll.de-HA.de)+Math.abs(HA.soll.fov-HA.fov)>HA.fov*.0008);
+const himmelZieht=()=>HA.wechsel||!!SF.flug||!!SF.will||HA.an&&(Math.abs(haWinkel(HA.soll.ra-HA.ra))*Math.cos(rad(HA.de))+Math.abs(HA.soll.de-HA.de)+Math.abs(HA.soll.fov-HA.fov)>HA.fov*.0008);
 function haZiel(ra,de,fov=HA.soll.fov){HA.soll.ra=((ra%360)+360)%360;HA.soll.de=klemm(de,-89.5,89.5);HA.soll.fov=klemm(fov,HA.min,HA.max)}
 /* den Himmel anfassen: der Stern bleibt unter der Maus */
 function himmelZiehen(dx,dy){const k=HA.fov/$('c').clientHeight;HA.fest=-1;haZiel(HA.soll.ra+dx*k/Math.max(.12,Math.cos(rad(HA.soll.de))),HA.soll.de+dy*k)}
@@ -81,19 +82,19 @@ function himmelTreffer(x,y){if(!HB.da)return null;const e=haRichtung(x,y),D=STER
  if(!HA.wahl)return null;let nr=-1;b=Math.max(2.5,40*gr);for(const [r1,d1,r2,d2,n] of D.linien){const p=aeq(r1,d1),q=aeq(r2,d2).subtractInPlace(p),t=klemm(BB.Vector3.Dot(e.subtract(p),q)/Math.max(1e-9,q.lengthSquared())),w=wk(p.add(q.scale(t)).normalize());if(w<b){b=w;nr=n}}
  return nr<0?null:{nr}}
 const haZahl=n=>n.toLocaleString('de-DE');
-function himmelTip(x,y){const o=himmelTreffer(x,y),tip=$('tip'),nr=o?o.nr:-1;if(nr!==HA.nr){HA.nr=nr;hbWach()}$('c').style.cursor=o&&!o.stern?'pointer':'grab';if(!o){tip.style.display='none';return null}
+function himmelTip(x,y){if(SF.an)return flugTip(x,y);const o=himmelTreffer(x,y),tip=$('tip'),nr=o?o.nr:-1;if(nr!==HA.nr){HA.nr=nr;hbWach()}$('c').style.cursor=o?'pointer':'grab';if(!o){tip.style.display='none';return null}
  const b=STERNBILDER.bilder[o.nr],bt=b[0]+(b[3]!==b[0]?' · '+b[3]:'');
- tip.innerHTML=o.stern?'<b>'+esc(o.stern[0])+'</b><br><span class="m">Sternbild '+esc(b[0])+'<br>'+(o.stern[4]<20?'':'etwa ')+haZahl(o.stern[4])+' Lichtjahre entfernt<br>Helligkeit '+haZahl(Math.round(o.stern[3]*10)/10)+' mag</span>':'<b>'+esc(bt)+'</b><br><span class="m">Sternbild · '+pcOder('Klick','Tippen')+' = heranholen</span>';
+ tip.innerHTML=o.stern?'<b>'+esc(o.stern[0])+'</b><br><span class="m">Sternbild '+esc(b[0])+'<br>'+(o.stern[4]<20?'':'etwa ')+haZahl(o.stern[4])+' Lichtjahre entfernt<br>Helligkeit '+haZahl(Math.round(o.stern[3]*10)/10)+' mag<br>'+pcOder('Klick','Tippen')+' = hinfliegen</span>':'<b>'+esc(bt)+'</b><br><span class="m">Sternbild · '+pcOder('Klick','Tippen')+' = heranholen</span>';
  tip.style.display='block';tip.style.left=Math.max(4,Math.min(innerWidth-tip.offsetWidth-8,x+14))+'px';tip.style.top=Math.min(innerHeight-tip.offsetHeight-8,y+14)+'px';return o}
 /* Fernrohr auf ein Sternbild: so nah, dass es ganz im Bild steht */
 function himmelHin(nr){const b=STERNBILDER.bilder[nr],asp=Math.min(1,$('c').clientWidth/$('c').clientHeight);HA.fest=nr;haZiel(b[1],b[2],klemm(b[4]*2.5/asp,16,72));hbWach();haLeiste()}
-function himmelKlick(e){const o=himmelTip(e.clientX,e.clientY);if(o&&!o.stern){himmelHin(o.nr);$('tip').style.display='none'}}
-function himmelTaste(e){const k=e.key,s=HA.soll,w=s.fov*.12;if(k==='Escape')himmelAnsicht(false);else if(k==='+'||k==='-')himmelZoom(k==='+'?1.2:1/1.2);else if(/^Arrow/.test(k)){if((document.activeElement||{}).tagName==='SELECT')return;e.preventDefault();const c=Math.max(.12,Math.cos(rad(s.de)));haZiel(s.ra+(k==='ArrowLeft'?w:k==='ArrowRight'?-w:0)/c,s.de+(k==='ArrowUp'?w:k==='ArrowDown'?-w:0))}}
+function himmelKlick(e){if(SF.an){flugKlick(e);return}const o=himmelTip(e.clientX,e.clientY);if(!o)return;$('tip').style.display='none';if(o.stern)flugAn(STERNBILDER.namen.indexOf(o.stern));else himmelHin(o.nr)}
+function himmelTaste(e){const k=e.key,s=HA.soll,w=s.fov*.12;if(k==='Escape'){if(SF.an)flugEnde();else himmelAnsicht(false)}else if(k==='Enter'&&SF.an&&SF.wahl>=0&&(document.activeElement||{}).tagName!=='BUTTON')flugLos(SF.wahl);else if(k==='+'||k==='-')himmelZoom(k==='+'?1.2:1/1.2);else if(/^Arrow/.test(k)){if((document.activeElement||{}).tagName==='SELECT')return;e.preventDefault();const c=Math.max(.12,Math.cos(rad(s.de)));haZiel(s.ra+(k==='ArrowLeft'?w:k==='ArrowRight'?-w:0)/c,s.de+(k==='ArrowUp'?w:k==='ArrowDown'?-w:0))}}
 /* Leiste unten: Sternbild wählen, Linien, Figuren, Namen, zurück */
-function haLeiste(){const l=$('hleiste');l.hidden=!HA.an;if(!HA.an)return;const D=window.STERNBILDER,alt=l.querySelector('select');
- if(!alt||HB.da&&alt.options.length<3){l.innerHTML='<select id="hsuche" title="Sternbild suchen"></select><button data-w="linien">Linien</button><button data-w="figuren">Figuren</button><button data-w="namen">Namen</button><button id="hzu">Zurück</button>';
+function haLeiste(){flugLeiste();const l=$('hleiste');l.hidden=!HA.an||SF.an;if(!HA.an||SF.an)return;const D=window.STERNBILDER,alt=l.querySelector('select');
+ if(!alt||HB.da&&alt.options.length<3){l.innerHTML='<select id="hsuche" title="Sternbild suchen"></select><button data-w="linien">Linien</button><button data-w="figuren">Figuren</button><button data-w="namen">Namen</button><button id="hflug" title="Sternenflug: zu den Sternen fliegen"><span class="breit">Sternen</span>flug</button><button id="hzu">Zurück</button>';
   const L=HB.da?D.bilder.map((b,i)=>[b[0],i]).concat([['Großer Wagen','w'],['Polarstern','p']]).sort((a,b)=>a[0].localeCompare(b[0],'de')):[];$('hsuche').innerHTML='<option value="">Sternbild suchen …</option>'+L.map(([t,i])=>'<option value="'+i+'">'+esc(t)+'</option>').join('');
   $('hsuche').onchange=()=>{const v=$('hsuche').value;$('hsuche').blur();if(v==='')return;/* gesucht heißt: zeigen */if(!HA.wahl)himmelWahl(1,true);if(v==='w'||v==='p'){HA.fest=D.namen.find(n=>n[0]===(v==='w'?'Dubhe':'Polarstern'))[5];if(v==='w')haZiel(183,56,34);else haZiel(37.95,89.26,50);hbWach();return}himmelHin(+v)};
-  l.querySelectorAll('button[data-w]').forEach(b=>b.onclick=()=>{const w=b.dataset.w;b.blur();if(w==='namen')himmelWahl(HA.wahl,!HA.namen);else if(w==='linien')himmelWahl(HA.wahl?0:1);else himmelWahl(HA.wahl>1?1:2)});$('hzu').onclick=()=>himmelAnsicht(false)}
+  l.querySelectorAll('button[data-w]').forEach(b=>b.onclick=()=>{const w=b.dataset.w;b.blur();if(w==='namen')himmelWahl(HA.wahl,!HA.namen);else if(w==='linien')himmelWahl(HA.wahl?0:1);else himmelWahl(HA.wahl>1?1:2)});$('hflug').onclick=()=>{$('hflug').blur();flugAn()};$('hzu').onclick=()=>himmelAnsicht(false)}
  for(const [w,an] of [['linien',HA.wahl>0],['figuren',HA.wahl>1],['namen',HA.namen]])l.querySelector('[data-w='+w+']').classList.toggle('aus',!an);$('hsuche').value=HA.fest>=0?String(HA.fest):''}
 addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='h'||e.ctrlKey||e.altKey||e.metaKey||e.repeat||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')||!$('dlg').hidden||LR.runde)return;if(e.shiftKey)himmelAnsicht();else himmelUm()});
