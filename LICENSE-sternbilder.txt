@@ -1,6 +1,12 @@
 Sternenflug (sternenraum.js): HYG-Datenbank 4.1, David Nash (astronexus), https://github.com/astronexus/HYG-Database
 Lizenz CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Bearbeitet: gefiltert, gerundet und in ein eigenes Format umgesetzt; sternenraum.js steht unter derselben Lizenz.
 
+Planeten anderer Sterne (exoplaneten.js): NASA Exoplanet Archive, Tabelle "Planetary Systems Composite Data", https://exoplanetarchive.ipac.caltech.edu/ (DOI 10.26133/NEA13)
+This research has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with the National Aeronautics and Space Administration under the Exoplanet Exploration Program.
+Bearbeitet: ausgewählt, gerundet und in ein eigenes Format umgesetzt.
+
+Planetenkarten (sonnensystem.js), alle gemeinfrei: Merkur NASA/JHUAPL/Carnegie (MESSENGER), Mars NASA/USGS (Viking, MDIM 2.1), Saturn NASA/JPL (Cassini), über USGS Astrogeology; Erde NASA Visible Earth (Blue Marble, Earth's City Lights); Jupiter NASA/ESA, OPAL-Team (Hubble).
+
 Sternbilder im LearningSpace (sternbilder.js)
 
 1. Linien der Sternbilder

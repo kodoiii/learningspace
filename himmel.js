@@ -68,11 +68,11 @@ function himmelAnsicht(an=!HA.an){if(an===HA.an||HA.wechsel||!tHoch||LR.runde||u
 /* Kamera (am Ende von kameraSetzen); Zentrum bleibt, wo die Kamera steht: die Sterne sind unendlich weit weg */
 function himmelKamera(f){const s=HA.soll,g=1-Math.pow(1-f,2.2);HA.ra+=haWinkel(s.ra-HA.ra)*g;HA.de+=(s.de-HA.de)*g;HA.fov+=(s.fov-HA.fov)*g;
  K.richt=v3(...zuRaum(aeq(HA.ra,HA.de)));kam.upVector.copyFromFloats(...zuRaum(v3(0,0,1)));kam.setTarget(kam.position.add(K.richt));kam.fov=rad(HA.fov);const n=WELT.inseln.get(WELT.vorn);if(n&&n.isEnabled(false))n.setEnabled(false)}
-const himmelZieht=()=>HA.wechsel||!!SF.flug||!!SF.will||HA.an&&(Math.abs(haWinkel(HA.soll.ra-HA.ra))*Math.cos(rad(HA.de))+Math.abs(HA.soll.de-HA.de)+Math.abs(HA.soll.fov-HA.fov)>HA.fov*.0008);
+const himmelZieht=()=>HA.wechsel||!!SF.flug||!!SF.will||syZieht()||HA.an&&(Math.abs(haWinkel(HA.soll.ra-HA.ra))*Math.cos(rad(HA.de))+Math.abs(HA.soll.de-HA.de)+Math.abs(HA.soll.fov-HA.fov)>HA.fov*.0008);
 function haZiel(ra,de,fov=HA.soll.fov){HA.soll.ra=((ra%360)+360)%360;HA.soll.de=klemm(de,-89.5,89.5);HA.soll.fov=klemm(fov,HA.min,HA.max)}
 /* den Himmel anfassen: der Stern bleibt unter der Maus */
-function himmelZiehen(dx,dy){const k=HA.fov/$('c').clientHeight;HA.fest=-1;haZiel(HA.soll.ra+dx*k/Math.max(.12,Math.cos(rad(HA.soll.de))),HA.soll.de+dy*k)}
-function himmelZoom(k){haZiel(HA.soll.ra,HA.soll.de,HA.soll.fov/k)}
+function himmelZiehen(dx,dy){if(SY.an||SY.zurueck){syZiehen(dx,dy);return}const k=HA.fov/$('c').clientHeight;HA.fest=-1;haZiel(HA.soll.ra+dx*k/Math.max(.12,Math.cos(rad(HA.soll.de))),HA.soll.de+dy*k)}
+function himmelZoom(k){if(SY.an){syZoom(k);return}haZiel(HA.soll.ra,HA.soll.de,HA.soll.fov/k)}
 /* Richtung unter der Maus als Einheitsvektor im Äquatorsystem */
 function haRichtung(x,y){const c=$('c'),t=Math.tan(rad(HA.fov)/2),F=aeq(HA.ra,HA.de),r=BB.Vector3.Cross(F,v3(0,0,1)).normalize(),o=BB.Vector3.Cross(r,F);
  return F.add(r.scale((x/c.clientWidth*2-1)*t*c.clientWidth/c.clientHeight)).add(o.scale((1-y/c.clientHeight*2)*t)).normalize()}
@@ -89,7 +89,7 @@ function himmelTip(x,y){if(SF.an)return flugTip(x,y);const o=himmelTreffer(x,y),
 /* Fernrohr auf ein Sternbild: so nah, dass es ganz im Bild steht */
 function himmelHin(nr){const b=STERNBILDER.bilder[nr],asp=Math.min(1,$('c').clientWidth/$('c').clientHeight);HA.fest=nr;haZiel(b[1],b[2],klemm(b[4]*2.5/asp,16,72));hbWach();haLeiste()}
 function himmelKlick(e){if(SF.an){flugKlick(e);return}const o=himmelTip(e.clientX,e.clientY);if(!o)return;$('tip').style.display='none';if(o.stern)flugAn(STERNBILDER.namen.indexOf(o.stern));else himmelHin(o.nr)}
-function himmelTaste(e){const k=e.key,s=HA.soll,w=s.fov*.12;if(k==='Escape'){if(SF.an)flugEnde();else himmelAnsicht(false)}else if(k==='Enter'&&SF.an&&SF.wahl>=0&&(document.activeElement||{}).tagName!=='BUTTON')flugLos(SF.wahl);else if(k==='+'||k==='-')himmelZoom(k==='+'?1.2:1/1.2);else if(/^Arrow/.test(k)){if((document.activeElement||{}).tagName==='SELECT')return;e.preventDefault();const c=Math.max(.12,Math.cos(rad(s.de)));haZiel(s.ra+(k==='ArrowLeft'?w:k==='ArrowRight'?-w:0)/c,s.de+(k==='ArrowUp'?w:k==='ArrowDown'?-w:0))}}
+function himmelTaste(e){const k=e.key,s=HA.soll,w=s.fov*.12;if(k==='Escape'){if(SY.an)syZurueck();else if(SF.an)flugEnde();else himmelAnsicht(false)}else if(k==='Enter'&&SY.an&&SY.wahl>=0&&(document.activeElement||{}).tagName!=='BUTTON')pnHin(SY.wahl);else if(k==='Enter'&&SF.an&&!SY.an&&SF.wahl>=0&&(document.activeElement||{}).tagName!=='BUTTON')flugLos(SF.wahl);else if(k==='+'||k==='-')himmelZoom(k==='+'?1.2:1/1.2);else if(/^Arrow/.test(k)){if((document.activeElement||{}).tagName==='SELECT')return;e.preventDefault();const c=Math.max(.12,Math.cos(rad(s.de)));haZiel(s.ra+(k==='ArrowLeft'?w:k==='ArrowRight'?-w:0)/c,s.de+(k==='ArrowUp'?w:k==='ArrowDown'?-w:0))}}
 /* Leiste unten: Sternbild wählen, Linien, Figuren, Namen, zurück */
 function haLeiste(){flugLeiste();const l=$('hleiste');l.hidden=!HA.an||SF.an;if(!HA.an||SF.an)return;const D=window.STERNBILDER,alt=l.querySelector('select');
  if(!alt||HB.da&&alt.options.length<3){l.innerHTML='<select id="hsuche" title="Sternbild suchen"></select><button data-w="linien">Linien</button><button data-w="figuren">Figuren</button><button data-w="namen">Namen</button><button id="hflug" title="Sternenflug: zu den Sternen fliegen"><span class="breit">Sternen</span>flug</button><button id="hzu">Zurück</button>';
