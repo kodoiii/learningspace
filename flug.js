@@ -3,7 +3,7 @@
    Helligkeit jedes Sterns folgt aus seiner wahren Leuchtkraft und der Entfernung zum Schiff. Zu Hause sieht der Himmel genauso aus wie ohne Flug. Milchstraße bleibt stehen (sie ist viel weiter weg), Nebelflecken blenden aus. */
 'use strict';
 const SF={an:false,da:false,laedt:false,will:null,pos:[0,0,0],bei:0,daheim:true,wahl:-1,flug:null,tief:0,n:0,
- AE:1.58125e-5,RS:7.3535e-8,BILD:9,DREH:1.7};   /* Lichtjahre je Astronomische Einheit, Sonnenradius; Ankunft: Stern hat 9 Grad Radius; Sekunden zum Umdrehen */
+ AE:1.58125e-5,RS:7.3535e-8,BILD:9,DREH:1.5};   /* Lichtjahre je Astronomische Einheit, Sonnenradius; Ankunft: Stern hat 9 Grad Radius; Sekunden zum Umdrehen */
 const SF_ORT='uniform vec3 auge;uniform vec3 nahr;vec3 ri(vec3 p){vec3 q=p-auge;return dot(q,q)<.0025?nahr:normalize(q);}';
 S3.sfPunktVertexShader='precision highp float;attribute vec3 position;attribute float mag;attribute float nr;attribute vec3 blass;attribute vec3 satt;'+HB_DREH+SF_ORT+'uniform float pr;uniform float tief;uniform vec2 weg;varying vec3 vF;varying float vA;void main(){float d=max(length(position-auge),1e-6),m=mag+5.*log(d/32.6156)/2.302585;gl_Position=ab(ri(position));vA=clamp(1.27-clamp(m,-1.5,6.)*.105,.66,1.08)*(1.-smoothstep(6.+tief*.1,6.02+tief*.9,m));'+
  'gl_PointSize=pr*(2.3+max(0.,4.8-clamp(m,-1.5,6.))*1.45+min(12.,max(0.,-1.5-m)*.6));if(vA<=0.||abs(nr-weg.x)<.5||abs(nr-weg.y)<.5)gl_Position=vec4(2.,2.,2.,1.);float k=min(1.,(m<=1.5?1.:1.-(m-1.5)/1.5*.4)*1.2)*(1.-smoothstep(3.,3.4,m));vF=mix(blass,satt,clamp(k,0.,1.));}';
@@ -84,7 +84,7 @@ function sfKurve(q){const w0=.52;let a=1,b=1/w0-1e-12;const end=a=>Math.log(1-a*
  const A=.16,B=.14,V=1/(1-A/2-B/2),zeit=u=>u<A?V*u*u/(2*A):u<1-B?V*(u-A/2):1-V*(1-u)*(1-u)/(2*B);return u=>{const w=zeit(klemm(u));return w<w0?1-a*w:r0*Math.exp(-l*(w-w0))}}
 function flugLos(i){if(!SF.an||SF.flug||HA.wechsel||i<0)return;if(i===SF.bei&&!(i===0&&!SF.daheim&&sfLen(SF.pos)>SF.AE*2))return;const A=sfOrt(SF.bei),Z=sfOrt(i),r=sfEin(sfAb(Z,A)),e=SF.daheim?SF.AE:Math.max(sfLen(sfAb(SF.pos,A)),1e-9),D=sfLen(sfAb(Z,A))-e,nah=sfNah(i);
  if(!(D>nah*2)){toast('Dieser Stern steht direkt nebenan.');return}   /* enge Doppelsterne: im Katalog am selben Ort */
- const o0=SF.daheim?r:sfEin(sfAb(SF.pos,A));SF.flug={von:SF.bei,nach:i,A,Z,r,e,D,nah,o0,t0:performance.now(),dauer:9+2*klemm(Math.log10(Math.max(1,D)),0,3.2),k:sfKurve(nah/D),frei:false,start:sfLen(SF.pos),warp:false};
+ const o0=SF.daheim?r:sfEin(sfAb(SF.pos,A));SF.flug={von:SF.bei,nach:i,A,Z,r,e,D,nah,o0,t0:performance.now(),dauer:7.5+1.7*klemm(Math.log10(Math.max(1,D)),0,3.2),k:sfKurve(nah/D),frei:false,start:sfLen(SF.pos),warp:false};
  SF.daheim=false;SF.wahl=i;SF.zeit=0;const [ra,de]=sfGrad(r);haZiel(ra,de,55);$('tip').style.display='none';flugKarte();haLeiste();hbWach()}
 function flugOrt(j){const g=SF.flug;if(!g)return;const t=(j-g.t0)/1000;
  if(t<SF.DREH){/* um den Startstern herum auf die Seite des Ziels, damit der Weg nicht durch ihn hindurch führt */
