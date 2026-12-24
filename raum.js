@@ -143,4 +143,4 @@ void main(){vec3 w=normalize(vD);vec3 l=vec3(w.x*dreh.x-w.z*dreh.y,w.y,w.x*dreh.
  gl_FragColor=vec4(c*hell,1.);}`;
 const HGRUND=(()=>{const m=BB.MeshBuilder.CreateSphere('himmel',{diameter:2,segments:24,sideOrientation:2},szene),t=new BB.ShaderMaterial('himmel',szene,'himmel',{attributes:['position'],uniforms:['view','projection','dreh','bX','bY','bF','hell']}),b=HIMMEL.basis;
  t.setVector3('bX',b.X);t.setVector3('bY',b.Y);t.setVector3('bF',b.F);t.setVector2('dreh',new BB.Vector2(1,0));t.setFloat('hell',1);t.backFaceCulling=false;t.disableDepthWrite=true;m.material=t;m.alwaysSelectAsActiveMesh=true;m.isPickable=false;return {m,t}})();
-function himmelDrehen(az){const d=new BB.Vector2(Math.cos(az),Math.sin(az));STERNE.t.setVector2('dreh',d);HGRUND.t.setVector2('dreh',d)}
+function himmelDrehen(az){const d=HIMMEL.dreh=new BB.Vector2(Math.cos(az),Math.sin(az));if(typeof HB!=='undefined'&&HB.da)for(const q of [HB.linien,HB.figuren,HB.schrift])q.t.setVector2('dreh',d);STERNE.t.setVector2('dreh',d);HGRUND.t.setVector2('dreh',d)}
