@@ -5,6 +5,7 @@
 const TASTEN=[
  ['dran','Was ist dran?','',()=>{if(LR.daten.fragen.length)rundeStarten({})}],
  ['kalender','Lernkalender','k',()=>dlgKalender()],
+ ['duell','Duell zu zweit','d',()=>dlgDuell()],
  ['neu','Fragen hinzufügen','',()=>dlgHinzufuegen()],
  ['sitz','Hinsetzen und aufstehen','s',()=>sitzUm(),1],
  ['ansicht','Brücke oder Außenansicht','',()=>ansichtWechseln()],
@@ -16,7 +17,8 @@ const TASTEN=[
  ['gruss','Willkommen noch einmal zeigen','b',()=>schildUm(),1],
  ['ton','Töne an und aus','',()=>$('bton').click(),1],
  ['hilfe','Hilfe','',()=>dlgHilfe()]];
-const tasteVon=id=>{const e=spiel().tasten;return e&&typeof e[id]==='string'?e[id]:TASTEN.find(t=>t[0]===id)[2]};
+/* eine selbst gewählte Taste geht vor, auch wenn eine neue Version sie später als Standard vergibt */
+const tasteVon=id=>{const e=spiel().tasten,k=TASTEN.find(t=>t[0]===id)[2];return !e?k:typeof e[id]==='string'?e[id]:k&&Object.values(e).includes(k)?'':k};
 const tasteText=k=>k?k.replace('Shift+','Umschalt+').replace(/.$/u,c=>c==='ß'?c:c.toUpperCase()):'';
 const tasteName=id=>tasteText(tasteVon(id))||'(keine)';
 const tasteAus=e=>/^\p{L}$/u.test(e.key)?(e.shiftKey?'Shift+':'')+e.key.toLowerCase():null;
