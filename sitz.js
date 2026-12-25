@@ -22,4 +22,3 @@ function sitzSchritt(dt,f){SITZ.k=klemm(SITZ.k+(SITZ.an?dt:-dt)/SITZ.dauer);/* i
  if(SITZ.dann&&SITZ.k>=1){const d=SITZ.dann;SITZ.dann=null;if($('dlg').hidden&&K.modus==='bruecke'&&!LR.runde)d()}}
 /* Seitenmonitore im Sitzen: kleiner, links und rechts neben der Fenstermitte über den vorderen Konsolen */
 function sitzSchirm(n,hh){const w=(n==='kurs'?1:-1)*Math.max(rad(12),Math.min(rad(33),hh-rad(12.5))),e=rad(-11.5),l=2.9,A=SITZ.auge;return {p:[A[0]+Math.cos(e)*Math.sin(w)*l,A[1]+Math.sin(e)*l,A[2]-Math.cos(e)*Math.cos(w)*l],r:[e,-w],m:.54}}
-addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='s'||e.ctrlKey||e.altKey||e.metaKey||e.repeat||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;sitzUm()});
