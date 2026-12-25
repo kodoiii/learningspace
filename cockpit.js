@@ -243,7 +243,7 @@ addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='b'||e.ctrlKey||e.altKey
 
 /* ---------- Volumetrisches Licht: Strahlen durch den Raum abgetastet, begrenzt durch die Tiefenkarte ---------- */
 S3.volumenVertexShader='precision highp float;attribute vec3 position;uniform mat4 world;uniform mat4 viewProjection;varying vec3 vP;void main(){vec4 w=world*vec4(position,1.);vP=w.xyz;gl_Position=viewProjection*w;}';
-S3.volumenFragmentShader=`precision highp float;varying vec3 vP;uniform vec3 auge;uniform vec3 blick;uniform sampler2D tiefe;uniform vec2 bild;uniform float t;uniform float an;uniform float schritte;${LICHT_GLSL}
+S3.volumenFragmentShader=`precision highp float;varying vec3 vP;uniform vec3 auge;uniform vec3 blick;uniform sampler2D tiefe;uniform vec2 bild;uniform float t;uniform float an;uniform float schritte;uniform float korn;uniform float anteil;${LICHT_GLSL}
 vec3 rlLokal(vec3 w){vec3 d=w-rlOrt.xyz;return vec3(d.x*rlDreh.x-d.z*rlDreh.y,d.y,d.x*rlDreh.y+d.z*rlDreh.x);}
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -267,12 +267,26 @@ vec3 streu(vec3 p){float r=length(p.xz);vec2 d=p.xz/max(r,.001);float wand=1.-sm
 void main(){vec3 D=vP-auge;float L=length(D);D/=L;float zt=abs(texture2D(tiefe,gl_FragCoord.xy/bild).r);   /* rechtshändig: Tiefe negativ */float c=max(dot(D,blick),.05);float bis=zt<=0.?30.:zt/c;
  vec3 o=rlLokal(auge),d=vec3(D.x*rlDreh.x-D.z*rlDreh.y,D.y,D.x*rlDreh.y+D.z*rlDreh.x);
  float A=dot(d.xz,d.xz),B=dot(o.xz,d.xz),C=dot(o.xz,o.xz)-5.75*5.75;float aus=(-B+sqrt(max(B*B-A*C,0.)))/max(A,1e-4);bis=min(bis,aus);
- float dt=bis/schritte;float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*floor(mod(t*60.,64.)),vec2(.06711056,.00583715))));vec3 S=vec3(0.);
+ float dt=bis/schritte;float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*korn,vec2(.06711056,.00583715))));vec3 S=vec3(0.);
  for(int i=0;i<40;i++){if(float(i)>=schritte)break;vec3 p=o+d*dt*(float(i)+j);float n=.45+1.1*n3(p*1.5+vec3(t*.05,-t*.035,t*.03))*n3(p*4.1-vec3(0.,t*.05,0.))*1.9;S+=streu(p)*n;}
- gl_FragColor=vec4(S*dt*.062*an*(1.+rlDreh.w*1.4),1.);}`;
+ gl_FragColor=vec4(S*dt*.062*an*(1.+rlDreh.w*1.4),anteil);}`;
+S3.schachtFragmentShader='precision highp float;uniform sampler2D licht;uniform vec2 bild;void main(){gl_FragColor=vec4(texture2D(licht,gl_FragCoord.xy/bild).rgb,1.);}';S3.schachtVertexShader=S3.volumenVertexShader;
 function volumenBauen(){const m=BB.MeshBuilder.CreateCylinder('volumen',{height:6,diameter:13,tessellation:32,sideOrientation:2},szene);m.parent=BR.g;m.position.y=2.5;m.isPickable=false;m.alphaIndex=1000;m.alwaysSelectAsActiveMesh=true;
- const t=new BB.ShaderMaterial('volumen',szene,'volumen',{attributes:['position'],uniforms:['world','viewProjection','auge','blick','bild','t','an','schritte',...LICHT_NAMEN],samplers:['tiefe'],needAlphaBlending:true});t.alphaMode=BB.Engine.ALPHA_ONEONE;t.disableDepthWrite=true;t.depthFunction=BB.Constants.ALWAYS;t.backFaceCulling=true;t.cullBackFaces=true;t.setFloat('schritte',28);t.setFloat('an',1);m.material=t;BR.vol=m;
+ const t=new BB.ShaderMaterial('volumen',szene,'volumen',{attributes:['position'],uniforms:['world','viewProjection','auge','blick','bild','t','an','schritte','korn','anteil',...LICHT_NAMEN],samplers:['tiefe'],needAlphaBlending:true}),z=new BB.ShaderMaterial('schacht',szene,'schacht',{attributes:['position'],uniforms:['world','viewProjection','bild'],samplers:['licht'],needAlphaBlending:true});t.alphaMode=BB.Engine.ALPHA_COMBINE;z.alphaMode=BB.Engine.ALPHA_ONEONE;for(const q of [t,z]){q.disableDepthWrite=true;q.depthFunction=BB.Constants.ALWAYS;q.backFaceCulling=true;q.cullBackFaces=true}t.setFloat('schritte',28);t.setFloat('an',1);m.material=z;BR.vol=m;SCHACHT.t=t;SCHACHT.z=z;
  t.onBindObservable.add(()=>{const e=t.getEffect();if(e)lichtWerte((n,a,b,c,d)=>e.setFloat4(n,a,b,c,d),(n,a,b,c)=>e.setFloat3(n,a,b,c))})}
+
+/* Die Lichtschächte liegen in einem eigenen Bild. Neu gerechnet wird nur, wenn sich Kamera, Licht, Schirme, Lifttür oder Crew bewegen. Steht alles, mitteln sich 16 Bilder (das Korn verschwindet),
+   danach bleibt es stehen und kostet nur einen Texturzugriff; der Dunst treibt dann nicht weiter (eigene Uhr, damit er beim Weiterlaufen nicht springt). */
+const SCHACHT={bild:null,b:0,h:0,k:0,mittel:16,alt:[],neu:true,zeit:0,korn:0,gerechnet:0};
+function schachtWeg(){const s=SCHACHT;if(!s.bild)return;const L=szene.customRenderTargets,i=L.indexOf(s.bild);if(i>=0)L.splice(i,1);s.bild.dispose();s.bild=null}
+function schachtSchritt(dt){const s=SCHACHT,b=maschine.getRenderWidth(),h=maschine.getRenderHeight(),T=TIEFE.getDepthMap();
+ if(!s.bild||s.b!==b||s.h!==h){schachtWeg();s.b=b;s.h=h;s.neu=true;s.alt=[];const r=s.bild=new BB.RenderTargetTexture('schacht',{width:b,height:h},szene,{generateMipMaps:false,type:BB.Constants.TEXTURETYPE_HALF_FLOAT,samplingMode:BB.Constants.TEXTURE_NEAREST_SAMPLINGMODE,generateDepthBuffer:false});
+  r.renderList=[BR.vol];r.setMaterialForRendering(BR.vol,s.t);r.refreshRate=0;r.onClearObservable.add(m=>{if(s.k<=1)m.clear(new BB.Color4(0,0,0,0),true,false,false)});szene.customRenderTargets.push(r);s.z.setTexture('licht',r);s.z.setVector2('bild',new BB.Vector2(b,h));s.t.setVector2('bild',new BB.Vector2(b,h));s.t.setTexture('tiefe',T)}
+ const p=kam.position,N=[p.x,p.y,p.z,K.richt.x*4,K.richt.y*4,K.richt.z*4,kam.fov*4,LIFT.k,GRAFIK.stufe];lichtWerte((n,x,y,z,w)=>N.push(x,y,n==='rlDreh'?0:z,w),(n,x,y,z)=>N.push(x,y,z));for(const n of ['status','kurs']){const k=BR.c[n].k;N.push(k.position.x,k.position.y,k.position.z,k.rotation.x,k.rotation.y,k.scaling.x)}
+ if(CREW.an||N.length!==s.alt.length||N.some((x,i)=>Math.abs(x-s.alt[i])>5e-4)){s.alt=N;s.k=0;s.neu=true}
+ else if(s.neu){/* erstes stehendes Bild: Tiefenbild auffrischen, neu mitteln */s.neu=false;s.k=0;T.resetRefreshCounter()}
+ if(s.k>=s.mittel)return;s.zeit+=dt;s.korn=(s.korn+1)%64;const t=s.t;t.setVector3('auge',p);t.setVector3('blick',K.richt);t.setFloat('t',s.zeit);t.setFloat('korn',s.korn);
+ if(!s.bild.isReadyForRendering()){s.k=0;return}s.k++;s.gerechnet++;t.setFloat('anteil',1/s.k);s.bild.resetRefreshCounter()}
 
 /* ---------- Lage, Anzeigen ---------- */
 /* Die Brücke steht fest; der angeflogene Planet liegt im Ursprung, vom Sessel aus etwas links oben (7,5°/1,5°) */

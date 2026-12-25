@@ -38,10 +38,11 @@ if(TOUCH){document.body.classList.add('touch');
 
 /* ---------- Web-Fassung ---------- */
 const NEU={da:false,sofort:false};
-if(WEB){if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
- if('serviceWorker' in navigator){const S=navigator.serviceWorker,erst=!S.controller,t0=performance.now();let da=!erst;
+/* wird gerufen, sobald das Startbild steht (welt.js), damit die großen Dateien den Start nicht bremsen */
+function webSpeicher(){if(!WEB)return;if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+ if('serviceWorker' in navigator){const S=navigator.serviceWorker,erst=!S.controller;let da=!erst;
   /* neue Version ist da: gleich beim Start oder auf Knopfdruck umschalten, sonst beim nächsten Öffnen oder Zurückkehren; nie mitten im Lernen */
-  S.addEventListener('controllerchange',()=>{if(!da){da=true;return}if(NEU.sofort||performance.now()-t0<15000){location.reload();return}NEU.da=true;toast('Neue Version geladen, sie startet beim nächsten Öffnen')});
+  S.addEventListener('controllerchange',()=>{if(!da){da=true;return}if(NEU.sofort||performance.now()<15000){location.reload();return}NEU.da=true;toast('Neue Version geladen, sie startet beim nächsten Öffnen')});
   S.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(NEU.da&&!LR.runde&&document.getElementById('dlg').hidden)location.reload();else r.update().catch(()=>{})});
    if(erst)S.ready.then(()=>{const los=()=>{if(document.getElementById('start')||!document.getElementById('dlg').hidden)setTimeout(los,1000);else toast('Läuft jetzt auch ohne Internet')};los()})}).catch(()=>{})}}
 /* Knopf in den Einstellungen: neue Version suchen, laden und gleich starten. Der Lernstand ist gespeichert */

@@ -85,7 +85,7 @@ function sfGroesse(i){const r=sfRadius(i),ae=r*.00465,b=[[5.2,'Jupiterbahn'],[1.
 /* w: Stern, der gleich gewählt werden soll (Nr. in STERNBILDER.namen) */
 function flugAn(w=-1){if(!HA.an||SF.an||HA.wechsel)return;SF.will={w};sfLaden();hbWach()}
 function flugStart(){const w=SF.will.w;SF.will=null;SF.an=true;SF.pos=[0,0,0];SF.bei=0;SF.daheim=true;SF.flug=null;SF.wahl=-1;SF.tief=0;SF.ring=false;Object.assign(SY,{zeit:false,zone:false,verg:false,echt:false,namen:true});HA.nr=HA.fest=-1;STERNE.m.setEnabled(false);SF.punkte.m.setEnabled(true);$('tip').style.display='none';if(w>=0)flugWahl(STERNENRAUM.namen[w],false);haLeiste();flugKarte();hbWach()}
-function flugWeg(){SF.will=null;if(!SF.an)return;syAus(true);SF.an=false;SF.flug=null;SF.wahl=-1;SF.pos=[0,0,0];for(const q of [SF.punkte,SF.ringe,SF.linien,SF.schrift,...SF.kugeln])q.m.setEnabled(false);STERNE.m.setEnabled(true);HGRUND.t.setFloat('nebel',1);$('fkarte').hidden=true;$('fsonne').hidden=true;$('tip').style.display='none';haLeiste();hbWach()}
+function flugWeg(){SF.will=null;if(!SF.an)return;syAus(true);SF.an=false;SF.flug=null;SF.wahl=-1;SF.pos=[0,0,0];for(const q of [SF.punkte,SF.ringe,SF.linien,SF.schrift,...SF.kugeln])q.m.setEnabled(false);STERNE.m.setEnabled(true);himmelNebel(1);$('fkarte').hidden=true;$('fsonne').hidden=true;$('tip').style.display='none';haLeiste();hbWach()}
 /* zurück in die Himmelsansicht; war man unterwegs, hinter einer kurzen Schwarzblende */
 function flugEnde(){if(!SF.an||HA.wechsel)return;if(SF.daheim&&!SF.flug){flugWeg();return}HA.wechsel=true;const c=$('c');c.style.transition='opacity .22s';c.style.opacity=0;setTimeout(()=>{flugWeg();c.style.opacity=1;setTimeout(()=>{c.style.transition='';HA.wechsel=false},240)},240)}
 function flugWahl(i,hin=true){SF.wahl=i;if(hin)flugBlick(i);flugKarte();if(SF.an)haLeiste();hbWach()}
@@ -108,7 +108,7 @@ function flugOrt(j){const g=SF.flug;if(!g)return;const t=(j-g.t0)/1000;
 /* je Bild aus himmelSchritt: v Linien, n Namen (0–1) */
 function flugSchritt(dt,v,n,bild,px){if(SF.will&&HA.an&&HB.da&&window.STERNENRAUM&&window.EXOPLANETEN&&!HA.wechsel){if(!SF.da)sfBauen();flugStart()}if(!SF.an)return;
  const j=performance.now(),t=j/1000;flugOrt(j);syKamera(dt);const g=SF.flug,p=SF.pos,weg=sfLen(p),hin=g?g.nach:SF.bei,auge=v3(...p),zd=sfAb(sfOrt(hin),p),vd=g?sfAb(sfOrt(g.von),p):null,naechst=vd&&sfLen(vd)<sfLen(zd)?vd:zd,nr=v3(...(sfLen(naechst)>0?sfEin(naechst):[0,0,1]));
- SF.tief=klemm(SF.tief+(SF.daheim?-dt:dt)/2);HGRUND.t.setFloat('nebel',Math.exp(-weg/40));
+ SF.tief=klemm(SF.tief+(SF.daheim?-dt:dt)/2);himmelNebel(Math.exp(-weg/40));
  for(const q of [SF.punkte,SF.ringe,SF.linien,SF.schrift]){q.t.setVector3('auge',auge);q.t.setVector3('nahr',nr);q.t.setVector2('dreh',HIMMEL.dreh||new BB.Vector2(1,0))}
  const pr=Math.max(.8,bild.y/1000)*1.25,setz=(q,a)=>{const an=a>0;if(q.m.isEnabled(false)!==an)q.m.setEnabled(an);if(an)q.t.setFloat('hell',a)};
  SF.punkte.t.setFloat('pr',pr);SF.punkte.t.setFloat('tief',SF.tief);SF.punkte.t.setVector2('weg',new BB.Vector2(g?g.von:SF.bei,hin));

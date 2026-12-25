@@ -172,7 +172,7 @@ function grafik(n){n=klemm(n,0,3);if(n===GRAFIK.stufe)return;GRAFIK.stufe=n;cons
  roehre.samples=n>=2?4:1;roehre.fxaaEnabled=n<2;roehre.bloomEnabled=n>0;roehre.grainEnabled=n>1;roehre.grain.intensity=3.5;roehre.grain.animated=true;roehre.prepare();
  if(SSAO){SSAO.dispose();SSAO=null}
  if(n>=3&&BB.SSAO2RenderingPipeline.IsSupported){SSAO=new BB.SSAO2RenderingPipeline('ssao',szene,{ssaoRatio:.5,blurRatio:.5},[kam],true);SSAO.radius=.5;SSAO.totalStrength=.55;SSAO.base=0;SSAO.samples=16;SSAO.maxZ=40;SSAO.minZAspect=.4;SSAO.textureSamples=4}
- if(BR.vol){BR.vol.setEnabled(n>0);BR.vol.material.setFloat('schritte',GRAFIK.schritte[n])}
+ if(BR.vol){BR.vol.setEnabled(n>0);SCHACHT.t.setFloat('schritte',GRAFIK.schritte[n]);if(!n)schachtWeg()}
  spiegelSetzen()}
 function spiegelSetzen(){const n=GRAFIK.stufe,m=BR.mat&&BR.mat.stein;if(!m||!tHoch)return;/* der Bodenspiegel kommt erst nach dem ersten Bild dazu */if(SPIEGEL){m.reflectionTexture=null;SPIEGEL.dispose();SPIEGEL=null}if(n<2){m.reflectionTexture=UMG.fertig;return}
  const s=new BB.MirrorTexture('spiegel',n>2?1024:512,szene,true,BB.Constants.TEXTURETYPE_HALF_FLOAT);s.mirrorPlane=new BB.Plane(0,-1,0,BR.g.position.y);s.renderList=[...BR.alle.filter(q=>q!==BR.boden&&!/licht(linie)|fassung|fuge/.test(q.name)),...BR.schirme.filter(q=>!q.ohneAnzeige),BR.pultA,HGRUND.m].filter(Boolean);s.adaptiveBlurKernel=20;s.level=1;m.reflectionTexture=s;SPIEGEL=s}
@@ -210,10 +210,11 @@ function schleife(){const jetzt=performance.now(),dt=Math.min(.25,(jetzt-tAlt)/1
   LICHT.t=t;const an=LICHT.an;if(s){BR.spot.intensity=9*an;BR.scheibe.setFloat('an',an*(1+LICHT.puls*.3));BR.glas.setVector3('auge',kam.position);BR.glas.setFloat('an',an);
    schirmeHeben(dt,aufBruecke()&&!unterwegs()&&!CREW.an&&$('dlg').hidden);const sv=schildSchritt(dt,!!tHoch&&$('dlg').hidden);for(const q of BR.schirme){if(q.ohneAnzeige)continue;const m=q.material,z=WELT.heiss===q?1:0;q.heiss=(q.heiss||0)+(z-(q.heiss||0))*Math.min(1,dt*10);m.setFloat('t',t);m.setFloat('an',klemm((jetzt-tHoch)/1000*.8-.5)*(q===BR.c.haupt.mesh?sv:1));m.setFloat('heiss',q.heiss)}
    for(const m of BR.schein||[]){m.setFloat('t',t);m.setFloat('an',an)}for(const m of BR.pulte)m.setFloat('hell',1.25*an*(1+.04*Math.sin(t*2.3)));BR.emblem.setFloat('hell',1.2*an);
-   if(GRAFIK.stufe>0&&TIEFE){const v=BR.vol.material;v.setTexture('tiefe',TIEFE.getDepthMap());v.setVector3('auge',kam.position);v.setVector3('blick',K.richt);v.setVector2('bild',new BB.Vector2(maschine.getRenderWidth(),maschine.getRenderHeight()));v.setFloat('t',t);v.setFloat('an',1)}
+   if(GRAFIK.stufe>0&&TIEFE)schachtSchritt(dt);
    if(SPIEGEL)SPIEGEL.mirrorPlane.d=BR.g.position.y}
   crewSchritt(jetzt);liftSchritt(dt);if(UMG.bereit&&!CREW.bereit&&tHoch&&jetzt-tHoch>2500&&s)crewBauen();
   if(TIEFE)TIEFE.enabled=s&&GRAFIK.stufe>0;nebenbilder(jetzt,s)}
+ if(tHoch&&jetzt-tHoch>600)himmelGiessen();
  himmelSchritt(dt,!LR.runde&&!unterwegs());
  STERNE.t.setFloat('pr',Math.max(.8,maschine.getRenderHeight()/1000)*(HA.an?1.25:1));
  const B=LR.runde&&!LR.runde.ende?LR.runde.bereich:null;
@@ -232,9 +233,11 @@ function grafikMerken(){try{localStorage.setItem('lernraum_grafik',JSON.stringif
 function grafikWahl(w){grafik(+w);grafikMerken()}
 /* gespeicherte Stufe; Einträge der früheren Automatik (auto:true, oft heruntergestuft) gelten als „hoch“ */
 function grafikGespeichert(){try{const g=JSON.parse(localStorage.getItem('lernraum_grafik')||'{}');return !g.auto&&[0,1,2,3].includes(g.stufe)?g.stufe:pcOder(2,1)}catch(_){return pcOder(2,1)}}
+/* erst wenn das Startbild steht: Offizierin laden und in der Web-Fassung den Offline-Speicher füllen (dabei auch alle Karten). Karten, Sterne und Planeten bindet erst der erste Flug ein. */
+function startNachladen(){const s=document.createElement('script');s.src='offizierin.js';s.onerror=()=>s.remove();document.head.appendChild(s);webSpeicher()}
 function weltStarten(){TIEFE=szene.enableDepthRenderer(kam,false,true,undefined,true);TIEFE.getDepthMap().renderList=BR.alle.filter(m=>!/fuge|linie|fassung/.test(m.name));
  const u=/[?&]grafik=(\d)/.exec(location.search);if(u)grafik(+u[1]);else{grafik(grafikGespeichert());grafikMerken()}
  K.az=K.soll.az;K.el=K.soll.el;K.dist=K.soll.dist;K.ziel.copyFrom(K.soll.ziel);LICHT.an=1;groesse();kameraSetzen(1,performance.now());
  /* Vorlauf ohne Bild: alle Programme gleichzeitig übersetzen lassen, Texturen abwarten, dann erst zeichnen */
  let stoffDa=false;Promise.all(STOFFWARTE).then(()=>stoffDa=true);const vor=()=>{if(szene.isReady()&&stoffDa)maschine.runRenderLoop(takt);else setTimeout(vor,15)};vor();
- const los=()=>{if(UMG.bereit&&szene.isReady()){tHoch=performance.now();spiegelSetzen();$('start').classList.add('weg');setTimeout(()=>$('start').remove(),900);WELT.ladezeit=tHoch/1000;setTimeout(ankunft,120)}else setTimeout(los,20)};los()}
+ const los=()=>{if(UMG.bereit&&szene.isReady()){tHoch=performance.now();spiegelSetzen();$('start').classList.add('weg');setTimeout(()=>$('start').remove(),900);WELT.ladezeit=tHoch/1000;startNachladen();setTimeout(ankunft,120)}else setTimeout(los,20)};los()}

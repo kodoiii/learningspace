@@ -120,14 +120,13 @@ const STERNE=(()=>{const q=STERNE4D.d,n=STERNE4D.n,P=new Float32Array(n*3),M=new
  t.pointsCloud=true;t.alphaMode=BB.Engine.ALPHA_ONEONE;t.disableDepthWrite=true;t.backFaceCulling=false;t.setFloat('hell',1);t.setFloat('pr',1);t.setVector2('dreh',new BB.Vector2(1,0));
  m.material=t;m.alwaysSelectAsActiveMesh=true;m.isPickable=false;m.alphaIndex=1;return {m,t,n}})();
 /* Himmelsgrund: Milchstraße an der echten Stelle (galaktische Koordinaten), Orionnebel, Barnards Bogen, Plejaden */
-S3.himmelVertexShader='precision highp float;attribute vec3 position;uniform mat4 view;uniform mat4 projection;varying vec3 vD;void main(){vD=position;vec4 p=projection*vec4(mat3(view)*position,1.);p.z=p.w*.999995;gl_Position=p;}';
-S3.himmelFragmentShader=`precision highp float;varying vec3 vD;uniform vec2 dreh;uniform vec3 bX;uniform vec3 bY;uniform vec3 bF;uniform float hell;uniform float nebel;
-float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+/* Teuer (gut 30 Rauschwerte je Bildpunkt), darum nur einmal gerechnet: kurz nach dem Startbild wird er in einen Würfel gegossen (himmelGiessen), danach kostet er einen Texturzugriff.
+   Zweiter Würfel ohne die Nebel (nebel=0) für den Sternenflug, erst beim ersten Flug. Gespeichert als Wurzel mit feinem Rauschen gegen Stufen, 8 Bit reichen so. */
+const HIMMEL_GLSL=`float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*n3(p);p=p*2.03+1.7;a*=.5;}return s;}
 vec3 aq(float ra,float de){ra=radians(ra);de=radians(de);return vec3(cos(de)*cos(ra),cos(de)*sin(ra),sin(de));}
-void main(){vec3 w=normalize(vD);vec3 l=vec3(w.x*dreh.x-w.z*dreh.y,w.y,w.x*dreh.y+w.z*dreh.x);
- vec3 e=normalize(l.x*bX+l.y*bY-l.z*bF);
+vec3 himmelFarbe(vec3 e,float nebel){
  vec3 pol=aq(192.859,27.128),zen=aq(266.405,-28.936);float sb=dot(e,pol);float cl=dot(normalize(e-pol*sb),zen);
  float f=fbm(e*5.),g=fbm(e*13.+f*2.);float br=.13+.1*max(cl,0.);
  float band=exp(-pow((sb+.02*(f-.5))/br,2.))*(.42+.58*smoothstep(-.4,1.,cl));
@@ -140,7 +139,22 @@ void main(){vec3 w=normalize(vD);vec3 l=vec3(w.x*dreh.x-w.z*dreh.y,w.y,w.x*dreh.
  c+=vec3(.75,.12,.16)*exp(-pow((b-6.6)/.9,2.))*seite*fbm(e*24.)*.010;
  float lo=acos(clamp(dot(e,aq(83.8,9.9)),-1.,1.))*57.2958;c+=vec3(.7,.14,.18)*exp(-pow(lo/3.4,2.))*fbm(e*20.)*.016;
  float pl=acos(clamp(dot(e,aq(56.75,24.1)),-1.,1.))*57.2958;c+=vec3(.35,.55,1.)*exp(-pl*pl*1.6)*.05*(.5+n3(e*120.));
- c=mix(grund,c,nebel);gl_FragColor=vec4(c*hell,1.);}`;
-const HGRUND=(()=>{const m=BB.MeshBuilder.CreateSphere('himmel',{diameter:2,segments:24,sideOrientation:2},szene),t=new BB.ShaderMaterial('himmel',szene,'himmel',{attributes:['position'],uniforms:['view','projection','dreh','bX','bY','bF','hell','nebel']}),b=HIMMEL.basis;t.setFloat('nebel',1);
- t.setVector3('bX',b.X);t.setVector3('bY',b.Y);t.setVector3('bF',b.F);t.setVector2('dreh',new BB.Vector2(1,0));t.setFloat('hell',1);t.backFaceCulling=false;t.disableDepthWrite=true;m.material=t;m.alwaysSelectAsActiveMesh=true;m.isPickable=false;return {m,t}})();
+ return mix(grund,c,nebel);}`;
+S3.himmelVertexShader='precision highp float;attribute vec3 position;uniform mat4 view;uniform mat4 projection;uniform vec2 dreh;uniform vec3 bX;uniform vec3 bY;uniform vec3 bF;varying vec3 vE;void main(){vec3 w=position,l=vec3(w.x*dreh.x-w.z*dreh.y,w.y,w.x*dreh.y+w.z*dreh.x);vE=l.x*bX+l.y*bY-l.z*bF;vec4 p=projection*vec4(mat3(view)*position,1.);p.z=p.w*.999995;gl_Position=p;}';
+S3.himmelFragmentShader='precision highp float;varying vec3 vE;uniform float hell;uniform float nebel;'+HIMMEL_GLSL+'void main(){gl_FragColor=vec4(himmelFarbe(normalize(vE),nebel)*hell,1.);}';
+S3.himmelbildVertexShader=S3.himmelVertexShader;
+S3.himmelbildFragmentShader='precision highp float;varying vec3 vE;uniform float hell;uniform float nebel;uniform samplerCube nah;uniform samplerCube fern;void main(){vec3 c=textureCube(nah,vE).rgb;c*=c;if(nebel<.999){vec3 g=textureCube(fern,vE).rgb;c=mix(g*g,c,nebel);}gl_FragColor=vec4(c*hell,1.);}';
+const HGRUND=(()=>{const m=BB.MeshBuilder.CreateSphere('himmel',{diameter:2,segments:24,sideOrientation:2},szene),b=HIMMEL.basis,
+ stoff=(n,samplers)=>{const t=new BB.ShaderMaterial(n,szene,n,{attributes:['position'],uniforms:['view','projection','dreh','bX','bY','bF','hell','nebel'],samplers});t.setFloat('nebel',1);t.setVector3('bX',b.X);t.setVector3('bY',b.Y);t.setVector3('bF',b.F);t.setVector2('dreh',new BB.Vector2(1,0));t.setFloat('hell',1);t.backFaceCulling=false;t.disableDepthWrite=true;return t};
+ const t=stoff('himmel',[]);m.material=t;m.alwaysSelectAsActiveMesh=true;m.isPickable=false;return {m,t,stoff,nebel:1,nah:null,fern:null,guss:null}})();
+function himmelNebel(v){HGRUND.nebel=v;HGRUND.t.setFloat('nebel',v)}
+/* je Aufruf höchstens eine Würfelseite, damit nichts stockt */
+function himmelGiessen(){const H=HGRUND;if(H.fertig&&(H.fern||H.nebel>.999)||H.aus)return;
+ if(!H.werk){H.werk=new BB.EffectRenderer(maschine);H.form=new BB.EffectWrapper({engine:maschine,name:'himmelguss',uniformNames:['seite','kante','nebel'],fragmentShader:'precision highp float;varying vec2 vUV;uniform float seite;uniform float kante;uniform float nebel;'+HIMMEL_GLSL+
+  'void main(){vec2 q=gl_FragCoord.xy/kante*2.-1.;vec3 e=seite<.5?vec3(1.,-q.y,-q.x):seite<1.5?vec3(-1.,-q.y,q.x):seite<2.5?vec3(q.x,1.,q.y):seite<3.5?vec3(q.x,-1.,-q.y):seite<4.5?vec3(q.x,-q.y,1.):vec3(-q.x,-q.y,-1.);float r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;gl_FragColor=vec4(sqrt(himmelFarbe(normalize(e),nebel))+r/255.,1.);}'})}
+ if(!H.form.effect.isReady())return;
+ if(H.nah&&!H.guss&&!H.fertig){/* erst umschalten, wenn das neue Programm übersetzt ist, sonst blitzt der Himmel schwarz */if(!H.bild){const t=H.bild=H.stoff('himmelbild',['nah','fern']);t.setTexture('nah',H.nah);t.setTexture('fern',H.nah)}if(!H.bild.isReady(H.m))return;const alt=H.t;H.t=H.bild;H.t.setVector2('dreh',HIMMEL.dreh||new BB.Vector2(1,0));H.t.setFloat('nebel',H.nebel);H.m.material=H.t;H.fertig=true;alt.dispose();return}
+ if(!H.guss){const n=Math.min(TOUCH?1024:2048,maschine.getCaps().maxCubemapTextureSize);H.guss={n,i:0,r:maschine.createRenderTargetCubeTexture(n,{generateMipMaps:false,type:BB.Constants.TEXTURETYPE_UNSIGNED_BYTE,format:BB.Constants.TEXTUREFORMAT_RGBA,samplingMode:BB.Constants.TEXTURE_BILINEAR_SAMPLINGMODE,generateDepthBuffer:false})}}
+ const g=H.guss,w=H.werk,e=H.form.effect;w.saveStates();w.setViewport();maschine.setAlphaMode(BB.Constants.ALPHA_DISABLE);maschine.bindFramebuffer(g.r,g.i,undefined,undefined,true);w.applyEffectWrapper(H.form);e.setFloat('seite',g.i);e.setFloat('kante',g.n);e.setFloat('nebel',H.nah?0:1);w.draw();w.restoreStates();maschine.unBindFramebuffer(g.r,true);maschine.restoreDefaultFramebuffer();
+ if(++g.i<6)return;const x=new BB.BaseTexture(szene,true,false);x._texture=g.r.texture;x.isCube=true;H.guss=null;if(!H.nah)H.nah=x;else{H.fern=x;H.t.setTexture('fern',x)}}
 function himmelDrehen(az){const d=HIMMEL.dreh=new BB.Vector2(Math.cos(az),Math.sin(az));if(typeof HB!=='undefined'&&HB.da)for(const q of [HB.linien,HB.figuren,HB.schrift])q.t.setVector2('dreh',d);STERNE.t.setVector2('dreh',d);HGRUND.t.setVector2('dreh',d)}

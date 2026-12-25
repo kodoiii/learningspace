@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="lernraum-version" content="28 vom 25.12.2026">
+<meta name="lernraum-version" content="29 vom 25.12.2026">
 <meta name="lernraum-name" content="">
 <meta name="lernraum-web" content="1">
 <meta name="robots" content="noindex">
@@ -179,6 +179,7 @@ body.touch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
 @media(orientation:landscape) and (max-height:520px){.touch #feld:not(.zu){display:grid;grid-template-columns:134px 134px minmax(0,330px);grid-template-rows:46px repeat(3,44px) minmax(0,1fr);width:calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right));height:calc(100% - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:none;pointer-events:none}
 .touch #feld:not(.zu)>*{pointer-events:auto}.touch #feld:not(.zu)>button{width:auto;padding:0 8px;font-size:15px}.touch #feld:not(.zu)>#fz3{grid-column:1/3}.touch #feld:not(.zu)>#fliste{grid-column:3;grid-row:1/-1;align-self:start;max-height:100%;padding-left:8px}.touch #feld:not(.zu)>#beinst{border-radius:0 0 0 22px}.touch #feld:not(.zu)>#bhilfe{border-radius:0}.touch #fliste .unter{margin-left:10px}.touch #fliste .n{white-space:nowrap}.touch #fliste .fa button{padding:0 11px}}
 @media(max-width:500px){.touch #qkopf{font-size:15px;letter-spacing:0;white-space:nowrap}.touch #qkopf #qwo{overflow:hidden;text-overflow:ellipsis}.touch #qkopf #qnr{margin-right:8px;padding-left:8px}.touch #qkopf .x{padding:0 10px;font-size:14px}}
+#feld>#bzur{display:none}@media(max-width:500px){.touch #feld>#bzur{display:block;position:absolute;left:0;top:0;width:112px;height:46px;text-align:center;border-radius:23px 0 0 0;background:var(--or)}.touch #feld:has(>#bzur)>#fz3{width:213px;margin-left:117px;border-radius:0}}
 /* hochkant am iPhone: Knöpfe rechts untereinander statt aus dem Bild */@media(max-width:500px){.touch #stat{flex-direction:column;align-items:stretch}.touch #stat button,.touch #stat button:first-of-type,.touch #stat button:last-of-type{border-radius:0 22px 22px 0;padding:0 14px}}
 @media(max-width:900px){.touch #hallo{display:none}.touch #stat span{margin-right:6px}}
 @media(min-width:501px) and (max-width:900px) and (orientation:portrait){.touch #stat{gap:4px;font-size:14px;letter-spacing:.2px}.touch #stat button{padding:0 11px;font-size:14px;letter-spacing:.3px}.touch #stat b{margin-left:3px}}
@@ -311,7 +312,7 @@ function feldMalen(){const F=gliederung(),alle=LR.daten.fragen,j=Date.now(),S=sp
  $('stat').innerHTML='<span title="'+S.xp+' XP, nächstes Level bei '+levelXp(lv+1)+' XP">LEVEL<b>'+lv+'</b></span><span title="Tage in Folge gelernt">TAGE IN FOLGE<b>'+se+'</b></span><span title="Antworten heute">HEUTE<b>'+Math.min(heute,S.ziel)+' / '+S.ziel+'</b></span>'+
   (TOUCH&&K.modus==='bruecke'?'<button id="btee">Tee</button>':'')+''+(!TOUCH&&K.modus==='bruecke'?'<button id="bsitz" title="Taste S"></button>':'')+'<button id="bhim" title="Sternenhimmel'+pcOder(' (Umschalt+H)','')+'">Himmel</button><button id="bans" title="Ansicht wechseln">'+(K.modus==='bruecke'?'Außenansicht':'Brücke')+'</button><button id="bton" title="Töne an/aus">'+(S.ton?'Ton an':'Ton aus')+'</button>';
  $('bton').onclick=()=>{S.ton=!S.ton;if(TOUCH)tonFrei();speichern();feldMalen();ton('ok');brumm()};$('bans').onclick=ansichtWechseln;$('bhim').onclick=()=>himmelAnsicht(true);if($('bsitz'))$('bsitz').onclick=sitzUm;sitzKnopf();if($('btee')){$('btee').onclick=()=>teeBringen(1)}konsolenMalen();
- let h='<button id="fz3" title="auf-/zuklappen">Meine Fächer</button>';
+ let h='<button id="fz3" title="auf-/zuklappen">Meine Fächer</button>'+(auf&&TOUCH&&K.modus!=='bruecke'?'<button id="bzur">Brücke</button>':'');
  if(auf){h+='<div id="fliste">';faecherListe().forEach(({fach,leer},i)=>{const T=F.get(fach)||new Map(),L=[...T.values()].flat(),an=fach===WELT.fach,pt=pruefTage(fach),rest=L.filter(q=>q.box<4).length;
   h+='<div class="fach'+(an?' an':'')+(leer?' leer':'')+'"><div class="fz" data-f="'+esc(fach)+'" title="'+(an?leer?'Fragen holen':'Runde starten':'mit Warp hinfliegen (Taste '+(i+1)+')')+'"><i>'+(i+1)+'</i>'+(S.erfolge['boss:'+fach]?'★ ':'')+esc(fach)+'<span class="n">'+(leer?'noch leer':(L.length-rest)+' / '+L.length)+'</span></div>'+
    (pt!=null&&pt>=0?'<div class="pr'+(pt<=3?' eil':'')+'">Prüfung '+tageText(pt)+(leer?'':rest?' · noch '+rest+' offen':' · alles sitzt')+'</div>':'');
@@ -320,7 +321,7 @@ function feldMalen(){const F=gliederung(),alle=LR.daten.fragen,j=Date.now(),S=sp
   h+='</div>'});h+='</div>'}
  h+=alle.length?'<button class="haupt" id="bdran"'+(dran+neu||alle.some(q=>eilig(q.fach,3)&&q.box<4)?'':' disabled')+'>Was ist dran?</button>':'<button class="haupt" id="bbsp">Beispiel laden</button>';
  h+='<button id="bneu">Fragen hinzufügen</button>'+(auf?'<button id="berf">Erfolge</button><button id="bsich">Daten</button>':'')+'<button id="beinst">Einstellungen</button><button id="bhilfe">Hilfe</button>';
- $('feld').innerHTML=h;$('feld').classList.toggle('zu',!auf);$('fz3').onclick=()=>{K.feldAuf=!feldAuf();feldMalen()};
+ $('feld').innerHTML=h;$('feld').classList.toggle('zu',!auf);$('fz3').onclick=()=>{K.feldAuf=!feldAuf();feldMalen()};if($('bzur'))$('bzur').onclick=ansichtWechseln;
  const je=(k,f)=>$('feld').querySelectorAll(k).forEach(d=>d.onclick=e=>f(d,e));
  je('.fz',d=>fachWaehlen(d.dataset.f));je('.tz',(d,e)=>{if(e.target.classList.contains('weg'))themaLoeschen(d.dataset.f,d.dataset.t);else rundeStarten({fach:d.dataset.f,thema:d.dataset.t})});
  je('.brd',d=>rundeStarten({fach:d.dataset.f}));je('.bpr',d=>dlgPruefung(d.dataset.f));je('.bboss',d=>bossStarten(d.dataset.f));
@@ -328,7 +329,9 @@ function feldMalen(){const F=gliederung(),alle=LR.daten.fragen,j=Date.now(),S=sp
  if($('bdran'))$('bdran').onclick=()=>rundeStarten({});if($('bbsp'))$('bbsp').onclick=beispielLaden}
 function themaLoeschen(fach,thema){const n=LR.daten.fragen.filter(q=>q.fach===fach&&q.thema===thema).length;
  frage('Thema „'+thema+'“ ('+fach+') mit '+n+' Fragen löschen? Der Lernstand dazu geht verloren.','Löschen',()=>{LR.daten.fragen=LR.daten.fragen.filter(q=>!(q.fach===fach&&q.thema===thema));speichern();allesNeu()})}
-const feldAuf=()=>K.feldAuf!=null?K.feldAuf:K.modus!=='bruecke';
+/* iPhone hochkant: Liste zu, sonst verdeckt sie rechts den Weg zurück zur Brücke */
+const SCHMAL=matchMedia('(max-width:500px)');SCHMAL.addEventListener('change',()=>feldMalen());
+const feldAuf=()=>K.feldAuf!=null?K.feldAuf:K.modus!=='bruecke'&&!(TOUCH&&SCHMAL.matches);
 function allesNeu(){feldMalen();weltBauen()}
 function dlgZiel(){const s=spiel();dlg('<h2>Tagesziel</h2><div>Wie viele Antworten willst du pro Tag schaffen?</div><div class="zeile">'+[10,20,30,50].map(n=>'<button data-n="'+n+'"'+(n===s.ziel?' class="haupt"':'')+'>'+n+'</button>').join('')+'</div><div class="zeile"><button id="dzu">Schließen</button></div>',()=>{
  $('dlgk').querySelectorAll('button[data-n]').forEach(b=>b.onclick=()=>{s.ziel=+b.dataset.n;speichern();dlgZu();feldMalen()});$('dzu').onclick=dlgZu})}
@@ -713,7 +716,6 @@ function beispielLaden(){const r=uebernehmen(lesen(BEISPIEL).fragen);allesNeu();
 </script>
 <script src="raum.js"></script>
 <script src="cockpit.js"></script>
-<script src="offizierin.js"></script>
 <script src="sitz.js"></script>
 <script src="crew.js"></script>
 <script src="planeten.js"></script>
