@@ -1,4 +1,4 @@
-/* LearningSpace – Offizierin bringt dem Captain eine Tasse Earl Grey (Taste T oder Klick auf die Ablage; Taste K: zweite Offizierin, offizierin2.js; Umschalt+T: Offizier in Rot, offizier.js; beide werden dann erst geladen). Figur: offizierin.js.
+/* LearningSpace – Offizierin bringt dem Captain eine Tasse Earl Grey (Taste T oder Klick auf die Ablage; Umschalt+T: Offizier in Rot, offizier.js, wird dann erst geladen). Figur: offizierin.js.
    Alle Bewegungen gerechnet: Schritte mit festem Stand (Fußplanung), Beine und Arme über Zweigelenk-IK, Blick, Blinzeln, Lächeln. Koordinaten: Cockpit. */
 'use strict';
 const CREW={bereit:false,an:false,t0:0,fest:null,netze:{},knochen:{},tasse:null};
@@ -51,10 +51,21 @@ function poren(){const n=512,r=zufall(41),H=new Float32Array(n*n),R=new Float32A
  const D=new Uint8Array(n*n*4),h=(x,y)=>H[((y+n)%n)*n+(x+n)%n];for(let y=0;y<n;y++)for(let x=0;x<n;x++){const k=(y*n+x)*4,dx=(h(x-1,y)-h(x+1,y))*.32,dy=(h(x,y-1)-h(x,y+1))*.32,l=1/Math.hypot(dx,dy,1);D[k]=128+klemm(h(x,y)*.10,-.3,.3)*127;D[k+1]=128+dy*l*127;D[k+2]=255*klemm(R[y*n+x]-h(x,y)*.10);D[k+3]=128+dx*l*127}
  const t=new BB.RawTexture(D,n,n,BB.Constants.TEXTUREFORMAT_RGBA,szene,true,false,BB.Texture.TRILINEAR_SAMPLINGMODE);t.wrapU=t.wrapV=BB.Texture.WRAP_ADDRESSMODE;t.uScale=t.vScale=22;t.anisotropicFilteringLevel=8;t.gammaSpace=false;return t}
 const auspacken=(t,T)=>new T(Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer);
+/* Netz auspacken. Die Haut liegt grob in der Datei (n.f): Hier wird jedes Dreieck geviertelt, die Kantenmitten wölben sich um n.h entlang der Normale (Gegenstück: netz() in tools/offizierin-bauen.py) */
+function netzAuspacken(n){const un=auspacken,lies=(t,T,f)=>Float32Array.from(un(t,T),f),N=n.n;let p=lies(n.p,Int16Array,x=>x*n.m),u=lies(n.u,Uint16Array,x=>x/65535),t=un(n.t,Uint16Array),b=lies(n.b,Uint8Array,x=>x),g=lies(n.g,Uint8Array,x=>x/255);const no=lies(n.no,Int8Array,x=>x/127),form={};let A=null,B=null,E=0;
+ if(n.f){const D=t.length/3,K=new Float64Array(t.length),k=(x,y)=>x<y?x*65536+y:y*65536+x;for(let i=0;i<D;i++){const x=t[i*3],y=t[i*3+1],z=t[i*3+2];K[i]=k(x,y);K[D+i]=k(y,z);K[2*D+i]=k(z,x)}
+  const S=K.slice().sort(),nr=new Map();for(const x of S)if(!nr.has(x))nr.set(x,nr.size);E=nr.size;A=new Uint16Array(E);B=new Uint16Array(E);let j=0;for(const x of nr.keys()){A[j]=x/65536|0;B[j++]=x%65536}
+  const mehr=(v,w,f)=>{const r=new Float32Array((N+E)*w);r.set(v);for(let i=0;i<E;i++)for(let c=0;c<w;c++)r[(N+i)*w+c]=f?f(i,c):(v[A[i]*w+c]+v[B[i]*w+c])/2;return r};n.mehr=mehr;
+  const h=un(n.h,Int8Array),q=p;p=mehr(q,3,(i,c)=>(q[A[i]*3+c]+q[B[i]*3+c])/2+h[i]*n.f*no[(N+i)*3+c]);u=mehr(u,2);
+  /* Knochen: die vier stärksten aus beiden Enden */const b2=new Float32Array((N+E)*4),g2=new Float32Array((N+E)*4);b2.set(b);g2.set(g);for(let i=0;i<E;i++){const m=[];for(const v of [A[i],B[i]])for(let c=0;c<4;c++){const w=g[v*4+c];if(!w)continue;const z=m.find(o=>o[0]===b[v*4+c]);if(z)z[1]+=w;else m.push([b[v*4+c],w])}
+   m.sort((x,y)=>y[1]-x[1]);m.length=Math.min(4,m.length);const su=m.reduce((x,y)=>x+y[1],0);m.forEach((o,c)=>{b2[(N+i)*4+c]=o[0];g2[(N+i)*4+c]=o[1]/su})}b=b2;g=g2;
+  const T=new Uint16Array(D*12);for(let i=0;i<D;i++){const a=t[i*3],c=t[i*3+1],d=t[i*3+2],x=N+nr.get(K[i]),y=N+nr.get(K[D+i]),z=N+nr.get(K[2*D+i]);T.set([a,x,z,x,c,y,z,y,d,x,y,z],i*12)}t=T}
+ for(const w of ['zu','lach','brau'])if(n[w]){const [m,d,e,i,j]=n[w],D=un(d,Int16Array),I=un(i,Uint16Array);let q=new Float32Array(N*3);for(let x=0;x<D.length;x++)q[I[x/3|0]*3+x%3]=D[x]*m;if(n.f)q=n.mehr(q,3);const P=p.map((x,y)=>x+q[y]),M=Float32Array.from(no);if(e){const Y=un(e,Int8Array),J=un(j,Uint16Array);for(let x=0;x<Y.length;x++)M[J[x/3|0]*3+x%3]+=Y[x]/63}form[w]=[P,M]}
+ delete n.mehr;return {p,no,u,t,b,g,form}}
 /* ein Netz mit Knochen und Gesichtsformen für die Figur F */
-function figurNetz(F,k,n,mat){const un=auspacken,m=new BB.Mesh('crew_'+k,szene),v=new BB.VertexData(),lies=(t,T,f)=>Float32Array.from(un(t,T),f);v.positions=lies(n.p,Int16Array,x=>x*n.m);v.normals=lies(n.no,Int8Array,x=>x/127);v.uvs=lies(n.u,Uint16Array,x=>x/65535);v.indices=un(n.t,Uint16Array);v.matricesIndices=lies(n.b,Uint8Array,x=>x);v.matricesWeights=lies(n.g,Uint8Array,x=>x/255);v.applyToMesh(m);
+function figurNetz(F,k,n,mat){const m=new BB.Mesh('crew_'+k,szene),v=new BB.VertexData(),a=netzAuspacken(n);v.positions=a.p;v.normals=a.no;v.uvs=a.u;v.indices=a.t;v.matricesIndices=a.b;v.matricesWeights=a.g;v.applyToMesh(m);
   m.numBoneInfluencers=4;m.skeleton=F.sk;m.parent=CREW.g;m.material=mat;m.isPickable=false;m.alwaysSelectAsActiveMesh=true;m.receiveShadows=true;if(k==='wimper'||k==='braue')m.alphaIndex=45;
-  if(n.zu||n.lach||n.brau){const mm=new BB.MorphTargetManager(szene);for(const w of ['zu','lach','brau']){const t=new BB.MorphTarget(w,0,szene),p=Float32Array.from(v.positions);if(n[w]){const d=un(n[w][1],Int16Array);for(let i=0;i<p.length;i++)p[i]+=d[i]*n[w][0]}t.setPositions(p);const N=Float32Array.from(v.normals);if(n[w]&&n[w][2]){const d=un(n[w][2],Int8Array);for(let i=0;i<N.length;i++)N[i]+=d[i]/63}t.setNormals(N);mm.addTarget(t);F.morph[w].push(t)}m.morphTargetManager=mm}
+  if(Object.keys(a.form).length){const mm=new BB.MorphTargetManager(szene);for(const w of ['zu','lach','brau']){const t=new BB.MorphTarget(w,0,szene),[p,N]=a.form[w]||[a.p,a.no];t.setPositions(p);t.setNormals(N);mm.addTarget(t);F.morph[w].push(t)}m.morphTargetManager=mm}
   F.netze[k]=m;m.setEnabled(false);return m}
 /* Figur mit eigenem Skelett, eigenen Netzen und Materialien. CREW zeigt immer auf die Figur, die gerade spielt (teeBringen). bilder: schon geladene Texturen */
 function figurBauen(O,samt,bilder){const F={netze:{},morph:{zu:[],lach:[],brau:[]}};
@@ -75,16 +86,11 @@ function crewBauen(){if(CREW.bereit||typeof OFFIZIERIN==='undefined'||!UMG.ferti
  CREW.anmelden=alle=>{for(const m of alle){if(TIEFE&&!/glas|henkel|wimper|braue/.test(m.name))TIEFE.getDepthMap().renderList.push(m);if(!/glas|wimper|braue/.test(m.name))BR.schatten.addShadowCaster(m,false);if(m.material&&m.material.rlUmgebung)m.material.reflectionTexture=UMG.fertig}if(SPIEGEL)SPIEGEL.renderList.push(...alle)};
  tasseBauen();const alle=[...Object.values(CREW.netze),...CREW.teile];for(const m of Object.values(CREW.netze))BR.alle.push(m);
  CREW.anmelden(alle);CREW.alle=alle;rigRechnen();CREW.bereit=true;return true}
-/* zweite Offizierin: gleiche Figur und Uniform, anderes Haar, andere Haut, Augen und Brauen */
-function crewZwei(dann){if(CREW.zwei){dann();return}if(CREW.laedt)return;CREW.laedt=true;const fertig=()=>{CREW.laedt=false},s=document.createElement('script');s.src='offizierin2.js';s.onerror=()=>{fertig();toast('Die zweite Offizierin ist gerade nicht erreichbar.')};
- s.onload=()=>{const O=OFFIZIERIN2,M=CREW.eins.mat,T={},warten=Object.entries(O.tex).map(([k,u])=>new Promise(r=>{T[k]=new BB.Texture(u,szene,false,true,BB.Texture.TRILINEAR_SAMPLINGMODE,r,r);T[k].anisotropicFilteringLevel=8;T[k].hasAlpha=/haar|braue/.test(k)}));
-  Promise.all(warten).then(()=>{const m=pbr('haar2',{rau:.36});m.anisotropy.isEnabled=true;m.anisotropy.intensity=.55;m.anisotropy.direction=new BB.Vector2(0,1);m.albedoTexture=T.haar;m.useAlphaFromAlbedoTexture=true;m.alphaCutOff=.45;m.transparencyMode=1;const h=figurNetz(CREW.eins,'haar2',O.netze.haar,m);BR.alle.push(h);CREW.anmelden([h]);
-   CREW.zwei=[1,2].map(v=>Object.fromEntries(['haut','auge','braue'].map(k=>[k,v===1?M[k].albedoTexture:T[k]])));fertig();dann()})};document.head.appendChild(s)}
 /* Offizier in Rot: eigener Körper, wird beim ersten Mal nachgeladen; gezeigt erst, wenn alle Programme übersetzt sind */
 function crewMann(dann){if(CREW.mann){dann();return}if(CREW.laedt)return;CREW.laedt=true;const s=document.createElement('script');s.src='offizier.js';s.onerror=()=>{CREW.laedt=false;s.remove();toast('Der Offizier ist gerade nicht erreichbar.')};
  s.onload=()=>{const T={};Promise.all(Object.entries(OFFIZIER.tex).map(([k,u])=>new Promise(r=>{T[k]=new BB.Texture(u,szene,false,true,BB.Texture.TRILINEAR_SAMPLINGMODE,r,r)}))).then(()=>{const F=figurBauen(OFFIZIER,[.8,.32,.30],T),N=Object.values(F.netze);for(const m of N)BR.alle.push(m);CREW.anmelden(N);
   const los=()=>{CREW.mann=F;CREW.laedt=false;dann()};Promise.race([Promise.all(N.map(m=>m.material.forceCompilationAsync(m).catch(()=>{}))),new Promise(r=>setTimeout(r,4000))]).then(los)})};document.head.appendChild(s)}
-function crewZeigen(an){for(const F of [CREW.eins,CREW.mann])if(F)for(const [k,m] of Object.entries(F.netze))m.setEnabled(an&&F.netze===CREW.netze&&k!==(CREW.wer===2?'haar':'haar2'));if(an&&CREW.zwei&&CREW.wer<3)for(const [k,t] of Object.entries(CREW.zwei[CREW.wer-1]))CREW.mat[k].albedoTexture=t}
+function crewZeigen(an){for(const F of [CREW.eins,CREW.mann])if(F)for(const [k,m] of Object.entries(F.netze))m.setEnabled(an&&F.netze===CREW.netze)}
 function rigRechnen(){/* aus Haltungsangaben R.lok (Drehung je Knochen im Modellraum relativ zum Elternteil) die Lage aller Knochen */const R=CREW.rig;for(let i=0;i<R.n;i++){const p=R.el[i];if(p>=0){R.x[i]=vk.add(R.x[p],qk.rot(R.q[p],vk.sub(R.ort[i],R.ort[p])));if(!R.fertig||!R.fertig[i])R.q[i]=R.lok&&R.lok[i]?qk.mul(R.q[p],R.lok[i]):R.q[p]}}}
 
 /* ---------- Drehbuch ---------- */
@@ -137,11 +143,11 @@ function crewHaltung(t){const R=CREW.rig,I=R.idx,b=bodenPunkt(t),phase=t/TAKT*Ma
  rigRechnen();
  /* Blick: zur Tasse, zum Captain, geradeaus */
  const kopf=R.x[I.head],brust=R.q[I.spine01],lokal=z=>{const d=vk.n(qk.rot(qk.inv(brust),vk.sub(z,vk.add(kopf,[0,.09,0]))));return [klemm(Math.atan2(d[0],d[2]),-1.15,1.15),klemm(-Math.asin(klemm(d[1],-1,1)),-.5,.6)]};
- const ger=vk.add(kopf,[Math.sin(b.h)*3,-.12,Math.cos(b.h)*3]),tas=[AB.x,AB.y+.03,AB.z],cap=[SITZ.jetzt[0]/MASS,(SITZ.jetzt[1]-.1)/MASS,SITZ.jetzt[2]/MASS],zT=glatt(2.3,3.3,t)*(1-glatt(5.4,6.1,t));
- let g=lokal(ger);const gT=lokal(tas),gC=lokal(cap);g=g.map((q,i)=>mix(q,gT[i],zT));g=g.map((q,i)=>mix(q,gC[i],gruss));const nick=Math.exp(-Math.pow((t-7.55)/.2,2))*.16;
+ /* unterwegs schaut sie auf ihren Weg, ein paar Schritte voraus zum Boden; nur ein kurzer freundlicher Seitenblick zum Captain */const ger=vk.add(kopf,[Math.sin(b.h)*3,-.12-.62*v,Math.cos(b.h)*3]),tas=[AB.x,AB.y+.03,AB.z],cap=[SITZ.jetzt[0]/MASS,(SITZ.jetzt[1]-.1)/MASS,SITZ.jetzt[2]/MASS],zT=glatt(2.3,3.3,t)*(1-glatt(5.4,6.1,t)),gb=glatt(.30,.75,t)*(1-glatt(1.25,1.7,t));
+ let g=lokal(ger);const gT=lokal(tas),gC=lokal(cap);g=g.map((q,i)=>mix(q,gT[i],zT));g=g.map((q,i)=>mix(q,gC[i],Math.max(gruss,gb*.45)));const nick=Math.exp(-Math.pow((t-7.55)/.2,2))*.16;
  [['neck01',.2],['neck02',.2],['neck03',.2],['head',.4]].forEach(([n,k])=>lok[I[n]]=qk.mul(yq(g[0]*k),qk.mul(xq(g[1]*k+nick*k),zq(-gruss*.10*k))));
  /* Augen: eilen dem Kopf voraus und springen alle knappe Sekunde ein wenig weiter, statt starr zu blicken */
- {const vz=glatt(2.1,2.7,t)*(1-glatt(5.2,5.6,t)),vg=glatt(5.95,6.4,t)*(1-glatt(8.35,8.8,t)),z=lokal(ger).map((q,i)=>mix(mix(q,gT[i],vz),gC[i],vg)),sp=k=>{const n=Math.floor(t/.83+k*.37),h=i=>{const x=Math.sin(i*127.1+k*311.7)*43758.5;return x-Math.floor(x)-.5};return mix(h(n-1),h(n),glatt(0,.07,(t/.83+k*.37-n)*.83))},ay=klemm(z[0]-g[0],-.38,.38)+sp(1)*.075,ax=klemm(z[1]-g[1]-nick,-.2,.25)+sp(2)*.04;for(const e of ['eye.L','eye.R'])lok[I[e]]=qk.mul(yq(ay),xq(ax))}
+ {const vz=glatt(2.1,2.7,t)*(1-glatt(5.2,5.6,t)),vg=Math.max(glatt(5.95,6.4,t)*(1-glatt(8.35,8.8,t)),glatt(.25,.40,t)*(1-glatt(1.15,1.30,t))),z=lokal(ger).map((q,i)=>mix(mix(q,gT[i],vz),gC[i],vg)),sp=k=>{const n=Math.floor(t/.83+k*.37),h=i=>{const x=Math.sin(i*127.1+k*311.7)*43758.5;return x-Math.floor(x)-.5};return mix(h(n-1),h(n),glatt(0,.07,(t/.83+k*.37-n)*.83))},ay=klemm(z[0]-g[0],-.38,.38)+sp(1)*.075,ax=klemm(z[1]-g[1]-nick,-.2,.25)+sp(2)*.04;CREW.lid=klemm(ax,0,.3);for(const e of ['eye.L','eye.R'])lok[I[e]]=qk.mul(yq(ay),xq(ax))}
  /* Beine */
  for(const [s,n] of [['.L',1],['.R',0]]){const H=I['upperleg01'+s],Kn=I['lowerleg01'+s],A=I['foot'+s],Ze=I['toe2-1'+s];rigRechnen();const a=R.x[H],hk=vk.sub(R.ort[Kn],R.ort[H]),ka=vk.sub(R.ort[A],R.ort[Kn]),{f,qf,ort:ziel}=knoechel(n,t);
   const pol=[Math.sin(mix(b.h,f.h,.6)),.05,Math.cos(mix(b.h,f.h,.6))],q=gelenk2(a,ziel,vk.len(hk),vk.len(ka),pol,.022);
@@ -176,11 +182,10 @@ function crewHaltung(t){const R=CREW.rig,I=R.idx,b=bodenPunkt(t),phase=t/TAKT*Ma
  /* Knochen übergeben */
  const M=new BB.Matrix(),Qb=new BB.Quaternion(),eins=BB.Vector3.One(),P=v3();for(let i=0;i<R.n;i++){const p=R.el[i],q=p<0?R.q[i]:qk.mul(qk.inv(R.q[p]),R.q[i]),x=p<0?R.x[i]:vk.sub(R.ort[i],R.ort[p]);Qb.set(...q);P.set(...x);BB.Matrix.ComposeToRef(eins,Qb,P,M);R.b[i].getLocalMatrix().copyFrom(M);R.b[i].markAsDirty()}
  /* Gesicht */
- const bl=[1.1,3.05,5.5,7.05,9.4].reduce((s,z)=>Math.max(s,Math.exp(-Math.pow((t-z)/.075,2))),0),la=.20+.05*Math.sin(t*.9)+.55*gruss,br=.10+.08*Math.sin(t*.7+1)+.55*Math.exp(-Math.pow((t-6.75)/.45,2))+.18*gruss;CREW.morph.brau.forEach(m=>m.influence=br);CREW.morph.zu.forEach(m=>m.influence=bl);CREW.morph.lach.forEach(m=>m.influence=la)}
+ const bl=[-.35,.28,1.22,2.2,3.35,5.5,7.05,8.5,9.6].reduce((s,z)=>Math.max(s,Math.exp(-Math.pow((t-z)/.075,2))),0),la=.26+.05*Math.sin(t*.9)+Math.max(.52*gruss,.30*gb),br=.10+.08*Math.sin(t*.7+1)+.55*Math.exp(-Math.pow((t-6.75)/.45,2))+.18*gruss;CREW.morph.brau.forEach(m=>m.influence=br);/* Blick nach unten: das Oberlid geht mit */const zu=Math.max(bl,CREW.lid*1.1);CREW.morph.zu.forEach(m=>m.influence=zu);CREW.morph.lach.forEach(m=>m.influence=la)}
 
 /* ---------- Ablauf ---------- */
 function teeBringen(wer=1){if(CREW.an)return;if(!aufBruecke()||!$('dlg').hidden){if($('dlg').hidden)toast('Tee wird auf der Brücke serviert.');return}if(!crewBauen()){toast('Einen Moment, die Crew kommt gleich an Bord.');return}
- if(wer===2&&!CREW.zwei){crewZwei(()=>teeBringen(2));return}
  if(wer===3&&!CREW.mann){crewMann(()=>teeBringen(3));return}
  CREW.wer=wer;CREW.zuSitz=SITZ.an;Object.assign(CREW,wer===3?CREW.mann:CREW.eins);[TAKT,HUB]=wer===3?GANG.er:GANG.sie;CREW.an=true;CREW.t0=performance.now()-WEG.start*1000;CREW.klirr=false;CREW.geklirrt=false;CREW.blick0={x:K.blick.x,y:K.blick.y};CREW.schwenk=true;crewZeigen(true);CREW.tasse.setEnabled(true);BR.schatten.getShadowMap().refreshRate=1;liftTuer(true)}
 /* Tea Time: täglich 17:01 Uhr (Rechnerzeit) kommt der Tee von selbst, einmal am Tag. Läuft im Sekundentakt der Bildanzeige mit, kein eigener Zeitgeber.
@@ -200,4 +205,4 @@ function crewSchritt(jetzt){if(!CREW.bereit)return;if(CREW.tasse.isEnabled()){CR
 /* für „Einstellungen“: welche Uniform steckt wirklich in dieser offizierin.js? */
 function uniformArt(){return new Promise(r=>{if(typeof OFFIZIERIN==='undefined'){r('');return}const i=new Image();i.onerror=()=>r('nicht lesbar');i.onload=()=>{const n=128,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,n,n);const p=x.getImageData(0,0,n,n).data;let frei=0,hell=0;for(let k=0;k<p.length;k+=4){if(p[k+3]<128)frei++;else if(Math.max(p[k],p[k+1],p[k+2])>50)hell++}r(frei>20?'mit durchsichtigen Stellen':hell<200?'ganz schwarz, nichts durchsichtig':'geschlossen, nichts durchsichtig')};i.src=OFFIZIERIN.tex.stoff})}
 function crewEnde(){CREW.an=false;liftTuer(false,true);crewZeigen(false);if(!CREW.klirr)CREW.tasse.setEnabled(false);BR.schatten.getShadowMap().refreshRate=BB.RenderTargetTexture.REFRESHRATE_RENDER_ONCE}
-addEventListener('keydown',e=>{const wer={k:2,t:e.shiftKey?3:1}[e.key.toLowerCase()]||0;if(!wer||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;if(/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;if(!$('dlg').hidden||LR.runde)return;e.preventDefault();teeBringen(wer)});
+addEventListener('keydown',e=>{const wer=e.key.toLowerCase()==='t'?e.shiftKey?3:1:0;if(!wer||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;if(/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;if(!$('dlg').hidden||LR.runde)return;e.preventDefault();teeBringen(wer)});

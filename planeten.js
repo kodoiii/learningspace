@@ -31,11 +31,16 @@ S3.planetFragmentShader=`precision highp float;varying vec3 vP;varying vec3 vO;u
 uniform vec3 licht;uniform vec3 eigen;uniform float nachtK;
 #if ART==9
 uniform sampler2D karte;uniform sampler2D nacht;
+#ifdef WOLKEN
+uniform sampler2D wolken;
+#endif
 #endif
 #endif
 ${RAUSCH3}
 float krater(vec3 p,float s,float anteil){vec3 z=zelle(p*s);if(z.z>anteil)return 0.;float r=z.x/(.18+.32*z.z/anteil);return r<1.?mix(-.9,.55,smoothstep(.55,1.,r)):.55*exp(-(r-1.)*5.);}
-float tag;
+float tag;vec3 soP;   /* soP: Sonne im gedrehten Kugelsystem */
+/* Ort auf der Karte (Mitte = Länge 0); Naht bei 180° ohne Streifen */
+vec2 kartenOrt(vec3 p){float lo=-atan(p.z,p.x)/6.2831853,ua=fract(lo+.5),ub=fract(lo)-.5;return vec2(fwidth(ua)<fwidth(ub)+.001?ua:ub+1.,.5+asin(clamp(p.y,-1.,1.))/3.14159265);}
 /* Oberfläche an der Stelle p: Farbe, Höhe, Glanz, Leuchten, Wolken */
 void welt(vec3 p,out vec3 c,out float h,out float glanz,out float rau,out float relief,out vec3 leucht,out float wolk,out float wolkS,out vec3 wf){vec3 q=p+seed*7.13;int ok=int(fein);c=vec3(0.);h=0.;glanz=0.;rau=30.;relief=1.;leucht=vec3(0.);wolk=0.;wolkS=0.;wf=vec3(1.);
 #if ART==0
@@ -86,11 +91,18 @@ void welt(vec3 p,out vec3 c,out float h,out float glanz,out float rau,out float 
  /* Kristallwelt: Hexagone aus leuchtendem Mineral in dunklem Gestein, Nebelmeere */
  vec3 u=q+fb(q*2.,5)*.3;vec3 z=zelle(u*5.),z2=zelle(u*15.);float w=fb(q*1.7,ok),g=grat(q*3.4,ok);float fe=smoothstep(.44,.56,w);h=.38*w+.2*g+fe*(z.z*.20+z2.z*.05);c=mix(f1,f0,g*1.1)*(.6+.7*fb(q*15.,4));c=mix(c,mix(f0,f2,z.z)*(.55+.55*z2.z),fe*.8);glanz=fe*(.5+z.z);rau=40.;leucht+=mix(f0,f2,z.z)*exp(-z.y*30.)*fe*(.45+.35*sin(t*.8+z.z*20.))*.9;wolk=smoothstep(.55,.80,fb(q*2.3+vec3(0.,t*.004,0.),ok))*.6;wf=mix(f2,vec3(1.),.5);relief=1.4;
 #elif ART==9
- /* echte Karte (Sonnensystem); Naht bei 180° ohne Streifen */
- float lo=-atan(p.z,p.x)/6.2831853,ua=fract(lo+.5),ub=fract(lo)-.5;vec2 uk=vec2(fwidth(ua)<fwidth(ub)+.001?ua:ub+.5,.5+asin(clamp(p.y,-1.,1.))/3.14159265);c=pow(texture2D(karte,uk).rgb,vec3(2.2));glanz=nachtK*smoothstep(.0,.05,c.b-c.r)*.5;rau=70.;leucht+=nachtK*pow(texture2D(nacht,uk).rgb,vec3(2.2))*1.6*smoothstep(.06,-.14,tag);relief=0.;
+ /* echte Karte (Sonnensystem) */
+ vec2 uk=kartenOrt(p);c=pow(texture2D(karte,uk).rgb,vec3(2.2));glanz=nachtK*smoothstep(.0,.05,c.b-c.r)*.5;rau=70.;leucht+=nachtK*pow(texture2D(nacht,uk).rgb,vec3(2.2))*1.6*smoothstep(.06,-.14,tag);relief=0.;
+#ifdef WOLKEN
+ /* echtes Wolkenbild; der Schatten fällt von der Sonne weg, bei tiefer Sonne weiter */
+ wolk=texture2D(wolken,uk).r;wolkS=texture2D(wolken,kartenOrt(normalize(p+soP*(.004+.010*smoothstep(.5,.05,tag))))).r;leucht*=1.-wolk*.7;
+#endif
 #elif ART==10
  /* Hülle aus Dunst: zarte Bänder, kaum Muster */
  float w=fb(vec3(q.x*1.2,p.y*7.+seed,q.z*1.2),4),b=.5+.5*sin(p.y*11.+seed+w*1.5);c=mix(f1,f0,b);c=mix(c,f2,smoothstep(.5,.75,w)*.6);c*=.93+.14*fb(vec3(q.x*2.5,p.y*22.,q.z*2.5),5);relief=0.;
+#elif ART==11
+ /* ferner Mond: nur seine mittlere Farbe */
+ c=f0;relief=0.;
 #else
  /* Kratermond: Meere, Krater in drei Größen, Strahlenkränze */
  float w=fb(q*1.5,ok);float k=krater(q,2.2,.40)*.13+krater(q+5.,5.5,.42)*.055+krater(q+9.,13.,.45)*.022;h=w*.35+k+fb(q*14.,5)*.06;c=mix(f1,f0,smoothstep(.36,.60,w));c=mix(c,f2,smoothstep(.03,.09,k)*.45);c*=.74+.5*fb(q*17.,5);relief=1.7;
@@ -103,17 +115,21 @@ void main(){vec3 N=normalize(mat3(world)*(vO/vec3(1.,abpl*abpl,1.))),V=normalize
 #else
  float a=dreh+t*.012;
 #endif
- float ca=cos(a),sa=sin(a);vec3 o=normalize(vO);tag=dot(N,so);
+ float ca=cos(a),sa=sin(a);vec3 o=normalize(vO);tag=dot(N,so);soP=zuP(normalize(so*mat3(world)),ca,sa);
  vec3 c,leucht,wf;float h,glanz,rau,relief,wolk,wolkS;welt(zuP(o,ca,sa),c,h,glanz,rau,relief,leucht,wolk,wolkS,wf);
 #ifdef FERN
 #if ART!=4&&ART!=9
  leucht=vec3(0.);   /* keine Stadtlichter, Polarlichter, Blitze erfinden */
 #endif
 #endif
+#if ART==9||ART==10||ART==11
+ vec3 nn=N;   /* glatt: die Oberfläche nur einmal rechnen statt dreimal (spart rund zwei Drittel) */
+#else
  /* Relief: Höhe an zwei Nachbarstellen, Schrittweite passend zur Bildgröße */
  vec3 T1=normalize(cross(abs(o.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),o)),T2=cross(o,T1);float e=clamp(length(fwidth(o))*.75,.0012,.03);vec3 x1,x2,x3;float h1,h2,y1,y2,y3,y4,y5;
  welt(zuP(normalize(o+T1*e),ca,sa),x1,h1,y1,y2,y3,x2,y4,y5,x3);welt(zuP(normalize(o+T2*e),ca,sa),x1,h2,y1,y2,y3,x2,y4,y5,x3);
  vec3 gl=(T1*(h1-h)+T2*(h2-h))/e*relief*.16;gl*=1.4/(1.4+length(gl));vec3 gr=mat3(world)*gl;vec3 nn=normalize(N-gr);nn=normalize(mix(N,nn,smoothstep(.02,.28,dot(N,V))));
+#endif
  float li=max(dot(nn,so),0.)*smoothstep(-.10,.14,tag);
 #ifdef FERN
  vec3 son=licht*2.5;
@@ -124,7 +140,14 @@ void main(){vec3 N=normalize(mat3(world)*(vO/vec3(1.,abpl*abpl,1.))),V=normalize
  /* Schatten des Rings auf dem Planeten */
  float sr=1.;if(ring.y>0.){float k=-dot(vP-mitte,ringN)/dot(so,ringN);if(k>0.){float rr=length(vP-mitte+so*k)/radius;float dd=smoothstep(ring.x,ring.x+.05,rr)*(1.-smoothstep(ring.y-.05,ring.y,rr));dd*=1.-.95*smoothstep(.045,.03,abs((rr-ring.x)/(ring.y-ring.x)-.64));sr=1.-.72*dd*(.45+.55*n3(vec3(rr*46.,seed,1.)));}}
  vec3 warmT=mix(vec3(1.,.42,.18),vec3(1.),smoothstep(-.02,.30,tag));
- vec3 aus=c*(li*son*warmT*sr*(1.-.55*wolkS)+vec3(.030,.040,.065));vec3 H=normalize(so+V);aus+=glanz*pow(max(dot(nn,H),0.),rau)*son*warmT*sr*(1.-wolk);
+#ifdef FERN
+ warmT=mix(vec3(1.),warmT,min(1.,luftK*3.));   /* ohne Luft kein Abendrot */
+#endif
+ vec3 rest=vec3(.030,.040,.065);
+#ifdef FERN
+ rest=mix(vec3(.014),rest,min(1.,luftK*3.));   /* ohne Luft bleibt die Nachtseite grau und fast schwarz */
+#endif
+ vec3 aus=c*(li*son*warmT*sr*(1.-.55*wolkS)+rest);vec3 H=normalize(so+V);aus+=glanz*pow(max(dot(nn,H),0.),rau)*son*warmT*sr*(1.-wolk);
  float wl=smoothstep(-.12,.35,tag+(wolk-wolkS)*.5);aus=mix(aus,wf*(wl*son*.31*warmT*sr+vec3(.02,.03,.05)),wolk*.9);aus+=leucht*(1.-wolk*.6);
 #ifdef FERN
  aus+=eigen*(.25+1.6*dot(c,vec3(.4)))*(.45+.55*max(dot(N,V),0.));
@@ -142,10 +165,10 @@ void main(){vec3 q=vP-mitte;float r=length(q)/radius,x=(r-ring.x)/(ring.y-ring.x
  vec3 qr=rund(q),sr=normalize(rund(so));float k=dot(qr,sr);float s=1.;if(k<0.){float e=length(qr-sr*k)/radius;s=smoothstep(.97,1.04,e);}float a=atan(vO.x,vO.z)+t*.02/r;float gl=pow(n3(vec3(cos(a)*r*90.,sin(a)*r*90.,3.)),9.)*2.2;vec3 V=normalize(auge-vP);float durch=pow(max(dot(-V,so),0.),6.)*1.6;
  vec3 c=farbe*(.75+.5*n3(vec3(r*40.,seed,9.)))*(1.15+gl+durch)*s+farbe*.012;gl_FragColor=vec4(c,d*.92);}`;
 const PLANETMATS=[];
-function planetMat(sh,def,misch){const m=new BB.ShaderMaterial(sh,szene,sh,{attributes:['position'],uniforms:['world','viewProjection','auge','so','mitte','radius','t','seed','dreh','f0','f1','f2','luft','luftK','ringN','ring','fein','heiss','farbe','abpl','licht','eigen','nachtK'],samplers:(def||[]).includes('#define ART 9')?['karte','nacht']:[],defines:def||[],needAlphaBlending:!!misch});m.backFaceCulling=false;m.setFloat('t',0);m.setFloat('heiss',0);m.setFloat('fein',6);m.setFloat('abpl',1);if(misch){m.disableDepthWrite=true;m.alphaMode=misch}PLANETMATS.push(m);return m}
+function planetMat(sh,def,misch){const m=new BB.ShaderMaterial(sh,szene,sh,{attributes:['position'],uniforms:['world','viewProjection','auge','so','mitte','radius','t','seed','dreh','f0','f1','f2','luft','luftK','ringN','ring','fein','heiss','farbe','abpl','licht','eigen','nachtK'],samplers:(def||[]).includes('#define ART 9')?['karte','nacht',...(def.includes('#define WOLKEN')?['wolken']:[])]:[],defines:def||[],needAlphaBlending:!!misch});m.backFaceCulling=false;m.setFloat('t',0);m.setFloat('heiss',0);m.setFloat('fein',6);m.setFloat('abpl',1);if(misch){m.disableDepthWrite=true;m.alphaMode=misch}PLANETMATS.push(m);return m}
 /* baut Kugel, Lufthülle und Ring; eltern = Knoten in der Welt */
 /* achse = Drehachse: Wolkenbänder, Ring (Äquatorebene) und Mondbahnen richten sich danach */
-function planetBauen(P,r,seed,eltern,gross,achse=v3(.15,1,.1).normalize()){const k=BB.MeshBuilder.CreateSphere('planet',{diameter:2*r,segments:gross?64:32},szene),m=planetMat('planet',['#define ART '+P.art,...(P.fern?['#define FERN']:[])]);k.material=m;k.parent=eltern;const lage=BB.Quaternion.FromUnitVectorsToRef(v3(0,1,0),achse,new BB.Quaternion());k.rotationQuaternion=lage.clone();k.scaling.y=P.abpl||1;
+function planetBauen(P,r,seed,eltern,gross,achse=v3(.15,1,.1).normalize()){const k=BB.MeshBuilder.CreateSphere('planet',{diameter:2*r,segments:gross?64:32},szene),m=planetMat('planet',['#define ART '+P.art,...(P.fern?['#define FERN']:[]),...(P.wolken?['#define WOLKEN']:[])]);k.material=m;k.parent=eltern;const lage=BB.Quaternion.FromUnitVectorsToRef(v3(0,1,0),achse,new BB.Quaternion());k.rotationQuaternion=lage.clone();k.scaling.y=P.abpl||1;
  const q={kugel:k,mats:[m],r,ringN:achse.clone(),achse};m.setFloat('seed',seed);m.setFloat('dreh',seed*1.7);['f0','f1','f2'].forEach((n,i)=>m.setColor3(n,lin(P.f[i])));
  const L=lin(P.l||0),K1=P.luft||0;m.setColor3('luft',L);m.setFloat('luftK',K1);m.setVector4('ring',new BB.Vector4(0,0,0,0));m.setVector3('ringN',q.ringN);
  if(K1){const h=BB.MeshBuilder.CreatePlane('huelle',{size:2*r*1.24,sideOrientation:2},szene),hm=planetMat('huelle',null,BB.Engine.ALPHA_ONEONE);h.billboardMode=7;h.material=hm;h.parent=eltern;h.isPickable=false;h.alphaIndex=6;hm.setColor3('luft',L);hm.setFloat('luftK',K1);q.mats.push(hm)}

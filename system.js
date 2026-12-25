@@ -19,7 +19,7 @@ const sySkal=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],syKomb=(P,x,Q,y)=>[P[0]*x+Q[0]
 /* Ort auf der Bahn, AE relativ zum Stern; M mittlere Anomalie, E exzentrische Anomalie */
 const syAufE=(p,E)=>syKomb(p.X,p.a*(Math.cos(E)-p.e),p.Y,p.a*Math.sqrt(1-p.e*p.e)*Math.sin(E));
 function syE(M,e){M=((M+Math.PI)%TAU+TAU)%TAU-Math.PI;let E=e>.8?Math.PI*Math.sign(M||1):M;for(let i=0;i<30;i++){const d=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));E-=d;if(Math.abs(d)<1e-10)break}return E}
-const syOrt=(p,T=SY.T)=>syAufE(p,syE(p.M0+(p.u?TAU*T/p.u:0),p.e));
+const syOrt=(p,T=SY.T)=>p.eltern?pnMondOrt(p,T):syAufE(p,syE(p.M0+(p.u?TAU*T/p.u:0),p.e));
 /* ---------- Daten ---------- */
 /* Angaben zum Stern: [_, Name, Name geht vor, Radius, Temperatur, lg Leuchtkraft, Masse, Planeten] */
 const sySys=i=>i?SF.EX&&SF.EX.get(i):null;
@@ -46,15 +46,15 @@ function syStart(){if(!SF.an||SF.flug||HA.wechsel||SY.an||!syZahl(SF.bei))return
  SY.min=Math.max(R*3.2,syPasst(Math.min(...W))*.35);SY.max=syPasst(Math.max(Math.max(...W)*4,SY.V.length?SY.V[0].a:0));syHin(Math.max(...W));haZiel(ra,sySteil(),SY.FOV);$('tip').style.display='none';ton('piep');flugKarte();$('fkarte').scrollTop=0;haLeiste();hbWach()}
 function syHin(r){SY.ds=klemm(syPasst(r),SY.min,SY.max);syTempo();hbWach()}
 /* zurück vor den Stern */
-function syZurueck(){if(!SY.an)return;if(PN.ziel>=0){PN.danach=-1;pnZurueck();return}SY.an=false;SY.zurueck=true;SY.ds=sfNah(SF.bei)/SF.AE;haZiel(HA.soll.ra,0,55);SF.wahl=SF.bei;pnWeg();$('tip').style.display='none';flugKarte();haLeiste();hbWach()}
+function syZurueck(){if(!SY.an)return;if(PN.mond){pnHin(PN.ziel);return}if(PN.ziel>=0){PN.danach=-1;pnZurueck();return}SY.an=false;SY.zurueck=true;SY.ds=sfNah(SF.bei)/SF.AE;haZiel(HA.soll.ra,0,55);SF.wahl=SF.bei;pnWeg();$('tip').style.display='none';flugKarte();haLeiste();hbWach()}
 /* sofort (Weiterflug, Ende); die Bahnen blenden noch aus */
 function syAus(hart){SY.an=SY.zurueck=false;if(hart||PN.ziel>=0)pnWeg();if(hart){SY.v=0;SY.stern=-1;for(const q of [SY.bahn,SY.zonen,SY.kugeln])if(q)q.m.setEnabled(false)}syNamen()}
 const syZieht=()=>SY.zurueck||!!PN.reise||SY.an&&(SY.v<1||Math.abs(Math.log(SY.d/SY.ds))>.002||SY.zv>0&&SY.zv<1)||!SY.an&&SY.v>0;
 function syZiehen(dx,dy){if(PN.reise)return;const k=170/$('c').clientHeight;haZiel(HA.soll.ra-dx*k,HA.soll.de-dy*k)}
-function syZoom(k){if(PN.reise)return;if(PN.ziel>=0){const R=pnRadius(SY.P[PN.ziel]);SY.ds=klemm(SY.ds/k,R*1.6,R*60);hbWach();return}SY.ds=klemm(SY.ds/k,SY.min,SY.max);syTempo();hbWach()}
+function syZoom(k){if(PN.reise)return;if(PN.ziel>=0){const p=pnP(),R=pnRadius(p);SY.ds=klemm(SY.ds/k,R*1.6,R*pnFern(p));hbWach();return}SY.ds=klemm(SY.ds/k,SY.min,SY.max);syTempo();hbWach()}
 /* Zeitraffer: Schrittweite so, dass die größte Bahn im Bild etwa 18 s braucht */
 const SY_TEMPO=[[1/144,'10 Minuten'],[1/24,'1 Stunde'],[.125,'3 Stunden'],[.25,'6 Stunden'],[.5,'12 Stunden'],[1,'1 Tag'],[2,'2 Tage'],[5,'5 Tage'],[10,'10 Tage'],[30.4375,'1 Monat'],[91.31,'3 Monate'],[182.6,'ein halbes Jahr'],...[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,1e5].map(j=>[j*365.25,j===1?'1 Jahr':haZahl(j)+' Jahre'])];
-function syTempo(){if(PN.ziel>=0&&SY.P[PN.ziel].sonne){/* nah: Drehung um die eigene Achse sehen */const l=Math.abs(PN_DREH[SY.P[PN.ziel].n][3])<100;[SY.tempo,SY.tempoT]=l?[5,'5 Tage']:[1/24,'1 Stunde'];syHinweis();return}const L=SY.P.filter((p,k)=>p.a&&p.u&&(PN.ziel<0||PN.ziel===k));if(!L.length){SY.tempo=0;return}const drin=L.filter(p=>syPasst(syWeit(p))<=SY.ds*1.05),p=PN.ziel>=0?L[0]:drin.length?drin[drin.length-1]:L[0],z=Math.log(p.u/18);let b=SY_TEMPO[0];for(const t of SY_TEMPO)if(Math.abs(Math.log(t[0])-z)<Math.abs(Math.log(b[0])-z))b=t;SY.tempo=b[0];SY.tempoT=b[1];syHinweis()}
+function syTempo(){if(PN.ziel>=0&&!PN.mond&&SY.P[PN.ziel].sonne){/* nah: Drehung um die eigene Achse sehen */const l=Math.abs(PN_DREH[SY.P[PN.ziel].n][3])<100;[SY.tempo,SY.tempoT]=l?[5,'5 Tage']:[1/24,'1 Stunde'];syHinweis();return}const L=PN.mond?[PN.mond]:SY.P.filter((p,k)=>p.a&&p.u&&(PN.ziel<0||PN.ziel===k));if(!L.length){SY.tempo=0;return}const drin=L.filter(p=>syPasst(syWeit(p))<=SY.ds*1.05),p=PN.ziel>=0?L[0]:drin.length?drin[drin.length-1]:L[0],z=Math.log(p.u/18);let b=SY_TEMPO[0];for(const t of SY_TEMPO)if(Math.abs(Math.log(t[0])-z)<Math.abs(Math.log(b[0])-z))b=t;SY.tempo=b[0];SY.tempoT=b[1];syHinweis()}
 /* ---------- Netze ---------- */
 function syBauen(i){if(SY.stern===i&&SY.bahn)return;for(const q of [SY.bahn,SY.zonen,SY.kugeln])if(q){q.m.dispose();q.t.dispose()}
  SY.stern=i;SY.P=syPlaneten(i);SY.v=0;SY.zv=0;const P=[],W=[],T=[],I=[],K=360;let n=0;const X=SY.eb,max=Math.max(...SY.P.map(p=>p.a?syWeit(p):0));
@@ -70,11 +70,10 @@ function syBauen(i){if(SY.stern===i&&SY.bahn)return;for(const q of [SY.bahn,SY.z
  $('synamen').innerHTML=[...SY.P,...SY.V].map((p,k)=>'<span'+(k>=SY.P.length?' class="v"':'')+'>'+esc(p.n)+'</span>').join('')}
 /* ---------- je Bild (flugSchritt) ---------- */
 /* Kamera um den Stern: vor dem Zeichnen der Sterne */
-function syKamera(dt){if(!SY.an&&!SY.zurueck||SF.flug)return;if(pnKamera(dt))return;const g=1-Math.exp(-7.7*dt),s=HA.soll;SY.ra+=haWinkel(s.ra-SY.ra)*g;SY.de+=(s.de-SY.de)*g;SY.d*=Math.exp(Math.log(SY.ds/SY.d)*(1-Math.exp(-(SY.v<1||SY.zurueck?2.4:6)*dt)));
+function syKamera(dt){if(!SY.an&&!SY.zurueck||SF.flug)return;/* Zeit zuerst: Kamera und Körper rechnen im selben Bild mit derselben */if(SY.an&&SY.zeit&&!PN.reise)SY.T+=dt*SY.tempo;if(pnKamera(dt))return;const g=1-Math.exp(-7.7*dt),s=HA.soll;SY.ra+=haWinkel(s.ra-SY.ra)*g;SY.de+=(s.de-SY.de)*g;SY.d*=Math.exp(Math.log(SY.ds/SY.d)*(1-Math.exp(-(SY.v<1||SY.zurueck?2.4:6)*dt)));
  if(SY.zurueck&&Math.abs(Math.log(SY.d/SY.ds))<.01){SY.d=SY.ds;SY.zurueck=false}
  SY.rel=sfRichtung(SY.ra,SY.de).map(x=>x*SY.d);SF.pos=sfPlus(sfOrt(SF.bei),SY.rel,-SF.AE)}
 function syMalen(dt,bild,px){if(SY.stern<0||!SY.bahn)return;SY.v=klemm(SY.v+(SY.an?dt/1.6:-dt/.5));SY.zv=klemm(SY.zv+(SY.an&&SY.zone?dt:-dt)/.5);const an=SY.v>0;for(const [q,z] of [[SY.bahn,an],[SY.kugeln,an],[SY.zonen,an&&SY.zv>0]])if(q&&q.m.isEnabled(false)!==z)q.m.setEnabled(z);if(!an){syNamen();return}
- if(SY.an&&SY.zeit&&!PN.reise)SY.T+=dt*SY.tempo;
  const v=glatt(0,1,SY.v),c=SY.an&&SY.rel?SY.rel:sfAb(sfOrt(SY.stern),SF.pos).map(x=>x/SF.AE),dreh=HIMMEL.dreh||new BB.Vector2(1,0),H=$('c').clientHeight,f=H/2/Math.tan(kam.fov/2),D=sfLen(c),M=kam.getViewMatrix(),Rs=sfRadius(SY.stern)*SF.RS/SF.AE;
  for(const q of [SY.bahn,SY.zonen,SY.kugeln])if(q){q.t.setVector2('dreh',dreh);q.t.setFloat('hell',q===SY.bahn?v*(1-glatt(.45,.9,PN.v)):v);if(q!==SY.kugeln)q.t.setVector3('mitte',v3(...c))}
  if(SY.zonen)SY.zonen.t.setFloat('hell',v*SY.zv*(1-glatt(.45,.9,PN.v)));SY.bahn.t.setVector2('bild',bild);SY.bahn.t.setFloat('breit',Math.max(1,1.3*px));SY.bahn.t.setFloat('wahl',SY.wahl);SY.bahn.t.setFloat('verg',SY.verg?1:0);
@@ -84,7 +83,7 @@ function syMalen(dt,bild,px){if(SY.stern<0||!SY.bahn)return;SY.v=klemm(SY.v+(SY.
   const echt=(p.R||1)*4.2635e-5/d*f,g=SY.echt||PN.v>.45&&k!==PN.ziel?Math.max(1.9,echt):Math.max(echt,klemm(2.2+2.6*Math.sqrt(p.R||1),3,Math.max(2,bahn*.16)));
   const w=Math.acos(klemm(sySkal(r,c)/(d*D),-1,1)),hinter=d>D&&w<Math.asin(klemm(Rs/D,0,1));
   /* im Zeitraffer zu schnell für das Auge: Punkt weg, Bahn heller */
-  const s=SY.an&&SY.zeit&&p.u?1-glatt(.45,1,p.u/SY.tempo):0;eile[k]=s;return {k,p,o,r,d,g,b,bahn,a:hinter?0:glatt(3,9,bahn)*(1-s)*(k===PN.ziel&&pnFertig()?1-glatt(2,5,echt):1)}});pnMalen(performance.now()/1000);
+  const s=SY.an&&SY.zeit&&p.u?1-glatt(.45,1,p.u/SY.tempo):0;eile[k]=s;return {k,p,o,r,d,g,b,bahn,a:hinter?0:glatt(3,9,bahn)*(1-s)*(k===PN.ziel&&pnDa()?1-glatt(2,5,echt):1)}});pnMalen(performance.now()/1000);
  const L=SY.bilder.filter(Boolean).sort((a,b)=>b.d-a.d);L.forEach((q,j)=>{const n=BB.Vector3.TransformNormal(v3(...sfEin(q.o).map(x=>-x)),M);ort.splice(j*3,3,...q.r.map(x=>x/q.d));li.splice(j*3,3,n.x,n.y,n.z);fa.splice(j*3,3,...q.p.farbe);gr[j]=q.g*px;al[j]=q.a});
  const t=SY.kugeln.t;t.setVector2('bild',bild);t.setArray3('ort',ort);t.setArray3('licht',li);t.setArray3('farbe',fa);t.setFloats('gr',gr);t.setFloats('al',al);SY.bahn.t.setFloats('eile',eile);SY.D=c;SY.f=f;syNamen()}
 /* Namen als Text über dem Bild; wo sie sich überdecken, bleibt der äußere */
@@ -95,9 +94,9 @@ function syNamen(){const el=$('synamen'),an=SY.v>0&&SY.stern>=0&&!!SY.bilder;if(
  SY.V.forEach((p,j)=>{const o=syAufE(p,.9),b=flugBildort([0,1,2].map(i=>o[i]+SY.D[i]));setz(SY.P.length+j,b?b[0]+4:0,b?b[1]+3:0,!!b&&SY.verg&&PN.v<.3&&p.a/sfLen(SY.D)*SY.f>24)})}
 /* ---------- Anfassen, Karte, Leiste ---------- */
 function syTreffer(x,y){let s=-1,b=TOUCH?30:18;for(const q of SY.bilder||[])if(q&&q.b&&q.a>.2){const w=Math.max(0,Math.hypot(q.b[0]-x,q.b[1]-y)-q.g);if(w<b){b=w;s=q.k}}return s}
-function syTip(x,y){if(PN.ziel>=0){$('tip').style.display='none';$('c').style.cursor='grab';return -1}const k=syTreffer(x,y),tip=$('tip');$('c').style.cursor=k>=0?'pointer':'grab';if(k<0){tip.style.display='none';return -1}const p=SY.P[k];
+function syTip(x,y){if(PN.ziel>=0){pnTip(x,y);return -1}const k=syTreffer(x,y),tip=$('tip');$('c').style.cursor=k>=0?'pointer':'grab';if(k<0){tip.style.display='none';return -1}const p=SY.P[k];
  tip.innerHTML='<b>'+esc(p.voll)+'</b><br><span class="m">'+(p.u?'Umlauf '+syDauer(p.u)+'<br>':'')+pcOder('Klick','Tippen')+' = heranholen</span>';tip.style.display='block';tip.style.left=Math.max(4,Math.min(innerWidth-tip.offsetWidth-8,x+14))+'px';tip.style.top=Math.min(innerHeight-tip.offsetHeight-8,y+14)+'px';return k}
-function syKlick(x,y){const k=syTip(x,y);$('tip').style.display='none';if(k>=0)syWahl(k)}
+function syKlick(x,y){if(PN.ziel>=0){pnKlick(x,y);return}const k=syTip(x,y);$('tip').style.display='none';if(k>=0)syWahl(k)}
 function syWahl(k){const p=SY.P[k],alt=SY.wahl===k;SY.wahl=alt?-1:k;if(alt)syHin(Math.max(...SY.P.filter(q=>q.a).map(syWeit)));else if(p.a)syHin(syWeit(p));flugKarte();hbWach()}
 const syKurz=x=>haZahl(+x.toPrecision(x>=100?3:2)),syDauer=u=>u<1?syKurz(u*24)+' Stunden':u<800?syKurz(u)+' Tage':syKurz(u/365.25)+' Jahre';
 const syVergl=(x,j,erde,jup)=>x>=j*.3?(q=>q>.95&&q<1.05?'etwa wie Jupiter':syKurz(q)+jup)(x/j):x>.95&&x<1.05?'etwa wie die Erde':syKurz(x)+erde;
@@ -112,6 +111,6 @@ function syKarte(){if(PN.ziel>=0&&!(PN.reise&&!PN.reise.hin)){pnKarte();return}c
  k.scrollTop=o;k.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>syWahl(+b.dataset.p));if($('pnlos'))$('pnlos').onclick=()=>pnHin(SY.wahl);$('fkzu').onclick=()=>{k.hidden=true};syHinweis()}
 function syHinweis(){if($('sygr'))$('sygr').textContent=SY.echt?'Planeten in echter Größe; was zu klein ist, erscheint als Lichtpunkt.':'Planeten stark vergrößert.';const el=$('syhin');if(!el)return;const T=[];if(SY.an){if(SY.zeit)T.push(SY.tempo?'1 Sekunde = '+SY.tempoT:'Umlaufzeit unbekannt');if(SY.zone&&PN.ziel<0)T.push(SY.z?'Grün: flüssiges Wasser möglich':'Bewohnbare Zone hier nicht bestimmbar')}el.hidden=!T.length;el.textContent=T.join(' · ')}
 const SY_KNOPF=[['zeit','Zeitraffer','Zeit','Planeten kreisen lassen'],['zone','Bewohnbare Zone','Zone','Wo flüssiges Wasser möglich ist'],['verg','Vergleich','Vergleich','Bahnen aus unserem Sonnensystem'],['echt','Echte Größe','Größe','Planeten nicht vergrößern'],['namen','Namen','Namen','Namen der Planeten']];
-function syLeiste(){const l=$('sleiste');l.hidden=!SY.an;syHinweis();if(!SY.an)return;if(!l.firstChild){l.innerHTML=SY_KNOPF.map(([w,t,k,h])=>'<button data-w="'+w+'" title="'+h+'"><span class="lang">'+t+'</span><span class="kurz">'+k+'</span></button>').join('')+'<button id="pnstern" title="Zwischen Sonnenseite und Gegenlicht wechseln"></button><button id="syzu" title="Zurück vor den Stern">Zurück</button>';
-  l.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{b.blur();const w=b.dataset.w;SY[w]=!SY[w];/* Vergleichsbahn liegt außerhalb des Bilds: zurückweichen */if(w==='verg'&&SY.verg&&SY.V.length){const d=syPasst(Math.min(...SY.V.map(p=>p.a)));if(d>SY.ds){SY.ds=Math.min(d,SY.max);syTempo()}}syLeiste();hbWach()});$('pnstern').onclick=()=>{$('pnstern').blur();pnUmsehen()};$('syzu').onclick=()=>{$('syzu').blur();syZurueck()}}
- for(const b of l.querySelectorAll('[data-w]')){b.classList.toggle('aus',!SY[b.dataset.w]);b.hidden=PN.ziel>=0?b.dataset.w!=='zeit':b.dataset.w==='verg'&&!SY.stern}const n=$('pnstern');n.hidden=PN.ziel<0;n.textContent=PN.gegen?'Tagseite':SY.stern?'Zum Stern':'Zur Sonne';$('syzu').title=PN.ziel>=0?'Zurück zu den Bahnen':'Zurück vor den Stern';for(const b of l.children)if(b.id!=='syzu')b.disabled=!!PN.reise}
+function syLeiste(){const l=$('sleiste');l.hidden=!SY.an;syHinweis();if(!SY.an)return;if(!l.firstChild){l.innerHTML=SY_KNOPF.map(([w,t,k,h])=>'<button data-w="'+w+'" title="'+h+'"><span class="lang">'+t+'</span><span class="kurz">'+k+'</span></button>').join('')+'<button id="pnstern" title="Zwischen Sonnenseite und Gegenlicht wechseln"></button><button id="pnplan" title="Den Planeten am Himmel des Monds zeigen"></button><button id="syzu" title="Zurück vor den Stern">Zurück</button>';
+  l.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{b.blur();const w=b.dataset.w;if(w==='namen'&&PN.ziel>=0)PN.namen=!PN.namen;else SY[w]=!SY[w];/* Vergleichsbahn liegt außerhalb des Bilds: zurückweichen */if(w==='verg'&&SY.verg&&SY.V.length){const d=syPasst(Math.min(...SY.V.map(p=>p.a)));if(d>SY.ds){SY.ds=Math.min(d,SY.max);syTempo()}}syLeiste();hbWach()});$('pnstern').onclick=()=>{$('pnstern').blur();pnUmsehen()};$('pnplan').onclick=()=>{$('pnplan').blur();pnUmsehen('planet')};$('syzu').onclick=()=>{$('syzu').blur();syZurueck()}}
+ for(const b of l.querySelectorAll('[data-w]')){const w=b.dataset.w,nah=PN.ziel>=0;b.classList.toggle('aus',!(nah&&w==='namen'?PN.namen:SY[w]));b.hidden=nah?w!=='zeit'&&!(w==='namen'&&pnMonde(SY.P[PN.ziel]).length):b.dataset.w==='verg'&&!SY.stern}const n=$('pnstern');n.hidden=PN.ziel<0;n.textContent=PN.gegen==='stern'?'Tagseite':SY.stern?'Zum Stern':'Zur Sonne';const q=$('pnplan');q.hidden=!PN.mond;if(PN.mond)q.textContent=PN.gegen==='planet'?'Tagseite':PN.mond.eltern.n==='Erde'?'Zur Erde':'Zu '+PN.mond.eltern.n;$('syzu').title=PN.mond?'Zurück zum Planeten':PN.ziel>=0?'Zurück zu den Bahnen':'Zurück vor den Stern';for(const b of l.children)if(b.id!=='syzu')b.disabled=!!PN.reise}

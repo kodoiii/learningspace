@@ -6,6 +6,8 @@ This research has made use of the NASA Exoplanet Archive, which is operated by t
 Bearbeitet: ausgewählt, gerundet und in ein eigenes Format umgesetzt.
 
 Planetenkarten (sonnensystem.js), alle gemeinfrei: Merkur NASA/JHUAPL/Carnegie (MESSENGER), Mars NASA/USGS (Viking, MDIM 2.1), Saturn NASA/JPL (Cassini), über USGS Astrogeology; Erde NASA Visible Earth (Blue Marble, Earth's City Lights); Jupiter NASA/ESA, OPAL-Team (Hubble).
+Wolken der Erde (sonnensystem.js): Wolkenkarte aus Satellitenbildern, nach Angaben der Quelle von Tom Patterson (shadedrelief.com), gemeinfrei; übernommen aus dem Beispiel "clouds" von three-globe (Vasco Asturiano, MIT-Lizenz), https://github.com/vasturiano/three-globe
+Mondkarten (monde.js), alle gemeinfrei: Mond NASA Scientific Visualization Studio, CGI Moon Kit (LRO); Io, Europa, Ganymed, Kallisto NASA/JPL/USGS (Galileo, Voyager); Triton NASA/JPL/USGS (Voyager 2, P. Schenk), über USGS Astrogeology. Helligkeit und Farbe angepasst, Lücken gefüllt. Mondbahnen: angepasst an JPL Horizons.
 
 Sternbilder im LearningSpace (sternbilder.js)
 
