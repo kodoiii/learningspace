@@ -239,7 +239,7 @@ const SCHILDAN={an:true,v:1,t:0,dauer:8};
 function schildUm(){SCHILDAN.an=!SCHILDAN.an;SCHILDAN.t=0}
 function schildSchritt(dt,zaehlt){const s=SCHILDAN,c=BR.c.haupt;if(s.an&&zaehlt&&(s.t+=dt)>s.dauer)s.an=false;s.v=klemm(s.v+(s.an?dt:-dt)/.7);const da=s.v>0;for(const q of BR.schildTeile)if(q.isEnabled(false)!==da)q.setEnabled(da);
  c.k.scaling.y=Math.max(.001,glatt(0,.45,s.v));c.licht.k=c.licht0*s.v;return glatt(.35,1,s.v)}
-addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='b'||e.ctrlKey||e.altKey||e.metaKey||e.repeat||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')||!$('dlg').hidden||LR.runde)return;schildUm()});
+addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='b'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||e.repeat||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')||!$('dlg').hidden||LR.runde)return;schildUm()});
 
 /* ---------- Volumetrisches Licht: Strahlen durch den Raum abgetastet, begrenzt durch die Tiefenkarte ---------- */
 S3.volumenVertexShader='precision highp float;attribute vec3 position;uniform mat4 world;uniform mat4 viewProjection;varying vec3 vP;void main(){vec4 w=world*vec4(position,1.);vP=w.xyz;gl_Position=viewProjection*w;}';

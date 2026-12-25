@@ -141,7 +141,7 @@ function treffer(e){const nah=BR.g&&BR.g.visible&&nahBruecke(3),t=szene.pick(e.c
 function klick(e,o){if(HA.an){himmelKlick(e);return}o=o||treffer(e);if(!o)return;const u=o.userData,uv=o.uv;if(LR.runde&&!LR.runde.ende)return;if(LR.runde)rundeZu();if(unterwegs())return;
  if(u.art==='konsole'){ton('piep');if(u.aktion==='sitz'){setzen();return}if(/^(ziel|erfolge|kurs)$/.test(u.aktion)&&sitzDann(()=>konsole(u,uv)))return;konsole(u,uv);return}
  if(u.art==='kristall')rundeStarten({fach:u.fach,thema:u.thema},u.id);else if(u.art==='planet')fachWaehlen(u.fach);else if(u.art==='thema')rundeStarten({fach:u.fach,thema:u.thema});else rundeStarten({fach:u.fach})}
-function konsole(u,uv){if(u.aktion==='dran')rundeStarten({});else if(u.aktion==='ziel')dlgZiel();else if(u.aktion==='erfolge')dlgErfolge();else if(u.aktion==='tee')teeBringen();else if(u.aktion==='neu')dlgHinzufuegen();else{const z=kursZeile(uv);if(z)fachWaehlen(z.fach);else dlgKurs()}}
+function konsole(u,uv){if(u.aktion==='dran')rundeStarten({});else if(u.aktion==='ziel')dlgZiel();else if(u.aktion==='erfolge')dlgErfolge();else if(u.aktion==='tee')teeBringen();else if(u.aktion==='neu')dlgHinzufuegen();else if(u.aktion==='foto')dlgFoto();else{const z=kursZeile(uv);if(z)fachWaehlen(z.fach);else dlgKurs()}}
 function schweben(e){if(HA.an){if(e.pointerType!=='touch')himmelTip(e.clientX,e.clientY);return}const o=treffer(e),tip=$('tip');WELT.heiss=o;WELT.zeile=o&&o.userData.aktion==='kurs'?(kursZeile(o.uv)||{}).fach||null:null;$('c').style.cursor=o?'pointer':'grab';if(!o||/^(kurs|ziel)$/.test(o.userData.aktion)){tip.style.display='none';return}
  const u=o.userData;let t;if(u.art==='konsole'){const z=u.aktion==='kurs'&&kursZeile(o.uv);t='<b>'+esc(z?z.fach:u.aktion==='kurs'?'Prüfungen':u.tip)+'</b>'+(u.aktion==='kurs'?'<br><span class="m">'+(!z?'Klick = Termine eintragen':z.fach!==WELT.fach?'Klick = mit Warp hinfliegen':z.leer?'Klick = Fragen holen':'Klick = Runde starten')+'</span>':'')}else if(u.art==='kristall'){const q=frageVon(u.id);if(!q)return;t='<b>'+esc(q.f.length>90?q.f.slice(0,90)+'…':q.f)+'</b><br><span class="m">'+STUFEN[q.box]+(q.r+q.w?' · '+q.r+'× richtig, '+q.w+'× falsch':'')+'</span>'}
  else{const L=LR.daten.fragen.filter(q=>q.fach===u.fach&&(!u.thema||q.thema===u.thema));t='<b>'+esc(u.thema?u.fach+' · '+u.thema:u.fach)+'</b><br><span class="m">'+(u.name?u.name+' · ':'Umlaufbahn · ')+L.length+' Fragen · Klick = '+(u.fach!==WELT.fach?'mit Warp hinfliegen':L.length?'Runde starten':'Fragen holen')+'</span>'}
@@ -191,7 +191,7 @@ let mausX=-99,mausY=-99;
 for(const n of ['pointermove','pointerdown','wheel','keydown','resize','focus'])addEventListener(n,e=>{if(n==='pointermove'){if(Math.hypot(e.clientX-mausX,e.clientY-mausY)<3)return;mausX=e.clientX;mausY=e.clientY}if($('dlg').hidden)TAKTE.wach=performance.now()+1200},{passive:true,capture:true});
 const kameraZieht=j=>{if(sitzGeht()||himmelZieht())return true;const s=K.soll,frei=K.modus!=='bruecke'&&!LR.runde&&j-K.ruhe>6000;return Math.abs(s.az-K.az)>(frei?.03:.0015)||Math.abs(s.el-K.el)>.0015||Math.abs(s.dist-K.dist)>.004*K.dist||BB.Vector3.Distance(s.ziel,K.ziel)>.02||aufBruecke()&&Math.abs(K.blick.x-K.bl.x)+Math.abs(K.blick.y-K.bl.y)>.002};
 /* Grund für die volle Bildrate (steht in der Anzeige rechts unten), leer = Ruhe */
-function wachGrund(j){const b=WELT.boss;return !tHoch||j-tHoch<8000?'Start':zieh||zwei?'Ziehen':unterwegs()||j-WARP.t0<REISE.dauer?'Warp':CREW.an?'Tee':kameraZieht(j)?'Kamera':WELT.effekte.length?'Effekt':b&&(j-b.t0<4000||j-b.hit<1500||j-b.lach<1500)?'Endgegner':SCHILDAN.v>0&&SCHILDAN.v<1?'Schild':j<TAKTE.wach?'Eingabe':''}
+function wachGrund(j){const b=WELT.boss;return !tHoch||j-tHoch<8000?'Start':zieh||zwei?'Ziehen':unterwegs()||j-WARP.t0<REISE.dauer?'Warp':CREW.an&&!(CREW.wer===4&&DR.halt&&!kameraZieht(j))?CREW.wer===4?'Besuch':'Tee':kameraZieht(j)?'Kamera':WELT.effekte.length?'Effekt':b&&(j-b.t0<4000||j-b.hit<1500||j-b.lach<1500)?'Endgegner':SCHILDAN.v>0&&SCHILDAN.v<1?'Schild':j<TAKTE.wach?'Eingabe':''}
 const bewegtSich=j=>!!wachGrund(j);
 const kreist=j=>!HA.an&&!zieh&&!LR.runde&&K.modus!=='bruecke'&&j-K.ruhe>6000;
 const ruheTakt=j=>$('dlg').hidden&&SY.an&&SY.zeit?TAKTE.zeit:$('dlg').hidden&&(WELT.boss||kreist(j))?TAKTE.sanft:TAKTE.ruhe;
@@ -212,7 +212,7 @@ function schleife(){const jetzt=performance.now(),dt=Math.min(.25,(jetzt-tAlt)/1
    for(const m of BR.schein||[]){m.setFloat('t',t);m.setFloat('an',an)}for(const m of BR.pulte)m.setFloat('hell',1.25*an*(1+.04*Math.sin(t*2.3)));BR.emblem.setFloat('hell',1.2*an);
    if(GRAFIK.stufe>0&&TIEFE)schachtSchritt(dt);
    if(SPIEGEL)SPIEGEL.mirrorPlane.d=BR.g.position.y}
-  crewSchritt(jetzt);liftSchritt(dt);if(UMG.bereit&&!CREW.bereit&&tHoch&&jetzt-tHoch>2500&&s)crewBauen();
+  crewSchritt(jetzt);liftSchritt(dt);fotoSchritt(jetzt);if(UMG.bereit&&!CREW.bereit&&tHoch&&jetzt-tHoch>2500&&s)crewBauen();
   if(TIEFE)TIEFE.enabled=s&&GRAFIK.stufe>0;nebenbilder(jetzt,s)}
  if(tHoch&&jetzt-tHoch>600)himmelGiessen();
  himmelSchritt(dt,!LR.runde&&!unterwegs());
