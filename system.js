@@ -50,7 +50,7 @@ function syZurueck(){if(!SY.an)return;if(MI.an){miZurueck();return}if(PN.mond){p
 /* sofort (Weiterflug, Ende); die Bahnen blenden noch aus */
 function syAus(hart){miWeg();SY.an=SY.zurueck=false;if(hart||PN.ziel>=0)pnWeg();if(hart){SY.v=0;SY.stern=-1;for(const q of [SY.bahn,SY.zonen,SY.kugeln])if(q)q.m.setEnabled(false)}syNamen()}
 const syZieht=()=>MI.an?miZieht():SY.zurueck||!!PN.reise||SY.an&&(SY.v<1||Math.abs(Math.log(SY.d/SY.ds))>.002||SY.zv>0&&SY.zv<1)||!SY.an&&SY.v>0;
-function syZiehen(dx,dy){if(PN.reise||MI.b)return;MI.hand=true;const k=170/$('c').clientHeight;haZiel(HA.soll.ra-dx*k,HA.soll.de-dy*k)}
+function syZiehen(dx,dy){if(PN.reise||MI.b)return;if(FB.an){fbZiehen(dx,dy);return}MI.hand=true;const k=170/$('c').clientHeight;haZiel(HA.soll.ra-dx*k,HA.soll.de-dy*k)}
 function syZoom(k){if(PN.reise)return;if(MI.an){miZoom(k);return}if(PN.ziel>=0){const p=pnP(),R=pnRadius(p);SY.ds=klemm(SY.ds/k,R*1.6,R*pnFern(p));hbWach();return}SY.ds=klemm(SY.ds/k,SY.min,SY.max);syTempo();hbWach()}
 /* Zeitraffer: Schrittweite so, dass die größte Bahn im Bild etwa 18 s braucht */
 const SY_TEMPO=[[1/144,'10 Minuten'],[1/24,'1 Stunde'],[.125,'3 Stunden'],[.25,'6 Stunden'],[.5,'12 Stunden'],[1,'1 Tag'],[2,'2 Tage'],[5,'5 Tage'],[10,'10 Tage'],[30.4375,'1 Monat'],[91.31,'3 Monate'],[182.6,'ein halbes Jahr'],...[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,1e5].map(j=>[j*365.25,j===1?'1 Jahr':haZahl(j)+' Jahre'])];
@@ -96,7 +96,7 @@ function syNamen(){const el=$('synamen'),an=SY.v>0&&SY.stern>=0&&!!SY.bilder;if(
 function syTreffer(x,y){let s=-1,b=TOUCH?30:18;for(const q of SY.bilder||[])if(q&&q.b&&q.a>.2){const w=Math.max(0,Math.hypot(q.b[0]-x,q.b[1]-y)-q.g);if(w<b){b=w;s=q.k}}return s}
 function syTip(x,y){if(MI.an){miTip(x,y);return -1}if(PN.ziel>=0){pnTip(x,y);return -1}const k=syTreffer(x,y),tip=$('tip');$('c').style.cursor=k>=0?'pointer':'grab';if(k<0){tip.style.display='none';return -1}const p=SY.P[k];
  tip.innerHTML='<b>'+esc(p.voll)+'</b><br><span class="m">'+(p.u?'Umlauf '+syDauer(p.u)+'<br>':'')+pcOder('Klick','Tippen')+' = heranholen</span>';tip.style.display='block';tip.style.left=Math.max(4,Math.min(innerWidth-tip.offsetWidth-8,x+14))+'px';tip.style.top=Math.min(innerHeight-tip.offsetHeight-8,y+14)+'px';return k}
-function syKlick(x,y){if(PN.ziel>=0){pnKlick(x,y);return}const k=syTip(x,y);$('tip').style.display='none';if(k>=0)syWahl(k)}
+function syKlick(x,y){if(MI.an){if(FB.an)fbKlick(x,y);return}if(PN.ziel>=0){pnKlick(x,y);return}const k=syTip(x,y);$('tip').style.display='none';if(k>=0)syWahl(k)}
 function syWahl(k){const p=SY.P[k],alt=SY.wahl===k;SY.wahl=alt?-1:k;if(alt)syHin(Math.max(...SY.P.filter(q=>q.a).map(syWeit)));else if(p.a)syHin(syWeit(p));flugKarte();hbWach()}
 const syKurz=x=>haZahl(+x.toPrecision(x>=100?3:2)),syDauer=u=>u<1?syKurz(u*24)+' Stunden':u<800?syKurz(u)+' Tage':syKurz(u/365.25)+' Jahre';
 const syVergl=(x,j,erde,jup)=>x>=j*.3?(q=>q>.95&&q<1.05?'etwa wie Jupiter':syKurz(q)+jup)(x/j):x>.95&&x<1.05?'etwa wie die Erde':syKurz(x)+erde;

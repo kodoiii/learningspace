@@ -24,7 +24,7 @@ const PN_KM=149597870.7;
 /* Mondobjekte eines Planeten, einmal je Planet angelegt */
 function pnMonde(p){return !p||!p.sonne||p.eltern?[]:p.monde||(p.monde=Object.keys(PN_MOND).filter(n=>PN_MOND[n][0]===p.n).map(n=>{const M=PN_MOND[n],w=M[4]?Math.abs(M[4][1]):TAU/27.321661;return {n,voll:n,eltern:p,sonne:true,R:M[1]/6371,a:p.a,km:M[2],u:TAU/w,f:4,text:M[7]}}))}
 /* Richtung vom Planeten zum Mond (Rektaszensionssystem, Einheitsvektor) und Abstand in km; mittel: ohne Schwankung, dorthin zeigt die Rückseite */
-function pnMondBahn(m,T,mittel){const M=PN_MOND[m.n],c=Math.cos,s=Math.sin;
+function pnMondBahn(m,T,mittel){if(FB.an)return fbMond(m.n);const M=PN_MOND[m.n],c=Math.cos,s=Math.sin;
  if(!M[4]){const J=T/36525,S=(a,b)=>s(rad((a+b*J)%360)),C=(a,b)=>c(rad((a+b*J)%360)),L=218.32+481267.881*J-1.397*J,e=rad(23.43928);let l=L,b=0,r=M[2];
   if(!mittel){l+=6.29*S(135,477198.87)-1.27*S(259.3,-413335.36)+.66*S(235.7,890534.22)+.21*S(269.9,954397.74)-.19*S(357.5,35999.05)-.11*S(186.5,966404.03);b=5.13*S(93.3,483202.02)+.28*S(228.2,960400.89)-.28*S(318.3,6003.15)-.17*S(217.6,-407332.21);r=6378.14/s(rad(.9508+.0518*C(135,477198.87)+.0095*C(259.3,-413335.36)+.0078*C(235.7,890534.22)+.0028*C(269.9,954397.74)))}
   l=rad(l%360);b=rad(b);const x=c(b)*c(l),y=c(b)*s(l),z=s(b);return {v:[x,y*c(e)-z*s(e),y*s(e)+z*c(e)],r,N:[0,-s(e),c(e)]}}
@@ -75,7 +75,7 @@ function pnQuer(m){const von=pnP(),A=syOrt(von),d0=SY.d;PN.mond=m;const p=pnP(),
 function pnWeg(){PN.ziel=-1;PN.mond=null;PN.reise=null;PN.danach=-1;PN.v=0;pnAbbau()}
 function pnUmsehen(w='stern'){if(PN.ziel<0||PN.reise)return;PN.gegen=PN.gegen===w?false:w;const p=pnP(),[ra,de]=pnBlick(p,PN.gegen);haZiel(ra,de);SY.ds=pnRadius(p)/Math.sin(rad(pnWinkel()));haLeiste();hbWach()}
 /* Kamera, wenn ein Planet das Ziel ist; true = erledigt. Der Mittelpunkt wandert mit dem Abstand vom Stern zum Planeten */
-function pnKamera(dt){if(PN.ziel<0)return false;const p=pnP(),r=PN.reise,s=HA.soll;let P=syOrt(p),k=0;
+function pnKamera(dt){if(FB.an){fbSchritt(dt);return true}if(PN.ziel<0)return false;const p=pnP(),r=PN.reise,s=HA.soll;let P=syOrt(p),k=0;
  if(r){const halt=r.hin&&!pnFertig()?.5:1;r.t=Math.min(r.t+Math.min(dt,.1)/r.dauer,Math.max(r.t,halt));const u=r.t*r.t*(3-2*r.t),w=Math.exp;SY.d=w(Math.log(r.d0)+(Math.log(r.d1)-Math.log(r.d0))*u);SY.ds=SY.d;if(r.quer){const [f,d]=r.weg(u),A=syOrt(r.von);P=[0,1,2].map(i=>A[i]+(P[i]-A[i])*f);SY.d=SY.ds=d}const dr=haWinkel(r.ra-r.ra0);SY.ra=r.ra0+dr*u;SY.de=r.de0+(r.de-r.de0)*u;
   haZiel(SY.ra,SY.de);HA.ra=s.ra;HA.de=s.de;if(!r.quer){const h=x=>Math.pow(x,1.5);k=klemm((h(SY.d)-h(r.nah))/(h(r.fern)-h(r.nah)));PN.v=klemm(Math.log(r.fern/SY.d)/Math.log(r.fern/r.nah))}
   if(r.t>=1){PN.reise=null;if(r.hin){PN.v=1;k=0;ton('ok');syTempo();pnAufraeumen()}else{const n=PN.danach;SY.ds=SY.d=PN.sys;pnWeg();P.fill(0);syTempo();if(n>=0)setTimeout(()=>pnHin(n),0)}flugKarte();haLeiste();hbWach()}}
@@ -122,7 +122,7 @@ function pnDrehen(q,p,so,t){let mer=null;if(p.eltern)mer=pnRaum(pnMondBahn(p,SY.
  if(mer){const inv=BB.Quaternion.Inverse(q.kugel.rotationQuaternion),o=v3(...mer).applyRotationQuaternion(inv);q.mats[0].setFloat('dreh',-Math.atan2(o.z,o.x))}else q.mats[0].setFloat('dreh',t*.012%TAU)}
 /* Namen von Planet und Monden (auf Wunsch); verdeckte nicht */
 const pnVerdeckt=b=>PN.um.some(c=>c!==b&&c.bild&&b.bild&&c.D<b.D&&Math.hypot(c.bild[0]-b.bild[0],c.bild[1]-b.bild[1])<c.bild[2]);
-function pnNamen(an){const el=$('pnnamen'),z=an&&PN.namen&&!PN.reise&&PN.um.length>1;if(el.hidden===z)el.hidden=!z;if(!z)return;PN.um.forEach((b,i)=>{const e=el.children[i],B=b.bild,s=B&&b.p!==pnP()&&B[0]>0&&B[1]>0&&B[0]<innerWidth-30&&B[1]<innerHeight&&!pnVerdeckt(b);e.style.visibility=s?'visible':'hidden';if(s)e.style.transform='translate('+(B[0]+Math.min(B[2]*.75,innerWidth)+6).toFixed(1)+'px,'+(B[1]-Math.min(B[2]*.75,innerHeight)-9).toFixed(1)+'px)'})}
+function pnNamen(an){const el=$('pnnamen'),z=an&&PN.namen&&!PN.reise&&PN.um.length>1;if(el.hidden===z)el.hidden=!z;if(!z)return;PN.um.forEach((b,i)=>{const e=el.children[i],B=b.bild,s=B&&(FB.an||b.p!==pnP())&&B[0]>0&&B[1]>0&&B[0]<innerWidth-30&&B[1]<innerHeight&&!pnVerdeckt(b);e.style.visibility=s?'visible':'hidden';if(s)e.style.transform='translate('+(B[0]+Math.min(B[2]*.75,innerWidth)+6).toFixed(1)+'px,'+(B[1]-Math.min(B[2]*.75,innerHeight)-9).toFixed(1)+'px)'})}
 /* Mond (oder Planet) unter der Maus; null = nichts */
 function pnTreffer(x,y){if(PN.reise)return null;let s=null,b=TOUCH?30:16;for(const c of PN.um){if(!c.bild||c.p===pnP()||pnVerdeckt(c))continue;const w=Math.max(0,Math.hypot(c.bild[0]-x,c.bild[1]-y)-c.bild[2]);if(w<b){b=w;s=c}}const z=PN.um.find(c=>c.p===pnP());if(s&&z&&z.bild&&z.D<s.D&&Math.hypot(z.bild[0]-x,z.bild[1]-y)<z.bild[2])return null;return s?s.p:null}
 function pnTip(x,y){const p=pnTreffer(x,y),tip=$('tip');$('c').style.cursor=p?'pointer':'grab';if(!p){tip.style.display='none';return null}
