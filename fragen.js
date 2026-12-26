@@ -2,7 +2,7 @@
    Beim Ändern bleibt die Kennung (id) gleich, damit bleiben Stufe und Wiederholung erhalten. q.eigen = selbst geändert: erneutes Einlesen überschreibt sie nicht. */
 'use strict';
 const FR={fach:'',such:'',weg:[],zurueck:null};
-/* Szene erneuern; während einer Runde erst danach, sonst verschwindet der Kristall der laufenden Frage */
+/* Szene erneuern; während einer Runde erst danach, sonst verschwindet die Raumstation der laufenden Frage */
 function fragenNeu(){speichern();if(LR.runde){LR.runde.neuBauen=true;feldMalen()}else allesNeu()}
 function wannText(q){if(!q.box)return 'noch nicht geübt';const t=Math.ceil((q.faellig-Date.now())/864e5);return STUFEN[q.box]+' · '+(t<=0?'jetzt dran':'wieder dran '+tageText(t))}
 function dlgFragen(fach){if(fach!=null&&fach!==FR.fach){FR.fach=fach;FR.such=''}const F=gliederung();if(!F.has(FR.fach))FR.fach=F.has(WELT.fach)?WELT.fach:[...F.keys()][0]||'';

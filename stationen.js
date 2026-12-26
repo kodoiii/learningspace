@@ -1,0 +1,28 @@
+/* LearningSpace – Raumstationen: jede Frage eine Station auf der Umlaufbahn ihres Themas. Vier eigene Entwürfe aus Grundkörpern; Leuchtbänder und Ton der Hülle zeigen die Stufe (grau, rot, orange, gelb, grün, gold).
+   Eine Geometrie je Bauart, ein Material je Stufe (MAT in welt.js). Farbe je Ecke: rgb Hülle; a: 0 glatt, .5 mit Fenstern, 1 Leuchtband. */
+'use strict';
+S3.stationVertexShader='precision highp float;attribute vec3 position;attribute vec3 normal;attribute vec4 color;uniform mat4 world;uniform mat4 viewProjection;varying vec3 vP;varying vec3 vN;varying vec3 vO;varying vec3 vM;varying vec4 vC;void main(){vO=position;vM=normal;vC=color;vec4 w=world*vec4(position,1.);vP=w.xyz;vN=mat3(world)*normal;gl_Position=viewProjection*w;}';
+S3.stationFragmentShader=`precision highp float;varying vec3 vP;varying vec3 vN;varying vec3 vO;varying vec3 vM;varying vec4 vC;uniform vec3 auge;uniform vec3 so;uniform vec3 farbe;uniform float glut;uniform float t;
+float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+void main(){vec3 N=normalize(vN),V=normalize(auge-vP);if(dot(N,V)<0.)N=-N;float d=max(dot(N,so),0.),nv=max(dot(N,V),0.),gold=step(1.,glut);
+ vec3 h=mix(vC.rgb,farbe*(.35+.65*dot(vC.rgb,vec3(.33))),.22+.48*gold);
+ /* Plattenfugen */float w=atan(vO.z,vO.x);vec2 q=vec2(w*7.,vO.y*42.);vec2 f=abs(fract(q)-.5);float nah=1.-smoothstep(.10,.35,max(fwidth(vO.y)*42.,fwidth(q.y)));h*=1.-.22*nah*smoothstep(.44,.49,max(f.x,f.y))*step(vC.a,.8);
+ vec3 c=h*(vec3(1.,.95,.87)*2.1*d+vec3(.10,.115,.15)+farbe*.05*glut)+vec3(1.,.96,.9)*pow(max(dot(reflect(-V,N),so),0.),34.)*(.35+1.2*gold)*step(vC.a,.8);
+ /* Fenster: nur an den Seiten, in Reihen; aus der Ferne ein ruhiger Schimmer */float fe=step(.3,vC.a)*step(vC.a,.8)*smoothstep(.75,.35,abs(vM.y));if(fe>0.){vec2 g=vec2(w*18.,vO.y*70.),i=floor(g),r=abs(fract(g)-.5);float an=step(.45,hs(i))*smoothstep(.34,.22,r.x)*smoothstep(.30,.18,r.y),fern=smoothstep(.25,.8,fwidth(vO.y)*70.);c+=vec3(1.,.74,.40)*fe*mix(an*1.5,.16,fern);}
+ /* Leuchtband */if(vC.a>.8)c=farbe*(.22+glut*1.75)*(.9+.1*sin(t*1.8+vO.x*9.));
+ c+=farbe*pow(1.-nv,3.)*.22*glut;gl_FragColor=vec4(c,1.);}`;
+const STATION=[];
+/* Teile [Netz, Farbe, Art] zusammenfassen */
+function stGeo(L,g=1){const P=[],N=[],C=[],I=[];for(const [m,f,a] of L){m.computeWorldMatrix(true);const w=m.getWorldMatrix(),p=m.getVerticesData('position'),n=m.getVerticesData('normal'),o=P.length/3,c=lin(f);for(let k=0;k<p.length;k+=3){const x=BB.Vector3.TransformCoordinates(v3(p[k],p[k+1],p[k+2]),w),y=BB.Vector3.TransformNormal(v3(n[k],n[k+1],n[k+2]),w).normalize();P.push(x.x*g,x.y*g,x.z*g);N.push(y.x,y.y,y.z);C.push(c.r,c.g,c.b,a)}for(const k of m.getIndices())I.push(k+o);m.dispose()}
+ const d=new BB.VertexData();d.positions=P;d.normals=N;d.colors=C;d.indices=I;return d}
+function stTorus(D,d,f,a,y=0,t=40,flach=1){const m=BB.MeshBuilder.CreateTorus('t',{diameter:D,thickness:d,tessellation:t},szene);m.position.y=y;m.scaling.y=flach;return [m,f,a]}
+/* Maße in Welteinheiten, größte Ausdehnung rund .5 */
+function stBauen(i){const W=0xd6d8dc,A=0x9a9ea8,D=0x565b68,L=[],arm=(n,r0,r1,y,d,f)=>{for(let k=0;k<n;k++){const w=k*TAU/n,c=Math.cos(w),s=Math.sin(w);L.push(soStab([c*r0,y,s*r0],[c*r1,y,s*r1],d,f,0,8))}};
+ if(i===0){/* Radstation */L.push(stTorus(.44,.052,W,.5,0,44,1.25),stTorus(.496,.014,W,1,0,44));arm(4,.03,.21,0,.012,A);L.push(soDreh([[0,.17],[.03,.165],[.045,.14],[.045,.06],[.07,.04],[.07,-.04],[.045,-.06],[.04,-.15],[.02,-.19],[0,-.19]],W,.5,20));L.push(stTorus(.10,.014,W,1,.10,20));L.push(soStab([0,.17,0],[0,.25,0],.005,A,0,6))}
+ else if(i===1){/* Pilzstation: breites Dock oben, Turm nach unten */L.push(soDreh([[0,.20],[.05,.195],[.13,.165],[.19,.115],[.205,.09],[.205,.07],[.17,.05],[.07,.02],[.045,-.02],[.04,-.09]],W,.5,36));L.push(stTorus(.412,.016,W,1,.08,40));L.push(soDreh([[.04,-.09],[.10,-.105],[.115,-.125],[.10,-.145],[.035,-.165],[.02,-.22],[0,-.26]],W,.5,28));L.push(stTorus(.232,.012,W,1,-.125,28));L.push(soStab([0,.20,0],[0,.27,0],.005,A,0,6))}
+ else if(i===2){/* Kreuzstation: Kugel mit drei Armen und Modulen */{const m=BB.MeshBuilder.CreateSphere('s',{diameter:.155,segments:12},szene);L.push([m,W,.5])}arm(3,.06,.20,0,.016,A);for(let k=0;k<3;k++){const w=k*TAU/3,c=Math.cos(w)*.205,s=Math.sin(w)*.205,p=(q,f,a)=>{q[0].position.x=c;q[0].position.z=s;L.push([q[0],f,a])};p(soDreh([[0,.10],[.03,.09],[.04,.06],[.04,-.06],[.03,-.09],[0,-.10]],0,0,16),W,.5);p(stTorus(.088,.012,W,1,0,18),W,1)}L.push(soStab([0,-.21,0],[0,.21,0],.018,A,0,10));L.push(stTorus(.17,.014,W,1,0,24));for(const y of [-.2,.2])L.push(soDreh([[0,y+.03],[.035,y+.015],[.035,y-.015],[0,y-.03]],D,0,14))}
+ else{/* Gitterstation mit Sonnensegeln */L.push(soStab([-.25,0,0],[.25,0,0],.012,A,0,6));for(const x of [-.205,-.12,.12,.205])for(const z of [-1,1])L.push([soKasten(.066,.006,.155,[x,0,z*.098],0,0)[0],0x2b4a86,0]);L.push(soStab([0,-.02,-.13],[0,-.02,.13],.036,W,.5,16));L.push(soStab([0,-.14,0],[0,.13,0],.032,W,.5,16));L.push(stTorus(.082,.014,W,1,.07,18),stTorus(.082,.014,W,1,-.08,18));for(const x of [-.25,.25])L.push(soStab([x-.008,0,0],[x+.008,0,0],.024,W,1,14));L.push(soDreh([[0,.15],[.05,.175]],W,0,18));for(const z of [-.135,.135])L.push(soStab([0,-.02,z-.006],[0,-.02,z+.006],.039,W,1,16))}
+ return stGeo(L)}
+const stationGeo=i=>STATION[i]||(STATION[i]=stBauen(i));
+/* Netz einer Frage; anfassen lässt sich die ganze Hülle, nicht nur Streben und Ring */
+function stationNetz(i,mat){const m=new BB.Mesh('station',szene);stationGeo(i).applyToMesh(m);m.hasVertexAlpha=false;m.material=mat;m.intersects=function(r,f,p,nur,w){return BB.AbstractMesh.prototype.intersects.call(this,r,f,p,true,w)};return m}

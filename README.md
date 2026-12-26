@@ -1,5 +1,5 @@
 # LearningSpace
-Lernspiel im Browser: Fächer sind Planeten, Fragen sind Kristalle. Läuft nach dem ersten Laden ohne Internet.
+Lernspiel im Browser: Fächer sind Planeten, Fragen sind Raumstationen. Läuft nach dem ersten Laden ohne Internet.
 
 iPad: Seite in Safari öffnen, „Teilen“ → „Zum Home-Bildschirm“, danach immer über das Symbol starten. Namen, Fragen und Lernstand bleiben auf dem Gerät.
 
