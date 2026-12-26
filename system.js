@@ -96,7 +96,7 @@ function syNamen(){const el=$('synamen'),an=SY.v>0&&SY.stern>=0&&!!SY.bilder;if(
 function syTreffer(x,y){let s=-1,b=TOUCH?30:18;for(const q of SY.bilder||[])if(q&&q.b&&q.a>.2){const w=Math.max(0,Math.hypot(q.b[0]-x,q.b[1]-y)-q.g);if(w<b){b=w;s=q.k}}return s}
 function syTip(x,y){if(MI.an){miTip(x,y);return -1}if(PN.ziel>=0){pnTip(x,y);return -1}const k=syTreffer(x,y),tip=$('tip');$('c').style.cursor=k>=0?'pointer':'grab';if(k<0){tip.style.display='none';return -1}const p=SY.P[k];
  tip.innerHTML='<b>'+esc(p.voll)+'</b><br><span class="m">'+(p.u?'Umlauf '+syDauer(p.u)+'<br>':'')+pcOder('Klick','Tippen')+' = heranholen</span>';tip.style.display='block';tip.style.left=Math.max(4,Math.min(innerWidth-tip.offsetWidth-8,x+14))+'px';tip.style.top=Math.min(innerHeight-tip.offsetHeight-8,y+14)+'px';return k}
-function syKlick(x,y){if(MI.an){if(FB.an)fbKlick(x,y);return}if(PN.ziel>=0){pnKlick(x,y);return}const k=syTip(x,y);$('tip').style.display='none';if(k>=0)syWahl(k)}
+function syKlick(x,y){if(MI.an){if(FB.an)fbKlick(x,y);else if(CA.an)caKlick(x,y);return}if(PN.ziel>=0){pnKlick(x,y);return}const k=syTip(x,y);$('tip').style.display='none';if(k>=0)syWahl(k)}
 function syWahl(k){const p=SY.P[k],alt=SY.wahl===k;SY.wahl=alt?-1:k;if(alt)syHin(Math.max(...SY.P.filter(q=>q.a).map(syWeit)));else if(p.a)syHin(syWeit(p));flugKarte();hbWach()}
 const syKurz=x=>haZahl(+x.toPrecision(x>=100?3:2)),syDauer=u=>u<1?syKurz(u*24)+' Stunden':u<800?syKurz(u)+' Tage':syKurz(u/365.25)+' Jahre';
 const syVergl=(x,j,erde,jup)=>x>=j*.3?(q=>q>.95&&q<1.05?'etwa wie Jupiter':syKurz(q)+jup)(x/j):x>.95&&x<1.05?'etwa wie die Erde':syKurz(x)+erde;

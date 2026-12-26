@@ -6,7 +6,7 @@
 const DR={figur:null,laedt:false,t:0,letzt:0,halt:false,teile:{},q:null,phase:'',gruen:0,wort:'',warteT:0,tritt:-1};
 const DZ={start:-1,ab:-.2,da:5,dreh:[4.7,5.7],scan:[6.1,8.7],halt:9.2,weg:11.4,dreh2:[11.4,13.6],los:13.4,fort:18.3,schluss:19.1,geduld:90};
 const FLACH=matchMedia('(orientation:landscape) and (max-height:520px)');
-const DPLATZ=[2.35,2.2],DTEXT={gruss:'Widerstand ist zwecklos. Du wirst lernen.',richtig:'Korrekt. Dein Wissen wird hinzugefügt.',falsch:'Fehler. Du wirst angepasst.',keine:'Keine Fragen gefunden. Speicher füllen. Wir kommen wieder.',zu:'Ausweichen ist zwecklos. Wir kommen wieder.'};
+const DPLATZ=[2.35,2.2],DTEXT={gruss:['Widerstand ist zwecklos.','Widerstand ist zwecklos. Aber berechenbar.','Widerstand ist zwecklos. Wir haben trotzdem eine Frage dazu.'],richtig:'Korrekt. Dein Wissen wird hinzugefügt.',falsch:'Fehler. Dein Widerstand war zu gering.',zu:'Dein Widerstand wurde gemessen. Beachtlich.'};
 
 /* ---------- Texturen ---------- */
 function drohneHaut(img){const n=1024,t=new BB.DynamicTexture('drohnehaut',n,szene,true),x=t.getContext(),r=zufall(77);x.drawImage(img,0,0,n,n);const D=x.getImageData(0,0,n,n),p=D.data;
@@ -140,22 +140,22 @@ function drohneRufen(){if(CREW.an||HA.an||unterwegs()||LR.runde||!$('dlg').hidde
  if(!DR.figur){if(!DR.laedt)toast('Unbekanntes Signal im Turbolift');drohneBauen(drohneRufen);return}
  Object.assign(CREW,DR.figur);CREW.wer=4;CREW.weg=drohneWeg;CREW.zuSitz=SITZ.an;[TAKT,HUB]=[.86,2.1];CREW.an=true;CREW.schwenk=true;CREW.blick0={x:K.blick.x,y:K.blick.y};DR.t=DZ.start;DR.letzt=performance.now();DR.halt=false;DR.q=null;DR.phase='';DR.wort='';DR.pause=0;DR.tritt=-1;DR.blickH=Math.atan2(SITZ.jetzt[0]-DPLATZ[0],SITZ.jetzt[2]-DPLATZ[1]);
  crewZeigen(true);BR.schatten.getShadowMap().refreshRate=1;liftTuer(true);drohneTon('stimme')}
-/* fällige Frage mit Auswahl, sonst die schwächste */
-function drohneFrage(){const j=Date.now(),L=LR.daten.fragen.filter(q=>q.x.length);return L.length?L.map((q,i)=>[rang(q,j,i),q]).sort((a,b)=>a[0]-b[0])[0][1]:null}
+/* eigene Fragen (drohnenfragen.js): jede erst einmal, dann von vorn; jede vierte ist ein Witz. Stand in spiel().besuch, der Lernstand der Fächer bleibt unberührt */
+function drohneFrage(){const S=spiel(),B=S.besuch||(S.besuch={n:0,da:[]}),witz=B.n%4===3,art=q=>(q[0][0]==='X')===witz;let L=DFRAGEN.filter(q=>art(q)&&!B.da.includes(q[0]));if(!L.length){B.da=B.da.filter(k=>(k[0]==='X')!==witz);L=DFRAGEN.filter(q=>art(q)&&q[0]!==B.letzt)}const [id,f,a,x,y,z,e]=L[Math.random()*L.length|0];return {id,f,a,x:[x,y,z],e}}
 function drohneSchritt(jetzt){const dt=Math.min(.25,(jetzt-DR.letzt)/1000);DR.letzt=jetzt;if(K.modus!=='bruecke'||LR.runde||HA.an||unterwegs()){crewEnde();return}
  if(CREW.fest!=null)DR.t=CREW.fest;else{const alt=DR.t;DR.t+=dt;if(alt<=DZ.halt&&DR.t>=DZ.halt&&DR.q&&(!DR.wort||DR.pause>0)){DR.t=DZ.halt;DR.halt=true;if(DR.wort)DR.pause-=dt;else{if($('dlg').hidden)DR.warteT+=dt;if(DR.warteT>DZ.geduld)drohneAntwort(-1)}}else DR.halt=false;
   for(const [z,a] of [[4.5,'servo'],[5.9,'servo'],[DZ.scan[0],'laser'],[DZ.weg,'servo']])if(alt<z&&DR.t>=z)drohneTon(a);
   /* Auftritt: neuer Schritt beginnt */const n=Math.floor(DR.t/TAKT);if(n!==DR.tritt){DR.tritt=n;const v=bodenPunkt(DR.t).v;if(v>.3)drohneTon('tritt')}}
  const t=DR.t;if(t>DZ.schluss){crewEnde();return}
- if(t>=5.8&&!DR.phase){DR.phase='gruss';DR.warteT=0;DR.q=drohneFrage();drohneSagt(DTEXT.gruss);drohneTon('stimme')}
- if(t>=8.9&&DR.phase==='gruss'){DR.phase='frage';if(DR.q)drohneFragt();else drohneSagt(DTEXT.keine)}
+ if(t>=5.8&&!DR.phase){DR.phase='gruss';DR.warteT=0;DR.q=drohneFrage();drohneSagt(DTEXT.gruss[(spiel().besuch.n||0)%3]);drohneTon('stimme')}
+ if(t>=8.9&&DR.phase==='gruss'){DR.phase='frage';drohneFragt()}
  if(t>=DZ.weg+.9&&DR.phase!=='fort'){DR.phase='fort';$('dro').hidden=true}
  liftTuer(t<2.4||t>DZ.los+.7&&t<DZ.fort-.3);drohneHaltung(t,jetzt/1000);drohneLicht(glatt(-.8,1.2,t)*(1-glatt(DZ.fort-1.2,DZ.schluss,t)));
  if(zieh)CREW.schwenk=false;if(CREW.schwenk){/* Blick folgt dem Kopf der Figur */const k=glatt(-1,.2,t)*(1-glatt(DZ.fort-.2,DZ.schluss-.05,t)),p=CREW.rig.x[CREW.rig.idx.head],a=SITZ.jetzt,x=Math.atan2(a[0]-p[0]*MASS,a[2]-p[2]*MASS),l=Math.hypot(p[0]*MASS-a[0],p[2]*MASS-a[2]),y=Math.atan2(p[1]*MASS-.75-a[1],l)-(DR.halt?.10:0);/* iPhone quer: Fragefeld rechts, die Figur rückt links daneben */DR.seite=mix(DR.seite||0,FLACH.matches&&!$('dro').hidden?.27:0,CREW.fest!=null?1:1-Math.exp(-dt*3));K.blick.x=mix(CREW.blick0.x,x-DR.seite,k);K.blick.y=mix(CREW.blick0.y,y,k)}}
 function drohneSagt(s){$('dro').hidden=false;$('drot').textContent=s;$('droa').innerHTML='';$('dro').classList.remove('fragt')}
 function drohneFragt(){const q=DR.q;DR.opt=mischen([q.a,...q.x.slice(0,3)]);$('dro').classList.add('fragt');$('drot').textContent=q.f;$('droa').innerHTML=DR.opt.map((o,i)=>'<button data-i="'+i+'"><span class="k">'+(i+1)+'</span><span class="t">'+esc(o)+'</span></button>').join('');$('droa').querySelectorAll('button').forEach(b=>b.onclick=()=>drohneAntwort(+b.dataset.i))}
 /* i = -1: keine Antwort (Esc oder zu lange gewartet), zählt nicht */
-function drohneAntwort(i){if(DR.wort||DR.phase!=='frage'||!DR.q)return;const q=DR.q;if(i<0){DR.wort='zu';drohneSagt(DTEXT.zu)}else{const ok=DR.opt[i]===q.a;DR.wort=ok?'richtig':'falsch';lernstand(q,ok);if(ok)punkte(15);gezaehlt(q,ok);erfolgePruefen();speichern();ton(ok?'ok':'nok');drohneSagt(ok?DTEXT.richtig+' +15 XP':DTEXT.falsch);if(!ok)$('droa').innerHTML='<div class="drl">Richtig ist: <b>'+esc(q.a)+'</b>'+(q.e?'<div class="m">'+esc(q.e)+'</div>':'')+'</div>';if(WELT.kristalle.has(q.id))allesNeu();else feldMalen()}
- /* Zeit zum Lesen, bevor er geht */DR.pause=DR.wort==='falsch'?4:.6}
+function drohneAntwort(i){if(DR.wort||DR.phase!=='frage'||!DR.q)return;const q=DR.q;if(i<0){DR.wort='zu';drohneSagt(DTEXT.zu)}else{const ok=DR.opt[i]===q.a;DR.wort=ok?'richtig':'falsch';const B=spiel().besuch;B.n++;B.letzt=q.id;if(!B.da.includes(q.id))B.da.push(q.id);if(ok)punkte(15);erfolgePruefen();speichern();ton(ok?'ok':'nok');drohneSagt(ok?DTEXT.richtig+' +15 XP':DTEXT.falsch);$('droa').innerHTML='<div class="drl">'+(ok?'':'Richtig ist: <b>'+esc(q.a)+'</b>')+'<div class="dre">'+esc(q.e)+'</div></div>';feldMalen()}
+ /* Zeit zum Lesen, bevor er geht */DR.pause=DR.wort==='zu'?.6:DR.wort==='falsch'?3+q.e.length/24:1.6+q.e.length/24}
 function drohneEnde(){drohneLicht(0);$('dro').hidden=true;$('drscan').style.opacity=0;CREW.weg=null;DR.halt=false;DR.strahl.setEnabled(false);DR.fleck.setEnabled(false)}
 addEventListener('keydown',e=>{/* solange der Besucher da ist, gehören Zahlen, Enter und Esc ihm */if(!CREW.an||CREW.wer!==4||!$('dlg').hidden||e.ctrlKey||e.altKey||e.metaKey)return;const z=+e.key;if(z>=1&&z<=9||/^(Escape|Enter|ArrowLeft|ArrowRight)$/.test(e.key)){e.preventDefault();e.stopImmediatePropagation();if(DR.phase==='frage'&&!DR.wort&&DR.q){if(e.key==='Escape')drohneAntwort(-1);else if(z<=DR.opt.length&&z>0)drohneAntwort(z-1)}}},true);

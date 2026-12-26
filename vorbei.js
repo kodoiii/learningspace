@@ -19,7 +19,11 @@ const FB_FRAGEN=[{Jupiter:[['Was entdeckte Voyager 1 auf dem Mond Io?',['tätige
   Saturn:[['Woraus bestehen die Ringe des Saturn?',['aus vielen Brocken aus Eis und Gestein','aus leuchtendem Gas','aus einer festen Scheibe']],['Wohin schickte Saturn die Sonde weiter?',['zu Uranus','zu Mars','zurück zu Jupiter']]],
   Uranus:[['Was ist an Uranus besonders?',['Er liegt auf der Seite','Er ist der Sonne am nächsten','Er dreht sich nicht']],['Wie viele Raumsonden waren bisher bei Uranus?',['eine','drei','zehn']]],
   Neptun:[['Was entdeckte Voyager 2 auf Neptuns Mond Triton?',['Fontänen aus Stickstoff und Staub','Flüsse aus Wasser','Spuren von Lebewesen']],['Was machte Neptun mit dem Tempo der Sonde?',['Er bremste sie','Er beschleunigte sie','Es blieb genau gleich']]],
-  Sternenraum:[['Wo fliegt Voyager 2 seit 2018?',['im Raum zwischen den Sternen','auf einer Bahn um Neptun','zwischen Mars und Jupiter']]]}];
+  Sternenraum:[['Wo fliegt Voyager 2 seit 2018?',['im Raum zwischen den Sternen','auf einer Bahn um Neptun','zwischen Mars und Jupiter']]]},
+ {'Noch einmal Venus':[['Warum flog Cassini erst zweimal zur Venus statt gleich zum Saturn?',['Sie holte dort Schwung, für den direkten Weg war sie zu schwer','Sie sollte auf der Venus landen','Sie hatte sich verflogen']]],Jupiter:[['Wie viele Planeten gaben Cassini Schwung?',['drei: Venus, Erde und Jupiter','keiner','alle acht']]],
+  Ankunft:[['Wie blieb Cassini am Saturn?',['Sie bremste mit ihrem Triebwerk','Sie warf einen Anker aus','Die Ringe hielten sie fest']]],Titan:[['Was landete 2005 auf dem Mond Titan?',['die Landesonde Huygens','Cassini selbst','ein Astronaut']],['Woraus bestehen die Seen auf Titan?',['aus flüssigem Methan','aus Wasser','aus Lava']]],
+  Iapetus:[['Was ist an Iapetus auffällig?',['Eine Hälfte ist dunkel, die andere hell','Er leuchtet von selbst','Er ist ein Würfel']]],Enceladus:[['Was schießt am Südpol von Enceladus ins All?',['Eis und Wasserdampf','glühende Lava','Sand']],['Woher kommt das Wasser?',['aus einem Ozean unter dem Eis','aus den Ringen','aus Regenwolken']]],
+  'Blick zur Erde':[['Warum konnte Cassini hier so nah an der Sonne vorbei fotografieren?',['Saturn verdeckte die Sonne','Die Sonne war gerade aus','Es war auf der Erde Nacht']]],'Großes Finale':[['Wo flog Cassini 2017 hindurch?',['zwischen Saturn und seinen Ringen','durch den Kern des Saturn','zwischen Erde und Mond']]],Ende:[['Warum ließ man Cassini im Saturn verglühen?',['Damit sie keinen Mond verunreinigt, auf dem es Leben geben könnte','Weil sie zu alt aussah','Damit Saturn heller wird']]]}];
 /* ---------- Ein, aus ---------- */
 const fbBei=(n,h=FB.h)=>miBei(h,n?FB.D.monde[n]:FB.D.sonde);
 /* Körper von der Sonde aus: Vektor in km (Äquatorsystem), n = Name des Monds oder '' */
@@ -44,7 +48,7 @@ function fbHalt(){FB.laeuft=false;haLeiste();hbWach()}
 function fbZiel(n,fest){if(fest){FB.fest=true;FB.dra=FB.dde=0;FB.z=1}if(n===FB.ziel)return;FB.alt=FB.ziel;FB.ziel=n;FB.w=0;flugKarte();miLeiste();hbWach()}
 function fbSprung(i){const m=FB.M[i];FB.u=Math.max(0,m.u-1.2);FB.fest=false;FB.dra=FB.dde=0;ton('piep');fbStart()}
 /* Mond bekommt seine Karte, sobald er an der Reihe ist */
-function fbKarte(n){const b=PN.um.find(b=>b.p.n===n);if(!b||!b.q.schlicht||b.neu||FB.ohne)return;const W=pnKlasse(b.p);if(W.karte&&!window.MONDKARTEN){pnLade('monde.js',()=>{},()=>{FB.ohne=true});return}b.neu=pnKugel(b.p,W)}
+function fbKarte(n){const b=PN.um.find(b=>b.p.n===n);if(!b||!b.q.schlicht||b.neu||FB.ohne)return;const W=pnKlasse(b.p);if(!pnKarteDa(W)){pnLade(pnDatei(W),()=>{},()=>{FB.ohne=true});return}b.neu=pnKugel(b.p,W)}
 /* Blickrichtung: Ziel in der Bildmitte (Kamera) oder daneben, damit die Sonde Platz hat */
 function fbRichtung(){const e=n=>sfEin(miRaum(fbVon(n))),u=FB.w*FB.w*(3-2*FB.w),a=e(FB.ziel);let r=a;if(FB.w<1){const b=e(FB.alt);r=[0,1,2].map(k=>b[k]*(1-u)+a[k]*u);if(sfLen(r)<.15)r=sfPlus(r,MI.nord,.3);r=sfEin(r)}
  let [ra,de]=sfGrad(r);if(!FB.kamera){const quer=$('c').clientWidth>$('c').clientHeight;if(quer){const g=Math.atan(Math.tan(rad(SY.FOV)/2)*$('c').clientWidth/$('c').clientHeight*.34)*57.3;ra+=g/Math.max(.3,Math.cos(rad(de)))}else{de-=4;ra+=2/Math.max(.3,Math.cos(rad(de)))}}return [ra+FB.dra,klemm(de+FB.dde,-88,88)]}
