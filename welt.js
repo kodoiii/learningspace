@@ -27,19 +27,21 @@ function weltBauen(){const auf=!!BR.g&&!LR.runde&&nahBruecke(4);
  const G=gliederung(),F=faecherListe();WELT.welt=weltenVerteilen(F.map(o=>o.fach));if(!F.some(o=>o.fach===WELT.fach)||G.size&&!G.has(WELT.fach)&&!WELT.gewaehlt)WELT.fach=(F.find(o=>G.has(o.fach))||F[0]).fach;
  if(tHoch){planetLaden(WELT.fach);WELT.vorn=WELT.fach;planetenOrte(performance.now())}
  konsolenMalen();if(!LR.runde)heimNach(auf)}
-/* Punkt auf der Ellipse, Winkel 0 = vorn, 90° = rechts außen */
-const bahnOrt=(nah,fern)=>{const A=(nah+fern)/2,m=(fern-nah)/2,B=Math.sqrt(nah*fern);return (w,p=v3())=>p.set(m+A*Math.sin(w),0,B*Math.cos(w))};
+/* Punkt auf der Kreisbahn, Winkel 0 = vorn, 90° = rechts */
+const bahnOrt=ro=>(w,p=v3())=>p.set(ro*Math.sin(w),0,ro*Math.cos(w));
+/* Umlauf nach Kepler: gleichmäßig auf jeder Bahn, außen langsamer als innen */
+const bahnTempo=k=>.034*Math.pow(2/k,1.5);
 function planetLaden(fach){const P=PLANETEN[WELT.welt.get(fach)],R=3*P.k,th=[...(gliederung().get(fach)||new Map())],ins=new BB.TransformNode('welt',szene),eb=new BB.TransformNode('ebene',szene),i=faecherListe().findIndex(o=>o.fach===fach);ins.parent=gruppe;eb.parent=ins;
   const klickbar=(m,u)=>{m.userData=u;m.isPickable=true;WELT.klick.push(m)};
   const seed=1+(parseInt(kennung(fach),36)%97)*.37,rl=rad([2.5,-2,1.5,-2.5][i%4]),ax=v3(Math.sin(rl),1,Math.sin(rl)*.6).normalize(),pl=planetBauen(P,R,seed,eb,true,ax);klickbar(pl.kugel,{art:'planet',fach,name:P.name});
   const sch=schild(inselText(fach),true);sch.parent=ins;sch.userData={fach};
-  /* Umlaufbahnen: langgestreckte Ellipsen mit dem Planeten im Brennpunkt, links nah, rechts weit draußen – dort ist von der Brücke aus der meiste Himmel frei */
-  const innen=R*(P.ring?P.ring[1]*1.08:1.55),nT=th.length,schritt=Math.min(.35*R,(P.ring?.8:1.3)*R/Math.max(1,nT-1)),lage=pl.kugel.rotationQuaternion,bahnen=new BB.TransformNode('bahnen',szene);bahnen.parent=eb;bahnen.rotationQuaternion=lage.clone();
-  th.forEach(([thema,Q],k)=>{const nah=innen+k*schritt,fern=Math.max(nah*1.5,R*(3.1+1.2*((k*2+1)%3)/2)),ort=bahnOrt(nah,fern),hg=new BB.TransformNode('bahn',szene),nei=rad([7,-11,14,-3,-17,10][k%6])*(P.ring?.75:1);hg.parent=bahnen;hg.rotation.z=nei;hg.rotation.x=rad([4,7,2,9,5,8][k%6]);const dr=new BB.TransformNode('orbit',szene);dr.parent=hg;
-   const b=[];for(let j=0;j<=200;j++){const a=j/200*TAU;b.push(ort(a))}const bl=BB.MeshBuilder.CreateTube('bahnlinie',{path:b,radius:.011,tessellation:5},szene);bl.material=WELT.bahnMat;bl.parent=hg;bl.isPickable=false;bl.alphaIndex=8;
-   const w=[1.25,-1.2,.75,-.7,1.7,-1.7][k%6],ts=schild(thema.toUpperCase(),false,LC.la);ts.parent=hg;ts.position.copyFrom(ort(w)).y+=.42;klickbar(ts,{art:'thema',fach,thema});hg.userData={schild:ts,orbit:dr,fach,thema};
+  /* Umlaufbahnen: große Kreise, gleichmäßig verteilt vom Planeten bis über den Fensterrand; bei Ringplaneten außerhalb des Rings */
+  const nT=th.length,aussen=Math.min(4.3,13.6/R)/* vorn sonst zu nah am Fenster */,innen=Math.max(nT<2?3.4:nT<3?2.5:1.8,P.ring?P.ring[1]*1.12:0),schritt=nT<2?0:(aussen-innen)/(nT-1),lage=pl.kugel.rotationQuaternion,bahnen=new BB.TransformNode('bahnen',szene);bahnen.parent=eb;bahnen.rotationQuaternion=lage.clone();
+  th.forEach(([thema,Q],k)=>{const rk=innen+k*schritt,ro=rk*R,ort=bahnOrt(ro),hg=new BB.TransformNode('bahn',szene),nei=rad([6,-9,10,-5,8,-11][(nT-1-k)%6])/* außen rechts etwas höher: dort ist Platz über dem Kursplan */;hg.parent=bahnen;hg.rotation.z=nei;hg.rotation.x=rad([-3.5,1,-1,2,0,3][(nT-1-k)%6]);const dr=new BB.TransformNode('orbit',szene);dr.parent=hg;
+   const bl=kursBauen(ro,Q.length,.5*(k%2)/Q.length*TAU);bl.parent=hg;
+   const w=[1.25,-1.2,.75,-.7,1.7,-1.7][k%6],ts=schild(thema.toUpperCase(),false,LC.la);ts.parent=hg;ts.position.copyFrom(ort(w)).y+=.42;klickbar(ts,{art:'thema',fach,thema});hg.userData={schild:ts,orbit:dr,kurs:bl.material,tempo:bahnTempo(rk),fach,thema};
    Q.forEach((q,n)=>{const a=(n+.5*(k%2))/Q.length*TAU,m=stationNetz((n+k)%4,MAT[q.box]);m.parent=dr;ort(a,m.position);
-    klickbar(m,{art:'kristall',id:q.id,fach:q.fach,thema:q.thema,ort,winkel:a,phase:n*.9});DRAUSSEN.push(m);WELT.kristalle.set(q.id,m)});
+    klickbar(m,{art:'kristall',id:q.id,fach:q.fach,thema:q.thema,ort,winkel:a,tempo:bahnTempo(rk),phase:n*.9});DRAUSSEN.push(m);WELT.kristalle.set(q.id,m)});
    WELT.huegel.set(fach+'|'+thema,hg)});
   ins.userData={art:'planet',fach,R,abpl:P.abpl||1,name:P.name,planet:pl,schild:sch,ebene:eb,bahnen,r:R*2.5};WELT.inseln.set(fach,ins);
   WELT.radius=ins.userData.r;schildLage(ins);return ins}
@@ -47,7 +49,12 @@ function planetWeg(fach){const ins=WELT.inseln.get(fach);if(!ins)return;const we
  for(let k=DRAUSSEN.length;k--;)if(weg.has(DRAUSSEN[k]))DRAUSSEN.splice(k,1);for(const [k,m] of WELT.kristalle)if(weg.has(m))WELT.kristalle.delete(k);for(const [k,h] of WELT.huegel)if(h.userData.fach===fach)WELT.huegel.delete(k);
  for(const m of ins.userData.planet.mats){PLANETMATS.splice(PLANETMATS.indexOf(m),1);m.dispose()}WELT.inseln.delete(fach);ins.dispose(false,false)}
 const planetBereit=ins=>ins.getChildMeshes().every(m=>!m.material||m.material.isReady(m));
-WELT.bahnMat=leucht('bahn',0x7fa8ff,.5);WELT.bahnMat.alpha=.28;WELT.bahnMat.disableDepthWrite=true;
+/* Kursmarken: keine Bahn im Raum, sondern eine Einblendung des Bordcomputers. Feine Punkte in fester Bildschirmbreite, nur ein kurzes Stück vor jeder Station etwas heller (vorausberechneter Kurs) */
+S3.kursVertexShader='precision highp float;attribute vec3 position;uniform mat4 world;uniform mat4 viewProjection;uniform vec2 bild;uniform float breit;varying float vW;varying float vS;void main(){float w=position.x;vec4 a=viewProjection*world*vec4(position.z*sin(w),0.,position.z*cos(w),1.),b=viewProjection*world*vec4(position.z*sin(w+.01),0.,position.z*cos(w+.01),1.);vec2 d=(b.xy/b.w-a.xy/a.w)*bild;d=length(d)>1e-6?normalize(d):vec2(1.,0.);vW=w;vS=position.y;a.xy+=vec2(-d.y,d.x)*position.y*breit/bild*2.*a.w;gl_Position=a;}';
+S3.kursFragmentShader='precision highp float;varying float vW;varying float vS;uniform float dreh;uniform float n;uniform float null0;uniform float punkte;uniform float hell;void main(){float q=abs(fract(vW*punkte/6.2831853)-.5),f=max(fwidth(vW*punkte/6.2831853),1e-4);float p=1.-smoothstep(.13-f*.5,.13+f*.5,q);p=mix(p,.26,smoothstep(.35,.8,f));float s=fract((vW-null0-dreh)*n/6.2831853)*6.2831853/n;float v=s<.05?0.:exp(-(s-.05)*7.);float a=(.15+.75*v)*p*(1.-vS*vS)*hell;gl_FragColor=vec4(vec3(.36,.55,1.)*a,a);}';
+function kursBauen(ro,n,null0){const N=240,P=[],I=[];for(let j=0;j<=N;j++){const w=j/N*TAU;P.push(w,-1,ro,w,1,ro);if(j<N){const o=2*j;I.push(o,o+1,o+3,o,o+3,o+2)}}
+ const m=new BB.Mesh('kurs',szene);m.setVerticesData('position',P);m.setIndices(I);m.isPickable=false;m.alwaysSelectAsActiveMesh=true;m.alphaIndex=8;
+ const t=new BB.ShaderMaterial('kurs',szene,'kurs',{attributes:['position'],uniforms:['world','viewProjection','bild','breit','dreh','n','null0','punkte','hell'],needAlphaBlending:true});t.alphaMode=BB.Constants.ALPHA_ADD;t.backFaceCulling=false;t.disableDepthWrite=true;t.setFloat('n',n);t.setFloat('null0',null0);t.setFloat('punkte',Math.round(ro*22));t.setFloat('hell',1);t.setFloat('breit',1);t.setVector2('bild',new BB.Vector2(1,1));m.material=t;m.onDisposeObservable.add(()=>t.dispose());return m}
 function schildLage(ins){const u=ins.userData,want=inselText(u.fach),li=K.modus==='bruecke';if(u.schild.text!==want||!!u.schild.links!==li){const a=u.schild,n=schild(want,true);if(li){n.bakeTransformIntoVertices(BB.Matrix.Translation(.5,0,0));n.links=true}n.parent=ins;n.userData=a.userData;schildWeg(a);u.schild=n}const s=u.schild;s.position.x=li?u.R*.98:0;s.position.y=li?u.R*u.abpl*.80:u.R*u.abpl*1.12+.55}
 /* Warp zu einem anderen Planeten: 2,6 s. true, wenn eine Reise beginnt */
 function reise(fach){if(fach===WELT.fach||!faecherListe().some(o=>o.fach===fach))return false;for(const f of [...WELT.inseln.keys()])if(f!==WELT.vorn)planetWeg(f);WELT.fach=fach;WELT.gewaehlt=true;WELT.heiss=null;$('tip').style.display='none';konsolenMalen();
@@ -89,7 +96,7 @@ function warpZeichnen(jetzt){const a=(jetzt-WARP.t0)/REISE.dauer,an=a<1;if(WARP.
 const K={az:.6,el:.55,dist:40,ziel:v3(),soll:{az:.6,el:.55,dist:40,ziel:v3()},ruhe:0,nah:1,modus:'bruecke',blick:{x:0,y:0},bl:{x:0,y:0},basis:v3()};
 const nahBruecke=d=>BB.Vector3.Distance(K.basis,BR.eye)<d;   /* K.basis: Kamera ohne den Weg zum Sessel (sitz.js) */
 const aufBruecke=()=>K.modus==='bruecke'&&!LR.runde&&nahBruecke(3);
-function heim(){K.blick.x=K.blick.y=0;K.nah=1;if(K.modus==='bruecke'&&BR.g){K.soll.az=nahWinkel(K.az,BR.az);K.soll.dist=BR.dist;K.soll.el=BR.el;K.soll.ziel.copyFrom(BR.ziel);return}K.soll.dist=Math.max(30,(WELT.radius||8)/.27)*(innerWidth<innerHeight?1.6:1);K.soll.el=VONOBEN;K.soll.az=nahWinkel(K.az,BR.az);K.soll.ziel.set(0,0,0)}
+function heim(){K.blick.x=K.blick.y=0;K.nah=1;if(K.modus==='bruecke'&&BR.g){K.soll.az=nahWinkel(K.az,BR.az);K.soll.dist=BR.dist;K.soll.el=BR.el;K.soll.ziel.copyFrom(BR.ziel);return}K.soll.dist=Math.max(38,(WELT.radius||8)/.21)*(innerWidth<innerHeight?1.45:1);K.soll.el=VONOBEN;K.soll.az=nahWinkel(K.az,BR.az);K.soll.ziel.set(0,0,0)}
 function ansichtWechseln(){if(HA.an){himmelAnsicht(false);return}K.modus=K.modus==='bruecke'?'aussen':'bruecke';K.feldAuf=null;if(!LR.runde)heim();feldMalen()}
 /* Tele statt Weitwinkel (32° statt 50°): Ringe und Bahnen ohne perspektivische Verzerrung */
 const TELE=rad(32),VONOBEN=rad(12.5);
@@ -218,10 +225,10 @@ function schleife(){const jetzt=performance.now(),dt=Math.min(.25,(jetzt-tAlt)/1
  STERNE.t.setFloat('pr',Math.max(.8,maschine.getRenderHeight()/1000)*(HA.an?1.25:1));
  const B=LR.runde&&!LR.runde.ende?LR.runde.bereich:null;
  planetenOrte(jetzt);WELT.inseln.forEach((ins,f)=>{const u=ins.userData;planetSetzen(u.planet,t,WELT.heiss===u.planet.kugel?1:0);u.schild.setEnabled(!unterwegs()&&!LR.runde)});
- WELT.huegel.forEach(hg=>{const u=hg.userData,mein=!B||!B.thema||B.thema===u.thema&&B.fach===u.fach;if(hg.isEnabled(false)!==mein)hg.setEnabled(mein);u.schild.setEnabled(!B?!WELT.innen&&!unterwegs():false)});
+ WELT.huegel.forEach(hg=>{const u=hg.userData;u.kurs.setFloat('dreh',(t*u.tempo)%TAU);const rw=maschine.getRenderWidth(),rh=maschine.getRenderHeight();u.kurs.setVector2('bild',new BB.Vector2(rw,rh));u.kurs.setFloat('breit',Math.max(1,rh/$('c').clientHeight*1.1));const mein=!B||!B.thema||B.thema===u.thema&&B.fach===u.fach;if(hg.isEnabled(false)!==mein)hg.setEnabled(mein);u.schild.setEnabled(!B?!WELT.innen&&!unterwegs():false)});
  if(WELT.boss)bossBild(WELT.boss,t,jetzt);
  for(const m of MAT){m.setVector3('auge',kam.position);m.setVector3('so',SONNE.richt);m.setFloat('t',t)}
- WELT.kristalle.forEach(m=>{const u=m.userData;m.rotation.y=t*(TOUCH?.12:.22)+u.phase;m.rotation.x=.16;u.ort(u.winkel+t*.02,m.position);const s=m===WELT.aktiv?1.6+Math.sin(t*(TOUCH?1.5:3))*.08:1;m.scaling.setAll(s)});
+ WELT.kristalle.forEach(m=>{const u=m.userData;m.rotation.y=t*(TOUCH?.12:.22)+u.phase;m.rotation.x=.16;u.ort(u.winkel+t*u.tempo,m.position);const s=m===WELT.aktiv?1.6+Math.sin(t*(TOUCH?1.5:3))*.08:1;m.scaling.setAll(s)});
  WELT.effekte=WELT.effekte.filter(x=>{const a=(jetzt-x.t0)/1000;
   if(x.ex){x.ex.material.setFloat('a',Math.min(1,a/1.5));if(a>1.5){x.ex.material.dispose();x.ex.dispose();return false}return true}
   if(x.pt){x.pt.material.setFloat('a',a);if(a>1.1){x.pt.material.dispose();x.pt.dispose();return false}return true}
