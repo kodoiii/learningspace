@@ -242,9 +242,9 @@ function weltStarten(){TIEFE=szene.enableDepthRenderer(kam,false,true,undefined,
  let stoffDa=false;Promise.all(STOFFWARTE).then(()=>stoffDa=true);const vor=()=>{if(szene.isReady()&&stoffDa)maschine.runRenderLoop(takt);else setTimeout(vor,15)};vor();
  const hoch=ton=>{if(tHoch)return;START.wartet=false;$('start').classList.remove('klar');tHoch=performance.now();spiegelSetzen();$('start').classList.add('weg');setTimeout(()=>$('start').remove(),900);WELT.ladezeit=tHoch/1000;startNachladen();setTimeout(()=>ankunft(ton),120)},los=()=>{if(UMG.bereit&&szene.isReady())startKlar(hoch);else setTimeout(los,20)};los()}
 /* Browser sperren jeden Ton bis zur ersten Berührung. Ist er noch gesperrt, wartet das Startbild auf einen Klick oder Tastendruck: so hat schon der erste Warp seinen Klang.
-   Ton in den Einstellungen aus, kein Ton möglich oder Aufruf mit ?grafik= (Tests): Start von selbst */
+   Am iPhone nie (Wunsch des Nutzers: sofort laden, auch ohne Klang). Ton in den Einstellungen aus, kein Ton möglich oder Aufruf mit ?grafik= (Tests): Start von selbst */
 const START={wartet:false};
-function startKlar(hoch){const K=window.AudioContext||window.webkitAudioContext;if(!spiel().ton||!K||/[?&]grafik=/.test(location.search)&&!/[?&]start=1/.test(location.search)){hoch(false);return}
+function startKlar(hoch){const K=window.AudioContext||window.webkitAudioContext;if(!spiel().ton||!K||/iPhone/.test(navigator.userAgent)||/[?&]grafik=/.test(location.search)&&!/[?&]start=1/.test(location.search)){hoch(false);return}
  let zu=false;const da=()=>AC&&AC.state==='running',los=()=>{if(zu)return;zu=true;for(const n of ['pointerup','click','keydown'])removeEventListener(n,geste,true);hoch(true)},geste=e=>{if(e.key&&/^(Shift|Control|Alt|Meta|Tab|F\d+)$/.test(e.key))return;try{if(!AC)AC=new K();if(da()){los();return}/* erst wenn der Ton wirklich läuft; klappt es nicht, trotzdem starten */AC.resume().then(los,()=>{});if(e.type==='click'||e.type==='keydown')setTimeout(los,600)}catch(_){los()}};
  try{if(!AC)AC=new K();if(!da())AC.resume().catch(()=>{})}catch(_){hoch(false);return}for(const n of ['pointerup','click','keydown'])addEventListener(n,geste,true);
  setTimeout(()=>{if(da()){los();return}if(zu)return;START.wartet=true;$('start').classList.add('klar')},150)}

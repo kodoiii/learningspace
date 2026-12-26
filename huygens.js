@@ -60,7 +60,7 @@ function huAus(){HU.szene=false;for(const k of ['kuppel','boden','steine','schir
 const huLuft=()=>FB.u>=26;
 function huRichtung(){const u=FB.u,g=glatt;let de=6;de+=-44*g(33,40,u)+22*g(48,57.5,u)+7*g(58,62,u);const ra=70+22*g(30,61,u);return [ra+FB.dra,klemm(de+FB.dde,-80,75)]}
 /* Abstand der Kamera zur Kapsel, m */
-const huAbstand=()=>{const u=FB.u,g=glatt;return (22-11*g(30,38,u)-4.2*g(56,61.4,u)-3.0*g(61.6,64,u))*Math.min(1.7,Math.max(1,.95/($('c').clientWidth/$('c').clientHeight)))*FB.z};
+const huAbstand=()=>{const u=FB.u,g=glatt;return (22-11*g(30,38,u)-4.2*g(56,61.4,u)-3.0*g(61.6,64,u))*($('c').clientWidth<$('c').clientHeight?1.28-.28*g(33,40,u):1)/* hochkant: Platz zwischen Karte und Leiste */*Math.min(1.7,Math.max(1,.95/($('c').clientWidth/$('c').clientHeight)))*FB.z};
 /* Ort der Kapsel um den Landeplatz, m: der Wind trägt sie über die Hügel bis zur Ebene */
 const huOrt=()=>{const a=huHoch(FB.h)*1000,b=Math.min(a,60000);return [-b*.20,a,-b*.16]};
 /* je Bild von fbMalen */
@@ -70,7 +70,7 @@ function huMalen(){const zeig=FB.an&&FB.hu&&FB.da&&SY.v>0;if(!zeig){if(HU.szene|
  /* Überblendung beim Eintritt: alles wird hell, dann Dunst */if(HU.blitz){const a=u<26?glatt(25.2,25.95,u):1-glatt(26,27.4,u),b=HU.blitz;if(b.isEnabled(false)!==a>.003)b.setEnabled(a>.003);if(a>.003){const w=u<26?0:glatt(26,27,u);b.material.setVector3('farbe',v3(1.1-.35*w,.62-.17*w,.25-.08*w));b.material.setFloat('a',a)}}
  if(luft)huSzene(F,U0,R,U,asp,h,quer,klein);else{for(const k of ['steine','schirm'])if(HU[k])HU[k].setEnabled(false);huRaum(F,R,U,asp,h,quer,klein)}}
 /* im Weltraum: Cassini setzt Huygens ab, dann Huygens allein, zuletzt glühend */
-function huRaum(F,R,U,asp,h,quer,klein){if(!SO.cas)soCassini();if(!SO.huy)soHuygens();SO.boden&&SO.boden.setEnabled(false);const u=FB.u,g=(quer?.15:.15*Math.max(.55,asp*1.15))*h/.4142,gross=1+1.5*glatt(3,11,u),s=g*gross,o=kam.position.add(F.scale(3)).add(R.scale((quer?klein?-.10:-.18:-.05)*3*h*asp)).add(U.scale((quer?klein?.05:-.05:-.34)*3*h));
+function huRaum(F,R,U,asp,h,quer,klein){if(!SO.cas)soCassini();if(!SO.huy)soHuygens();SO.boden&&SO.boden.setEnabled(false);const u=FB.u,g=(quer?.15:.15*Math.max(.55,asp*1.15))*h/.4142,gross=1+1.5*glatt(3,11,u),s=g*gross,o=kam.position.add(F.scale(3)).add(R.scale((quer?klein?-.10:-.18:-.05)*3*h*asp)).add(U.scale((quer?klein?.05:-.05:-.27)*3*h));
  const P=syOrt(FB.s.pl),q=miRaum(fbBei('').p),T=miRaum(fbBei('Titan').p),so=v3(...sfEin([0,1,2].map(k=>-P[k]-q[k]/PN_KM))),flug=v3(...sfEin(miRaum(sfAb(huVoraus('',.0003),huVoraus('Titan',.0003))))),E=syOrt(SY.P[2]),y=v3(...sfEin([0,1,2].map(k=>E[k]-P[k]-q[k]/PN_KM)));
  /* Achse von Huygens = Flugrichtung; der Schild (-y) zeigt voraus */const H=SO.huy,ay=flug.scale(-1),c0=BB.Vector3.Cross(ay,Math.abs(BB.Vector3.Dot(ay,U))<.9?U:R).normalize(),dreh=u<2.2?0:(u-2.2)*.73,ax=c0.scale(Math.cos(dreh)).add(BB.Vector3.Cross(ay,c0).scale(Math.sin(dreh))),az=BB.Vector3.Cross(ax,ay);
  H.setEnabled(true);BB.Quaternion.RotationQuaternionFromAxisToRef(ax,ay,az,H.rotationQuaternion);H.scaling.setAll(s);H.position.copyFrom(o);
@@ -81,7 +81,7 @@ function huRaum(F,R,U,asp,h,quer,klein){if(!SO.cas)soCassini();if(!SO.huy)soHuyg
 /* Ort kurz danach minus jetzt */
 const huVoraus=(n,d)=>sfAb(huBei(n,FB.h+d).p,huBei(n,FB.h).p);
 function huSzene(F,U0,R,U,asp,h,quer,klein){if(!SO.boden)soHuygens();SO.cas&&SO.cas.setEnabled(false);SO.huy.setEnabled(false);soFlamme(F,F,1,0);const u=FB.u,X=v3(...sfRichtung(0,0)),Y=U0.clone().normalize(),Z=BB.Vector3.Cross(X,Y),lok=v=>[BB.Vector3.Dot(v,X),BB.Vector3.Dot(v,Y),BB.Vector3.Dot(v,Z)],D=huAbstand(),ort=huOrt(),a=ort[1],land=u>=61.5;
- /* Kapsel steht im Bild links (hochkant unten), die Kamera kreist um sie */const f=lok(F),r=lok(R),o=lok(U),hoch=glatt(33,40,u),sx=(quer?klein?.06:-.16:0)*D*h*asp,sy=(quer?-.50+(klein?.60:.36)*hoch:-.55+.2*hoch)*D*h,unten=.12,boden=[ort[0],a+(.33-.06)+.0,ort[2]];
+ /* Kapsel steht im Bild links (hochkant unten), die Kamera kreist um sie */const f=lok(F),r=lok(R),o=lok(U),hoch=glatt(33,40,u),sx=(quer?klein?.06:-.16:0)*D*h*asp,sy=(quer?-.50+(klein?.60:.36)*hoch:-.40+.08*hoch)*D*h,unten=.12,boden=[ort[0],a+(.33-.06)+.0,ort[2]];
  const cam=[0,1,2].map(i=>boden[i]-f[i]*D-r[i]*sx-o[i]*sy);cam[1]=Math.max(cam[1],.28);const raum=p=>{const q=[0,1,2].map(i=>p[i]-cam[i]);return kam.position.add(X.scale(q[0])).add(Y.scale(q[1])).add(Z.scale(q[2]))},so=sfEin([.62,.55,.5]);
  for(const m of [HU.kuppel,HU.boden]){const t=m.material;t.setVector3('cam',v3(...cam));t.setVector3('X',X);t.setVector3('Y',Y);t.setVector3('Z',Z);t.setVector3('auge',kam.position);t.setFloat('hoch',Math.max(0,cam[1]));t.setVector3('so',v3(...so));t.setFloat('t',u<61.5?u:61.5);t.setFloat('pix',2*h/$('c').clientHeight);t.setVector3('fuss',v3(...ort))}
  if(HU.boden.isEnabled(false)!==a<60000)HU.boden.setEnabled(a<60000);
