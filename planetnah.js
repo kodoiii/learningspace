@@ -95,7 +95,7 @@ function pnKamera(dt){if(FB.an){fbSchritt(dt);return true}if(CA.an)caSchritt(dt)
 /* ---------- Kugel ---------- */
 /* PN.um: {p, q Kugel, neu Kugel mit Karte (noch nicht fertig), bild [x, y, px]}; PN.q = Kugel des Ziels. Nur Planet und Ziel tragen ihre Karte, andere Monde ihre mittlere Farbe */
 function pnQweg(q){if(!q)return;for(const m of q.mats){const i=PLANETMATS.indexOf(m);if(i>=0)PLANETMATS.splice(i,1);m.dispose()}for(const m of q.knoten.getChildMeshes())m.dispose();for(const t of q.bilder)t.dispose();q.knoten.dispose()}
-function pnAbbau(){for(const b of PN.um){pnQweg(b.q);pnQweg(b.neu)}PN.um=[];PN.q=null;const el=$('pnnamen');if(el){el.hidden=true;el.textContent=''}}
+function pnAbbau(){soEis(null);for(const b of PN.um){pnQweg(b.q);pnQweg(b.neu)}PN.um=[];PN.q=null;const el=$('pnnamen');if(el){el.hidden=true;el.textContent=''}}
 /* Datei mit Karten einmal laden */
 function pnLade(datei,dann,sonst){if(PN.laedt[datei])return;PN.laedt[datei]=true;const s=document.createElement('script');s.src=datei;s.onload=()=>{PN.laedt[datei]=false;dann();hbWach()};s.onerror=()=>{PN.laedt[datei]=false;s.remove();toast('Die Karten sind gerade nicht erreichbar.',true);sonst();hbWach()};document.head.appendChild(s)}
 function pnBauen(p){pnAbbau();const W=PN.welt;if(W.karte&&!window.SONNENSYSTEM){pnLade('sonnensystem.js',()=>{if(PN.ziel>=0&&!PN.um.length)pnBauen(SY.P[PN.ziel])},()=>{PN.danach=-1;if(PN.reise)PN.reise={...PN.reise,hin:false,t:0,d0:SY.d,d1:PN.sys,nah:SY.d,ra0:SY.ra,de0:SY.de,ra:SY.ra,de:sySteil()}});return}
@@ -121,11 +121,12 @@ function pnFinster(m,O,E){const so=sfEin(O).map(x=>-x),v=sfAb(O,E),x=-sySkal(v,s
 /* je Bild. Maßstab: Ziel mit Halbmesser 3 in Schiffsnähe, alles andere im gleichen Verhältnis; sehr Fernes rückt heran und wird im selben Maß kleiner (sieht gleich aus) */
 function pnMalen(t){const U=PN.um;if(!U.length)return;for(const b of U)if(b.neu&&pnBereit(b.neu)){pnQweg(b.q);b.q=b.neu;b.neu=null}const z=U.find(b=>b.p===pnP());if(z)PN.q=z.q;
  const E=PN.ziel>=0?syOrt(U[0].p):null,an=!!E&&!!z&&SF.an&&SY.v>0&&pnDa()&&(!!PN.mond||!!PN.reise&&!!PN.reise.quer||sfLen([0,1,2].map(i=>E[i]+SY.rel[i]))<300*pnRadius(U[0].p)),RZ=z?pnRadius(z.p):1,f=$('c').clientHeight/2/Math.tan(kam.fov/2);
- for(const b of U){const q=b.q,p=b.p,P=an?p.eltern?syOrt(p):E:null,r=an?[0,1,2].map(i=>P[i]+SY.rel[i]):null,D=an?sfLen(r):1,zeig=an&&pnBereit(q)&&!caEile(p);b.bild=null;if(q.knoten.isEnabled(false)!==zeig)q.knoten.setEnabled(zeig);if(!zeig)continue;
+ let eis=null;for(const b of U){const q=b.q,p=b.p,P=an?p.eltern?syOrt(p):E:null,r=an?[0,1,2].map(i=>P[i]+SY.rel[i]):null,D=an?sfLen(r):1,zeig=an&&pnBereit(q)&&!caEile(p);b.bild=null;if(q.knoten.isEnabled(false)!==zeig)q.knoten.setEnabled(zeig);if(!zeig)continue;
   let e=D/RZ*3,g=pnRadius(p)/RZ;const px=pnRadius(p)/D*f;if(px<1.8)g*=1.8/px;if(e>900){const n=900+500*(1-900/e);g*=n/e;e=n}
   q.knoten.position.copyFrom(kam.position).addInPlace(v3(...sfEin(r)).scaleInPlace(e));q.knoten.scaling.setAll(g);q.knoten.computeWorldMatrix(true);q.kugel.computeWorldMatrix(true);planetSetzen(q,t,0);const so=v3(...sfEin(P).map(x=>-x));for(const m of q.mats){m.setVector3('so',so);m.setFloat('radius',q.r*g)}
-  if(p.eltern){b.fin=pnFinster(p,P,E);const c=p.n==='Mond'?[.09,.03,.012]:[.012,.012,.014];const hell=1+2*klemm(1-px/5);/* als Punkt so hell wie ein Stern */q.mats[0].setVector3('licht',v3(...q.licht.map((x,i)=>x*(1-b.fin+b.fin*c[i])*hell)))}
-  const o=flugBildort(r);b.bild=o?[o[0],o[1],Math.max(1.8,px)]:null;b.D=D;b.r=r;if(!q.schlicht)pnDrehen(q,p,so,t)}
+  if(p.eltern){b.fin=pnFinster(p,P,E);const c=p.n==='Mond'?[.09,.03,.012]:[.012,.012,.014];const hell=(1+2*klemm(1-px/5))*(FB.hu?.55:1);/* als Punkt so hell wie ein Stern */q.mats[0].setVector3('licht',v3(...q.licht.map((x,i)=>x*(1-b.fin+b.fin*c[i])*hell)))}
+  const o=flugBildort(r);b.bild=o?[o[0],o[1],Math.max(1.8,px)]:null;b.D=D;b.r=r;if(!q.schlicht)pnDrehen(q,p,so,t);if(p.n==='Enceladus'&&px>30)eis=[b,q.r*g,so]}
+ if(eis)soEis(...eis);else soEis(null)
  pnNamen(an)}
 /* Drehung: Richtung des Nullmeridians in die Kugel zurückrechnen */
 function pnDrehen(q,p,so,t){let mer=null;if(p.eltern)mer=pnRaum(pnMondBahn(p,SY.T,true).v,-1);else if(p.sonne){const [ra,de,W0,W1]=PN_DREH[p.n],W=rad((W0+W1*SY.T)%360),A=sfRichtung(ra+90,0),N=sfRichtung(ra,de);mer=syKomb(A,Math.cos(W),pnKreuz(N,A),Math.sin(W))}else if(pnGebunden(p))mer=[so.x,so.y,so.z];

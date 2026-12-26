@@ -55,7 +55,7 @@ function reise(fach){if(fach===WELT.fach||!faecherListe().some(o=>o.fach===fach)
  if(fach===WELT.vorn){REISE.t0=-1e9;return true}
  if(tHoch)planetLaden(fach).setEnabled(false);REISE.t0=performance.now();warp();return true}
 /* nach dem ersten Bild: das Schiff kommt aus dem Warp, der erste Planet wird erst jetzt gebaut */
-function ankunft(){if(WELT.inseln.size)return;planetLaden(WELT.fach).setEnabled(false);WELT.vorn=null;REISE.t0=WARP.t0=performance.now()-REISE.dauer*.45;vorrat()}
+function ankunft(ton){if(WELT.inseln.size)return;planetLaden(WELT.fach).setEnabled(false);WELT.vorn=null;if(ton){REISE.t0=performance.now();warp()}else REISE.t0=WARP.t0=performance.now()-REISE.dauer*.45;vorrat()}
 /* Programme der übrigen Planeten in Ruhe im Hintergrund übersetzen, damit der erste Warp dorthin nicht wartet */
 const VORRAT=[];
 function vorrat(){if(!maschine.getCaps().parallelShaderCompile)return;const arten=[...new Set([...WELT.welt.values()].map(w=>PLANETEN[w].art))];const k=BB.MeshBuilder.CreateSphere('vorrat',{diameter:.1,segments:1},szene);k.setEnabled(false);
@@ -191,7 +191,7 @@ let mausX=-99,mausY=-99;
 for(const n of ['pointermove','pointerdown','wheel','keydown','resize','focus'])addEventListener(n,e=>{if(n==='pointermove'){if(Math.hypot(e.clientX-mausX,e.clientY-mausY)<3)return;mausX=e.clientX;mausY=e.clientY}if($('dlg').hidden)TAKTE.wach=performance.now()+1200},{passive:true,capture:true});
 const kameraZieht=j=>{if(sitzGeht()||himmelZieht())return true;const s=K.soll,frei=K.modus!=='bruecke'&&!LR.runde&&j-K.ruhe>6000;return Math.abs(s.az-K.az)>(frei?.03:.0015)||Math.abs(s.el-K.el)>.0015||Math.abs(s.dist-K.dist)>.004*K.dist||BB.Vector3.Distance(s.ziel,K.ziel)>.02||aufBruecke()&&Math.abs(K.blick.x-K.bl.x)+Math.abs(K.blick.y-K.bl.y)>.002};
 /* Grund für die volle Bildrate (steht in der Anzeige rechts unten), leer = Ruhe */
-function wachGrund(j){const b=WELT.boss;return !tHoch||j-tHoch<8000?'Start':zieh||zwei?'Ziehen':unterwegs()||j-WARP.t0<REISE.dauer?'Warp':CREW.an&&!(CREW.wer===4&&DR.halt&&!kameraZieht(j))?CREW.wer===4?'Besuch':'Tee':kameraZieht(j)?'Kamera':WELT.effekte.length?'Effekt':b&&(j-b.t0<4000||j-b.hit<1500||j-b.lach<1500)?'Endgegner':SCHILDAN.v>0&&SCHILDAN.v<1?'Schild':j<TAKTE.wach?'Eingabe':''}
+function wachGrund(j){const b=WELT.boss;return START.wartet?'':!tHoch||j-tHoch<8000?'Start':zieh||zwei?'Ziehen':unterwegs()||j-WARP.t0<REISE.dauer?'Warp':CREW.an&&!(CREW.wer===4&&DR.halt&&!kameraZieht(j))?CREW.wer===4?'Besuch':'Tee':kameraZieht(j)?'Kamera':WELT.effekte.length?'Effekt':b&&(j-b.t0<4000||j-b.hit<1500||j-b.lach<1500)?'Endgegner':SCHILDAN.v>0&&SCHILDAN.v<1?'Schild':j<TAKTE.wach?'Eingabe':''}
 const bewegtSich=j=>!!wachGrund(j);
 const kreist=j=>!HA.an&&!zieh&&!LR.runde&&K.modus!=='bruecke'&&j-K.ruhe>6000;
 const ruheTakt=j=>$('dlg').hidden&&SY.an&&SY.zeit?TAKTE.zeit:$('dlg').hidden&&(WELT.boss||kreist(j))?TAKTE.sanft:TAKTE.ruhe;
@@ -240,4 +240,11 @@ function weltStarten(){TIEFE=szene.enableDepthRenderer(kam,false,true,undefined,
  K.az=K.soll.az;K.el=K.soll.el;K.dist=K.soll.dist;K.ziel.copyFrom(K.soll.ziel);LICHT.an=1;groesse();kameraSetzen(1,performance.now());
  /* Vorlauf ohne Bild: alle Programme gleichzeitig übersetzen lassen, Texturen abwarten, dann erst zeichnen */
  let stoffDa=false;Promise.all(STOFFWARTE).then(()=>stoffDa=true);const vor=()=>{if(szene.isReady()&&stoffDa)maschine.runRenderLoop(takt);else setTimeout(vor,15)};vor();
- const los=()=>{if(UMG.bereit&&szene.isReady()){tHoch=performance.now();spiegelSetzen();$('start').classList.add('weg');setTimeout(()=>$('start').remove(),900);WELT.ladezeit=tHoch/1000;startNachladen();setTimeout(ankunft,120)}else setTimeout(los,20)};los()}
+ const hoch=ton=>{if(tHoch)return;START.wartet=false;$('start').classList.remove('klar');tHoch=performance.now();spiegelSetzen();$('start').classList.add('weg');setTimeout(()=>$('start').remove(),900);WELT.ladezeit=tHoch/1000;startNachladen();setTimeout(()=>ankunft(ton),120)},los=()=>{if(UMG.bereit&&szene.isReady())startKlar(hoch);else setTimeout(los,20)};los()}
+/* Browser sperren jeden Ton bis zur ersten Berührung. Ist er noch gesperrt, wartet das Startbild auf einen Klick oder Tastendruck: so hat schon der erste Warp seinen Klang.
+   Ton in den Einstellungen aus, kein Ton möglich oder Aufruf mit ?grafik= (Tests): Start von selbst */
+const START={wartet:false};
+function startKlar(hoch){const K=window.AudioContext||window.webkitAudioContext;if(!spiel().ton||!K||/[?&]grafik=/.test(location.search)&&!/[?&]start=1/.test(location.search)){hoch(false);return}
+ let zu=false;const da=()=>AC&&AC.state==='running',los=()=>{if(zu)return;zu=true;for(const n of ['pointerup','click','keydown'])removeEventListener(n,geste,true);hoch(true)},geste=e=>{if(e.key&&/^(Shift|Control|Alt|Meta|Tab|F\d+)$/.test(e.key))return;try{if(!AC)AC=new K();if(da()){los();return}/* erst wenn der Ton wirklich läuft; klappt es nicht, trotzdem starten */AC.resume().then(los,()=>{});if(e.type==='click'||e.type==='keydown')setTimeout(los,600)}catch(_){los()}};
+ try{if(!AC)AC=new K();if(!da())AC.resume().catch(()=>{})}catch(_){hoch(false);return}for(const n of ['pointerup','click','keydown'])addEventListener(n,geste,true);
+ setTimeout(()=>{if(da()){los();return}if(zu)return;START.wartet=true;$('start').classList.add('klar')},150)}
