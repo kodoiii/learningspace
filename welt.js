@@ -194,7 +194,11 @@ function bildPasst(){const c=$('c'),b=c.clientWidth,h=c.clientHeight;if(!b||!h||
 groesse();addEventListener('resize',()=>{groesse();if(TOUCH)for(const t of [100,300,600])setTimeout(bildPasst,t)});if(window.ResizeObserver)new ResizeObserver(()=>{if(tHoch)bildPasst()}).observe($('c'));
 let tAlt=performance.now(),tHoch=0;
 /* Energie sparen: volle Bildrate (höchstens 60) nur, wenn sich etwas Schnelles bewegt oder jemand Maus/Tasten benutzt; in Ruhe 15 (Finger-Geräte 5, spart Akku), Zeitraffer der Planeten 30; Fenster im Hintergrund (anderes Programm aktiv): Bild steht, die Grafikkarte hat nichts zu tun. „sanft“: langsame Dauerbewegung (Endgegner schwebt, Außenansicht kreist), stockt bei 5. Bildqualität bleibt gleich. */
-const TAKTE={voll:60,ruhe:TOUCH?5:15,sanft:15,zeit:30,letzt:-1e9,wach:0,bilder:0,jetzt:60};
+const TAKTE={voll:60,ruhe:TOUCH?5:15,sanft:15,zeit:30,letzt:-1e9,wach:0,bilder:0,jetzt:60,sparsam:false};
+/* „Sparsam“ (Einstellungen, nur auf Wunsch): höchstens 30 Bilder bei Bewegung, 5 in Ruhe; Auflösung und Texturen bleiben */
+function sparsam(an){an=!!an;if(an===TAKTE.sparsam)return;TAKTE.sparsam=an;TAKTE.voll=an?30:60;TAKTE.ruhe=an||TOUCH?5:15}
+function sparsamWahl(an){sparsam(an);grafikMerken()}
+function sparsamGespeichert(){try{return JSON.parse(localStorage.getItem('lernraum_grafik')||'{}').sparsam===true}catch(_){return false}}
 /* eine Maus, die nur zittert (unter 3 Bildpunkte), weckt nicht */
 let mausX=-99,mausY=-99;
 for(const n of ['pointermove','pointerdown','wheel','keydown','resize','focus'])addEventListener(n,e=>{if(n==='pointermove'){if(Math.hypot(e.clientX-mausX,e.clientY-mausY)<3)return;mausX=e.clientX;mausY=e.clientY}if($('dlg').hidden)TAKTE.wach=performance.now()+1200},{passive:true,capture:true});
@@ -205,9 +209,9 @@ const bewegtSich=j=>!!wachGrund(j);
 const kreist=j=>!HA.an&&!zieh&&!LR.runde&&K.modus!=='bruecke'&&j-K.ruhe>6000;
 const ruheTakt=j=>$('dlg').hidden&&SY.an&&SY.zeit?TAKTE.zeit:$('dlg').hidden&&(WELT.boss||kreist(j))?TAKTE.sanft:TAKTE.ruhe;
 /* Bodenspiegel und Tiefenbild: jedes Bild nur bei bewegter Kamera, sonst jedes zweite, in Ruhe etwa einmal je Sekunde. Nur bei Änderung setzen: jedes Setzen löst sofort ein Neuzeichnen aus */
-function nebenbilder(j,innen){const n=!innen?0:TAKTE.jetzt!==TAKTE.voll?(TOUCH&&TAKTE.jetzt<=5?5:15):kameraZieht(j)?1:2;for(const q of [SPIEGEL,TIEFE&&TIEFE.getDepthMap()])if(q&&q.refreshRate!==n)q.refreshRate=n}
+function nebenbilder(j,innen){const n=!innen?0:TAKTE.jetzt!==TAKTE.voll?(TAKTE.jetzt<=5?5:15):kameraZieht(j)?1:2;for(const q of [SPIEGEL,TIEFE&&TIEFE.getDepthMap()])if(q&&q.refreshRate!==n)q.refreshRate=n}
 /* Anzeige rechts unten: wirklich gezeichnete Bilder je Sekunde, Grafikstufe, Grund. Reiner Text, löst kein Neuzeichnen der Szene aus */
-{let n0=0,t0=performance.now();setInterval(()=>{const j=performance.now(),n=TAKTE.bilder,el=$('fps');if(tHoch){TAKTE.fps=(n-n0)/(j-t0)*1000;const g=wachGrund(j),x=Math.round(TAKTE.fps)+' Bilder/s · '+GRAFIK.namen[GRAFIK.stufe]+' · '+(g||(istDa()?'Ruhe':'Hintergrund'));if(el.textContent!==x)el.textContent=x}n0=n;t0=j;if(tHoch)bildPasst();if(typeof teeZeit==='function')teeZeit(new Date())},1000)}
+{let n0=0,t0=performance.now();setInterval(()=>{const j=performance.now(),n=TAKTE.bilder,el=$('fps');if(tHoch){TAKTE.fps=(n-n0)/(j-t0)*1000;const g=wachGrund(j),x=Math.round(TAKTE.fps)+' Bilder/s · '+GRAFIK.namen[GRAFIK.stufe]+(TAKTE.sparsam?' · sparsam':'')+' · '+(g||(istDa()?'Ruhe':'Hintergrund'));if(el.textContent!==x)el.textContent=x}n0=n;t0=j;if(tHoch)bildPasst();if(typeof teeZeit==='function')teeZeit(new Date())},1000)}
 function takt(){const j=performance.now(),b=bewegtSich(j);if(!b&&!istDa()&&!neuMalen){TAKTE.jetzt=0;return}const n=b?TAKTE.voll:ruheTakt(j);/* aus der Ruhe geweckt: die lange Pause zählt nicht als Bewegungszeit, sonst springt die Kamera im ersten Bild */if(n===TAKTE.voll&&TAKTE.jetzt!==n)tAlt=Math.max(tAlt,j-34);TAKTE.jetzt=n;if(j-TAKTE.letzt<1000/n-4)return;TAKTE.letzt=j;neuMalen=false;TAKTE.bilder++;schleife()}
 function schleife(){const jetzt=performance.now(),dt=Math.min(.25,(jetzt-tAlt)/1000);tAlt=jetzt;const t=jetzt/1000;
  if(kreist(jetzt))K.soll.az+=dt*.05;
@@ -238,14 +242,14 @@ function schleife(){const jetzt=performance.now(),dt=Math.min(.25,(jetzt-tAlt)/1
   if(x.m.isDisposed())return false;if(a>.8){x.m.rotation.z=0;return false}const s=1+(x.ok?.9:.5)*Math.sin(a/.8*Math.PI);x.m.scaling.scaleInPlace(s);if(!x.ok)x.m.rotation.z=Math.sin(a*40)*.35*(1-a/.8);return true});
  schilderSetzen();szene.render();
 }
-function grafikMerken(){try{localStorage.setItem('lernraum_grafik',JSON.stringify({stufe:GRAFIK.stufe}))}catch(_){}}
+function grafikMerken(){try{localStorage.setItem('lernraum_grafik',JSON.stringify({stufe:GRAFIK.stufe,sparsam:TAKTE.sparsam}))}catch(_){}}
 function grafikWahl(w){grafik(+w);grafikMerken()}
 /* gespeicherte Stufe; Einträge der früheren Automatik (auto:true, oft heruntergestuft) gelten als „hoch“ */
 function grafikGespeichert(){try{const g=JSON.parse(localStorage.getItem('lernraum_grafik')||'{}');return !g.auto&&[0,1,2,3].includes(g.stufe)?g.stufe:pcOder(2,1)}catch(_){return pcOder(2,1)}}
 /* erst wenn das Startbild steht: Offizierin laden und in der Web-Fassung den Offline-Speicher füllen (dabei auch alle Karten). Karten, Sterne und Planeten bindet erst der erste Flug ein. */
-function startNachladen(){const s=document.createElement('script');s.src='offizierin.js';s.onerror=()=>s.remove();document.head.appendChild(s);webSpeicher();setTimeout(sicherungErinnern,12000)}
+function startNachladen(){const s=document.createElement('script');s.src='offizierin.js';s.onerror=()=>s.remove();document.head.appendChild(s);webSpeicher();setTimeout(sicherungErinnern,12000);setTimeout(bilderAufraeumen,20000)}
 function weltStarten(){TIEFE=szene.enableDepthRenderer(kam,false,true,undefined,true);TIEFE.getDepthMap().renderList=BR.alle.filter(m=>!/fuge|linie|fassung/.test(m.name));
- const u=/[?&]grafik=(\d)/.exec(location.search);if(u)grafik(+u[1]);else{grafik(grafikGespeichert());grafikMerken()}
+ const u=/[?&]grafik=(\d)/.exec(location.search);if(u)grafik(+u[1]);else{sparsam(sparsamGespeichert());/* vor dem Merken, sonst geht die Wahl verloren */grafik(grafikGespeichert());grafikMerken()}
  K.az=K.soll.az;K.el=K.soll.el;K.dist=K.soll.dist;K.ziel.copyFrom(K.soll.ziel);LICHT.an=1;groesse();kameraSetzen(1,performance.now());
  /* Vorlauf ohne Bild: alle Programme gleichzeitig übersetzen lassen, Texturen abwarten, dann erst zeichnen */
  let stoffDa=false;Promise.all(STOFFWARTE).then(()=>stoffDa=true);const vor=()=>{if(szene.isReady()&&stoffDa)maschine.runRenderLoop(takt);else setTimeout(vor,15)};vor();

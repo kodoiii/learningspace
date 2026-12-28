@@ -4,7 +4,7 @@
    5. dem Menschen zeigen, was in der Datei steckt, und ihn wählen lassen   6. erst speichern, dann umschalten; geht etwas schief, gilt der alte Stand
    Es gibt nirgends eval; angezeigt wird Text immer über esc() oder textContent, < > & " sind darum erlaubt (Mathe!) und harmlos. */
 'use strict';
-const GRENZE={datei:6e6,elemente:300000,tiefe:8,fragen:5000,faecher:24,themen:100,name:120,text:4000,falsch:10,tage:4000};
+const GRENZE={datei:6e6,mitBild:46e6,elemente:300000,tiefe:8,fragen:5000,faecher:24,themen:100,name:120,text:4000,falsch:10,tage:4000};
 
 /* ---------- Texte: jede Schrift ist erlaubt, unsichtbare Steuerzeichen nicht ---------- */
 /* Steuerzeichen (außer Zeilenumbruch), Umkehrung der Schreibrichtung (zeigt Text anders, als er ist), breitenlose Leerzeichen, BOM, Ankerzeichen, unsichtbare „Tag“-Zeichen, halbe Zeichen.
@@ -16,7 +16,7 @@ function nameRein(s){s=textRein(s).replace(/[\u00AD\u061C\u115F\u1160\u200C-\u20
 const kuerzen=(s,n)=>s.length>n?s.slice(0,n-1).replace(/[\uD800-\uDBFF]$/,'')+'…':s;
 
 /* ---------- Datei → Text ---------- */
-async function dateiText(f){if(!f.size)throw new Error('Die Datei ist leer.');if(f.size>GRENZE.datei)throw new Error('Die Datei ist zu groß ('+Math.round(f.size/1e6)+' MB). Erlaubt sind '+GRENZE.datei/1e6+' MB.');
+async function dateiText(f){if(!f.size)throw new Error('Die Datei ist leer.');/* größer nur, wenn im Kopf Bilder angekündigt sind */const max=f.size>GRENZE.datei&&/"mitBildern":/.test(new TextDecoder().decode(await f.slice(0,600).arrayBuffer()))?GRENZE.mitBild:GRENZE.datei;if(f.size>max)throw new Error('Die Datei ist zu groß ('+Math.round(f.size/1e6)+' MB). Erlaubt sind '+max/1e6+' MB.');
  const b=new Uint8Array(await f.arrayBuffer()),art=b[0]===0xFF&&b[1]===0xFE?'utf-16le':b[0]===0xFE&&b[1]===0xFF?'utf-16be':'utf-8';
  try{return new TextDecoder(art,{fatal:true}).decode(b)}catch(_){throw new Error('Die Datei ist keine Textdatei in UTF-8. Öffne sie in dem Programm, mit dem du sie geschrieben hast, und speichere sie mit der Kodierung UTF-8.')}}
 /* einmal darüberlaufen, ohne etwas anzulegen: zu tief verschachtelt oder zu viele Elemente? */
@@ -32,7 +32,7 @@ const feldName=x=>feldText(x,GRENZE.name,nameRein);
 function frageRein(q){if(!istObjekt(q))return 'kein Frage-Eintrag';const fach=feldName(q.fach),thema=feldName(q.thema),unter=feldName(q.unter),f=feldText(q.f,GRENZE.text),a=feldText(q.a,GRENZE.text),e=feldText(q.e,GRENZE.text);
  if([fach,thema,unter,f,a,e].includes(null))return 'Text zu lang oder falsche Art';if(!f||!a)return 'Frage oder Antwort fehlt';if(q.x!=null&&!Array.isArray(q.x))return 'falsche Antworten sind keine Liste';
  const x=[];for(const w of (q.x||[]).slice(0,GRENZE.falsch)){const s=feldText(w,GRENZE.text);if(s===null)return 'Text zu lang oder falsche Art';if(s&&s!==a&&!x.includes(s))x.push(s)}
- const o={id:'',fach:fach||'Allgemein',thema:thema||'Allgemein',f,a,x,e:e||''};if(unter)o.unter=unter;return o}
+ const o={id:'',fach:fach||'Allgemein',thema:thema||'Allgemein',f,a,x,e:e||''};if(unter)o.unter=unter;if(istBild(q.b))o.b=q.b;return o}
 function standRein(q,o,j){o.id=typeof q.id==='string'&&/^[a-z0-9]{1,16}$/.test(q.id)?q.id:'';o.box=ganz(q.box,0,5);o.faellig=ganz(q.faellig,0,j+400*864e5);o.r=ganz(q.r,0,1e6);o.w=ganz(q.w,0,1e6);if(q.zuletzt)o.zuletzt=ganz(q.zuletzt,0,j);if(q.eigen)o.eigen=1;return o}
 /* [{n,w,t:[{n,u}]}] oder eine Meldung */
 function einteilungRein(F){if(F==null)return [];if(!Array.isArray(F))return 'Die Fächereinteilung ist beschädigt.';if(F.length>GRENZE.faecher)return 'Zu viele Fächer in der Datei ('+F.length+').';const L=[],da=(A,n)=>A.some(x=>(x.n||x)===n);
@@ -56,7 +56,8 @@ async function dateiPruefen(text,melde=()=>{}){const z=jsonZaehlen(text);if(z)th
  /* Einteilung um das ergänzen, was nur in den Fragen steht */const voll=E.map(f=>({n:f.n,t:f.t.map(t=>({n:t.n,u:[...t.u]}))})),F=new Map(voll.map(f=>[f.n,{f,T:new Map(f.t.map(t=>[t.n,t]))}]));
  for(const q of fragen){let f=F.get(q.fach);if(!f){f={f:{n:q.fach,t:[]},T:new Map()};F.set(q.fach,f);voll.push(f.f)}let t=f.T.get(q.thema);if(!t){t={n:q.thema,u:[]};f.T.set(q.thema,t);f.f.t.push(t)}if(q.unter&&!t.u.includes(q.unter))t.u.push(q.unter);if(voll.length>GRENZE.faecher||f.f.t.length>GRENZE.themen||t.u.length>GRENZE.themen)throw new Error('Zu viele Fächer oder Themen in der Datei.')}
  if(!voll.length)throw new Error('In der Datei steht nichts Brauchbares.');
- const vom=ganz(d.vom,0,j),P={vom,faecher:voll,fragen,weg:[...weg],alles:null,foto:mitStand&&fotoGueltig(d.foto)?d.foto:null};
+ /* Bilder: hier nur die Form, ausgepackt und neu gezeichnet wird erst beim Übernehmen (bilderHolen) */const bilder=new Map();let ohneBild=0;for(const q of fragen)if(q.b&&!bilder.has(q.b)){const s=istObjekt(d.bilder)&&Object.prototype.hasOwnProperty.call(d.bilder,q.b)?d.bilder[q.b]:null;if(typeof s==='string'&&s.length<BILD.max*1.4&&BILDDATEN.test(s))bilder.set(q.b,s);else{delete q.b;ohneBild++}}
+ const vom=ganz(d.vom,0,j),P={vom,bilder,ohneBild,faecher:voll,fragen,weg:[...weg],alles:null,foto:mitStand&&fotoGueltig(d.foto)?d.foto:null};
  if(mitStand){const a=P.alles={v:1,name:feldText(d.name,30,nameRein)||'',fragen,spiel:spielRein(d.spiel,new Set([...voll.map(f=>f.n),...(E.length?[]:FAECHER)])),gesichert:vom||j};if(E.length)a.faecher=E;if(NIVEAU.some(n=>n[0]===d.niveau))a.niveau=d.niveau}return P}
 
 /* ---------- Gespeicherten Stand laden: genauso misstrauisch wie eine Datei ----------
@@ -83,16 +84,20 @@ function uebernahme(tun){const alt=JSON.stringify(LR.daten),foto=FOTO.bild,zurue
  catch(e){zurueck();dlg('<h2>Nicht übernommen</h2><div>'+esc(e.message)+'</div><div class="m">Dein bisheriger Stand ist unverändert.</div><div class="zeile"><button class="haupt" id="dzu">Schließen</button></div>',()=>{$('dzu').onclick=dlgZu});return null}}
 function uebernahmeFertig(t){if(!t)return;dlg('<h2>Übernommen</h2><div id="iftext"></div><div class="zeile"><button class="haupt" id="dzu">Fertig</button><button id="ifz">Rückgängig</button></div>',()=>{$('iftext').textContent=t;$('dzu').onclick=()=>{VORHER=null;dlgZu()};$('ifz').onclick=()=>{const z=VORHER;VORHER=null;dlgZu();if(z){z();toast('Wieder wie vorher')}}})}
 const zaehl=(n,e,m)=>n+' '+(n===1?e:m);
+/* erst die Bilder der Fragen L sichern, dann weiter(Hinweistext); geht das schief, bleibt alles beim Alten */
+async function mitBildern(P,L,ersetzt,weiter){if(!L.some(q=>q.b)){weiter('');return}dlg('<h2>Bilder werden geprüft …</h2><div class="balken"><div id="ifbal" style="width:0"></div></div>');const bal=$('ifbal');
+ try{const aus=await bilderHolen(P,L,ersetzt,a=>{bal.style.width=Math.round(a*100)+'%'});if(!bal.isConnected)return;/* Dialog geschlossen = abgebrochen */weiter(aus?' '+zaehl(aus,'Bild war','Bilder waren')+' beschädigt und '+(aus===1?'fehlt.':'fehlen.'):'')}
+ catch(e){if(bal.isConnected)dlg('<h2>Nicht übernommen</h2><div>'+esc(e.message)+'</div><div class="m">Dein bisheriger Stand ist unverändert.</div><div class="zeile"><button class="haupt" id="dzu">Schließen</button></div>',()=>{$('dzu').onclick=dlgZu})}}
 function dlgUebernehmen(P){const nT=P.faecher.reduce((s,f)=>s+f.t.length,0),n=P.fragen.length,s=P.alles&&P.alles.spiel,W=P.weg.reduce((a,w)=>a+w[1],0),mE=passtDazu([],P.faecher),mF=n?passtDazu(P.fragen,P.faecher):'In der Datei sind keine Fragen.';
  const wahl=(k,b,t,u,zu)=>'<button data-i="'+k+'"'+(zu?' disabled':'')+'><b>'+b+'</b><span><span class="t">'+t+'</span><span class="m">'+esc(zu||u)+'</span></span></button>';
- dlg('<h2>Was willst du übernehmen?</h2><div>In der Datei'+(P.vom?' vom '+datumText(P.vom):'')+': '+zaehl(P.faecher.length,'Fach','Fächer')+', '+zaehl(nT,'Thema','Themen')+', '+anzahl(n)+(s?', Lernstand mit '+zaehl(s.xp,'Punkt','Punkten')+' und '+zaehl(Object.keys(s.erfolge).length,'Erfolg','Erfolgen'):', kein Lernstand')+'.</div><div class="m" id="ifaecher"></div>'+
-  (W?'<div class="hwarn">'+zaehl(W,'Eintrag ist','Einträge sind')+' nicht in Ordnung und '+(W===1?'wird':'werden')+' ausgelassen: '+P.weg.map(([g,z])=>esc(g)+' ('+z+')').join(', ')+'.</div>':'')+
+ dlg('<h2>Was willst du übernehmen?</h2><div>In der Datei'+(P.vom?' vom '+datumText(P.vom):'')+': '+zaehl(P.faecher.length,'Fach','Fächer')+', '+zaehl(nT,'Thema','Themen')+', '+anzahl(n)+(P.bilder.size?' mit '+zaehl(P.bilder.size,'Bild','Bildern'):'')+(s?', Lernstand mit '+zaehl(s.xp,'Punkt','Punkten')+' und '+zaehl(Object.keys(s.erfolge).length,'Erfolg','Erfolgen'):', kein Lernstand')+'.</div><div class="m" id="ifaecher"></div>'+
+  (W?'<div class="hwarn">'+zaehl(W,'Eintrag ist','Einträge sind')+' nicht in Ordnung und '+(W===1?'wird':'werden')+' ausgelassen: '+P.weg.map(([g,z])=>esc(g)+' ('+z+')').join(', ')+'.</div>':'')+(P.ohneBild?'<div class="hwarn">'+zaehl(P.ohneBild,'Bild fehlt oder ist','Bilder fehlen oder sind')+' beschädigt. Die Fragen dazu kommen ohne Bild.</div>':'')+
   '<div class="wgross">'+wahl('faecher','1','Nur die Einteilung','Fächer und Themen kommen zu deinen dazu. Fragen und Lernstand bleiben, wie sie sind.',mE)+wahl('fragen','2','Einteilung und Fragen','Neue Fragen kommen ungeübt dazu. Was du schon hast, bleibt mit deinem Lernstand unverändert.',mF)+
   wahl('alles','3','Alles','Ersetzt deinen ganzen Stand: Fächer, Fragen, Lernstand, Belohnungen und Einstellungen.',P.alles?'':'Die Datei enthält keinen Lernstand.')+'</div><div class="zeile"><button id="dzu">Abbrechen</button></div>',()=>{
   $('ifaecher').textContent=kuerzen(P.faecher.map(f=>f.n).join(', '),300);$('dzu').onclick=dlgZu;$('dlgk').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const k=b.dataset.i;
-   if(k==='alles'){const los=()=>uebernahmeFertig(uebernahme(()=>{LR.daten=P.alles;if(P.foto)fotoSetzen(P.foto);return 'Dein Stand kommt jetzt aus der Datei: '+anzahl(n)+', '+zaehl(s.xp,'Punkt','Punkte')+'.'}));
+   if(k==='alles'){const los=()=>mitBildern(P,P.fragen,true,aus=>uebernahmeFertig(uebernahme(()=>{LR.daten=P.alles;if(P.foto)fotoSetzen(P.foto);return 'Dein Stand kommt jetzt aus der Datei: '+anzahl(n)+', '+zaehl(s.xp,'Punkt','Punkte')+'.'+aus})));
     if(LR.daten.fragen.length)dlg('<h2>Sicher?</h2><div>Dein jetziger Stand mit '+anzahl(LR.daten.fragen.length)+' und '+zaehl(spiel().xp,'Punkt','Punkten')+' wird ersetzt.</div><div class="zeile"><button class="haupt" id="dja">Ersetzen</button><button id="dnein">Zurück</button></div>',()=>{$('dja').onclick=los;$('dnein').onclick=()=>dlgUebernehmen(P)});else los();return}
-   uebernahmeFertig(uebernahme(()=>{vorlageNehmen({f:P.faecher},!!LR.daten.faecher);const r=k==='fragen'?uebernehmen(P.fragen,true):null;return r?(r.neu===1?'1 neue Frage ist':r.neu+' neue Fragen sind')+' dabei.'+(n-r.neu?' '+zaehl(n-r.neu,'Frage hattest','Fragen hattest')+' du schon.':''):'Die Einteilung ist jetzt in „Meine Fächer“.'}))})})}
+   const da=new Set(LR.daten.fragen.flatMap(q=>[q.id,kennung(q.fach+'|'+q.thema+'|'+q.f)]));mitBildern(P,k==='fragen'?P.fragen.filter(q=>!da.has(kennung(q.fach+'|'+q.thema+'|'+q.f))):[],false,aus=>uebernahmeFertig(uebernahme(()=>{vorlageNehmen({f:P.faecher},!!LR.daten.faecher);const r=k==='fragen'?uebernehmen(P.fragen,true):null;return r?(r.neu===1?'1 neue Frage ist':r.neu+' neue Fragen sind')+' dabei.'+(n-r.neu?' '+zaehl(n-r.neu,'Frage hattest','Fragen hattest')+' du schon.':'')+aus:'Die Einteilung ist jetzt in „Meine Fächer“.'})))})})}
 /* Datei öffnen, egal über welchen Knopf; erkannt wird am Inhalt, nicht am Namen. sonst(text): Fragen im Textformat */
 async function dateiOeffnen(f,sonst){try{const t=(await dateiText(f)).replace(/^\uFEFF/,'');if(/^\s*[{[]/.test(t)){dlg('<h2>Datei wird geprüft …</h2><div class="balken"><div id="ifbal" style="width:0"></div></div>');const P=await dateiPruefen(t,a=>{if($('ifbal'))$('ifbal').style.width=Math.round(a*100)+'%'});if(!$('ifbal'))return;dlgUebernehmen(P)}
   else if(lesen(t).fragen.length)sonst(t);else throw new Error('In dieser Datei sind weder Fragen noch eine Sicherung.')}
@@ -101,9 +106,10 @@ async function dateiOeffnen(f,sonst){try{const t=(await dateiText(f)).replace(/^
 /* ---------- Speichern als Datei ---------- */
 const UMFANG={alles:['Sicherung','Alles: Lernstand, Belohnungen, Fragen, Fächer'],fragen:['Fragen','Fächer und Fragen, ohne Lernstand'],faecher:['Faecher','Nur die Fächereinteilung']};
 /* fragen und faecher sind zum Weitergeben: ohne Namen, Punkte, Prüfungstermine und Foto */
-function dateiInhalt(art,foto){const kopf={LearningSpace:UMFANG[art][1]+'. Stand '+datumText(Date.now())+'. Laden: Meine Fächer, Daten, Datei laden. Bitte nicht verändern.',format:1,art,vom:Date.now()};
- if(art==='alles'){const d={...LR.daten};delete d.gesichert;delete d.erinnert;return JSON.stringify({...kopf,...d,...(foto?{foto}:{})},null,1)}
- const F=faecherListe().map(({fach})=>({n:fach,t:themen(fach).map(t=>({n:t.n,u:t.u.map(u=>u.n)}))}));return JSON.stringify({...kopf,faecher:F,...(art==='fragen'?{fragen:LR.daten.fragen.map(q=>({fach:q.fach,thema:q.thema,...(q.unter?{unter:q.unter}:{}),f:q.f,a:q.a,x:q.x,e:q.e}))}:{})},null,1)}
+/* L: nur diese Fragen (samt ihren Fächern und Themen). bilder: {Schlüssel: data-URL} aus bilderFuerDatei, sonst kommen die Fragen ohne Bild in die Datei */
+function dateiInhalt(art,foto,bilder,L){const B=bilder||{},nB=art==='faecher'?0:Object.keys(B).length,ohne=q=>{if(!q.b||Object.prototype.hasOwnProperty.call(B,q.b))return q;const {b,...r}=q;return r},kopf={LearningSpace:UMFANG[art][1]+'. Stand '+datumText(Date.now())+'. Laden: Meine Fächer, Daten, Datei laden. Bitte nicht verändern.',format:1,art,vom:Date.now(),...(nB?{mitBildern:nB}:{})},ende=nB?{bilder:B}:{};
+ if(art==='alles'){const d={...LR.daten,fragen:LR.daten.fragen.map(ohne)};delete d.gesichert;delete d.erinnert;return JSON.stringify({...kopf,...d,...(foto?{foto}:{}),...ende},null,1)}
+ const Q=L||LR.daten.fragen,hat=(f,t,u)=>!L||L.some(q=>q.fach===f&&(t==null||q.thema===t)&&(u==null||q.unter===u)),F=faecherListe().filter(({fach})=>hat(fach)).map(({fach})=>({n:fach,t:themen(fach).filter(t=>hat(fach,t.n)).map(t=>({n:t.n,u:t.u.map(u=>u.n).filter(u=>hat(fach,t.n,u))}))}));return JSON.stringify({...kopf,faecher:F,...(art==='fragen'?{fragen:Q.map(ohne).map(q=>({fach:q.fach,thema:q.thema,...(q.unter?{unter:q.unter}:{}),f:q.f,a:q.a,x:q.x,e:q.e,...(q.b?{b:q.b}:{})}))}:{}),...ende},null,1)}
 
 /* ---------- Niveau für den Auftrag an den Chatbot: [Kennung, Anzeige, Wortlaut, Art der Prüfung, Zusatz] ---------- */
 const NIVEAU=[
