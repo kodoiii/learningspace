@@ -14,7 +14,9 @@ const PLANETEN={
 const PLANETFOLGE=['riese','ozean','eis','wueste','lava','dschungel','violett','sturm'];
 const PLANETFACH={mathe:'eis',mathematik:'eis',physik:'riese',chemie:'lava',biologie:'dschungel',bio:'dschungel',englisch:'ozean',deutsch:'violett',geschichte:'wueste',erdkunde:'ozean',geografie:'ozean',geographie:'ozean',latein:'wueste','französisch':'sturm',musik:'violett',informatik:'sturm'};
 /* Welt je Fach: bekannte Fächer haben eine feste Welt, doppelte nehmen die nächste freie */
-function weltenVerteilen(F){const zu=new Map(),frei=new Set(PLANETFOLGE);for(const f of F){const w=PLANETFACH[f.trim().toLowerCase()];if(w&&frei.has(w)){zu.set(f,w);frei.delete(w)}}
+/* fest: schon vergebene Welten (selbst eingeteilte Fächer behalten ihren Planeten beim Umbenennen und Sortieren) */
+function weltenVerteilen(F,fest=new Map((LR.daten.faecher||[]).filter(f=>PLANETEN[f.w]).map(f=>[f.n,f.w]))){const zu=new Map(),frei=new Set(PLANETFOLGE);for(const f of F)if(fest.has(f)){zu.set(f,fest.get(f));frei.delete(fest.get(f))}
+ for(const f of F){if(zu.has(f))continue;const w=PLANETFACH[f.trim().toLowerCase()];if(w&&frei.has(w)){zu.set(f,w);frei.delete(w)}}
  for(const f of F)if(!zu.has(f)){const w=frei.size?[...frei][0]:PLANETFOLGE[zu.size%8];frei.delete(w);zu.set(f,w)}return zu}
 
 const RAUSCH3=`

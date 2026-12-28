@@ -31,7 +31,10 @@ function weltBauen(){const auf=!!BR.g&&!LR.runde&&nahBruecke(4);
 const bahnOrt=ro=>(w,p=v3())=>p.set(ro*Math.sin(w),0,ro*Math.cos(w));
 /* Umlauf nach Kepler: gleichmäßig auf jeder Bahn, außen langsamer als innen */
 const bahnTempo=k=>.034*Math.pow(2/k,1.5);
-function planetLaden(fach){const P=PLANETEN[WELT.welt.get(fach)],R=3*P.k,th=[...(gliederung().get(fach)||new Map())],ins=new BB.TransformNode('welt',szene),eb=new BB.TransformNode('ebene',szene),i=faecherListe().findIndex(o=>o.fach===fach);ins.parent=gruppe;eb.parent=ins;
+/* Obergrenze im Raum: höchstens zwölf Bahnen und so viele Stationen, wie auch ältere Geräte zeichnen können. Bei mehr Fragen steht eine gleichmäßige Auswahl draußen, gelernt wird mit allen */
+const BAHNEN=12,STATIONEN=pcOder(240,120);
+function auswahl(Q,n){return Q.length<=n?Q:Array.from({length:n},(_,i)=>Q[Math.floor(i*Q.length/n)])}
+function planetLaden(fach){const alleT=[...(gliederung().get(fach)||new Map())].slice(0,BAHNEN),viele=alleT.reduce((s,[,Q])=>s+Q.length,0)>STATIONEN,P=PLANETEN[WELT.welt.get(fach)],R=3*P.k,th=viele?alleT.map(([t,Q])=>[t,auswahl(Q,Math.floor(STATIONEN/alleT.length))]):alleT,ins=new BB.TransformNode('welt',szene),eb=new BB.TransformNode('ebene',szene),i=faecherListe().findIndex(o=>o.fach===fach);ins.parent=gruppe;eb.parent=ins;
   const klickbar=(m,u)=>{m.userData=u;m.isPickable=true;WELT.klick.push(m)};
   const seed=1+(parseInt(kennung(fach),36)%97)*.37,rl=rad([2.5,-2,1.5,-2.5][i%4]),ax=v3(Math.sin(rl),1,Math.sin(rl)*.6).normalize(),pl=planetBauen(P,R,seed,eb,true,ax);klickbar(pl.kugel,{art:'planet',fach,name:P.name});
   const sch=schild(inselText(fach),true);sch.parent=ins;sch.userData={fach};
@@ -39,7 +42,7 @@ function planetLaden(fach){const P=PLANETEN[WELT.welt.get(fach)],R=3*P.k,th=[...
   const nT=th.length,aussen=Math.min(4.3,13.6/R)/* vorn sonst zu nah am Fenster */,innen=Math.max(nT<2?3.4:nT<3?2.5:1.8,P.ring?P.ring[1]*1.12:0),schritt=nT<2?0:(aussen-innen)/(nT-1),lage=pl.kugel.rotationQuaternion,bahnen=new BB.TransformNode('bahnen',szene);bahnen.parent=eb;bahnen.rotationQuaternion=lage.clone();
   th.forEach(([thema,Q],k)=>{const rk=innen+k*schritt,ro=rk*R,ort=bahnOrt(ro),hg=new BB.TransformNode('bahn',szene),nei=rad([6,-9,10,-5,8,-11][(nT-1-k)%6])/* außen rechts etwas höher: dort ist Platz über dem Kursplan */;hg.parent=bahnen;hg.rotation.z=nei;hg.rotation.x=rad([-3.5,1,-1,2,0,3][(nT-1-k)%6]);const dr=new BB.TransformNode('orbit',szene);dr.parent=hg;
    const bl=kursBauen(ro,Q.length,.5*(k%2)/Q.length*TAU);bl.parent=hg;
-   const w=[1.25,-1.2,.75,-.7,1.7,-1.7][k%6],ts=schild(thema.toUpperCase(),false,LC.la);ts.parent=hg;ts.position.copyFrom(ort(w)).y+=.42;klickbar(ts,{art:'thema',fach,thema});hg.userData={schild:ts,orbit:dr,kurs:bl.material,tempo:bahnTempo(rk),fach,thema};
+   const w=[1.25,-1.2,.75,-.7,1.7,-1.7][k%6],ts=schild(kuerzen(thema,32).toUpperCase(),false,LC.la);ts.parent=hg;ts.position.copyFrom(ort(w)).y+=.42;klickbar(ts,{art:'thema',fach,thema});hg.userData={schild:ts,orbit:dr,kurs:bl.material,tempo:bahnTempo(rk),fach,thema};
    Q.forEach((q,n)=>{const a=(n+.5*(k%2))/Q.length*TAU,m=stationNetz((n+k)%4,MAT[q.box]);m.parent=dr;ort(a,m.position);
     klickbar(m,{art:'kristall',id:q.id,fach:q.fach,thema:q.thema,ort,winkel:a,tempo:bahnTempo(rk),phase:n*.9});DRAUSSEN.push(m);WELT.kristalle.set(q.id,m)});
    WELT.huegel.set(fach+'|'+thema,hg)});
@@ -240,7 +243,7 @@ function grafikWahl(w){grafik(+w);grafikMerken()}
 /* gespeicherte Stufe; Einträge der früheren Automatik (auto:true, oft heruntergestuft) gelten als „hoch“ */
 function grafikGespeichert(){try{const g=JSON.parse(localStorage.getItem('lernraum_grafik')||'{}');return !g.auto&&[0,1,2,3].includes(g.stufe)?g.stufe:pcOder(2,1)}catch(_){return pcOder(2,1)}}
 /* erst wenn das Startbild steht: Offizierin laden und in der Web-Fassung den Offline-Speicher füllen (dabei auch alle Karten). Karten, Sterne und Planeten bindet erst der erste Flug ein. */
-function startNachladen(){const s=document.createElement('script');s.src='offizierin.js';s.onerror=()=>s.remove();document.head.appendChild(s);webSpeicher()}
+function startNachladen(){const s=document.createElement('script');s.src='offizierin.js';s.onerror=()=>s.remove();document.head.appendChild(s);webSpeicher();setTimeout(sicherungErinnern,12000)}
 function weltStarten(){TIEFE=szene.enableDepthRenderer(kam,false,true,undefined,true);TIEFE.getDepthMap().renderList=BR.alle.filter(m=>!/fuge|linie|fassung/.test(m.name));
  const u=/[?&]grafik=(\d)/.exec(location.search);if(u)grafik(+u[1]);else{grafik(grafikGespeichert());grafikMerken()}
  K.az=K.soll.az;K.el=K.soll.el;K.dist=K.soll.dist;K.ziel.copyFrom(K.soll.ziel);LICHT.an=1;groesse();kameraSetzen(1,performance.now());

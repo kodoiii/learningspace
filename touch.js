@@ -12,7 +12,7 @@ const fokus=i=>{if(!TOUCH)i.focus()};
 /* Fenster im Hintergrund? (auf dem iPad ist hasFocus nicht verlässlich) */
 const istDa=()=>TOUCH?!document.hidden:document.hasFocus();
 /* Datei teilen statt herunterladen („In Dateien sichern“, AirDrop); false = geht hier nicht */
-function teilen(name,text,typ,sonst){if(!TOUCH||!navigator.canShare)return false;try{const f=new File([text],name,{type:typ.split(';')[0]});if(!navigator.canShare({files:[f]}))return false;navigator.share({files:[f]}).catch(e=>{if(e.name!=='AbortError')sonst()});return true}catch(_){return false}}
+function teilen(name,text,typ,sonst,gut){if(!TOUCH||!navigator.canShare)return false;try{const f=new File([text],name,{type:typ.split(';')[0]});if(!navigator.canShare({files:[f]}))return false;navigator.share({files:[f]}).then(()=>{if(gut)gut()},e=>{if(e.name!=='AbortError')sonst()});return true}catch(_){return false}}
 /* Knopf „Einfügen“: liest die Zwischenablage (das iPad fragt kurz mit „Einsetzen“ nach) */
 const einKnopf=()=>TOUCH&&navigator.clipboard&&navigator.clipboard.readText?'<div class="zeile" style="margin-top:10px"><button id="wein2">Einfügen</button><span class="m" id="wein2m"></span></div>':'';
 function einKnopfAn(ein){const b=document.getElementById('wein2');if(b)b.onclick=()=>navigator.clipboard.readText().then(t=>{if(!t.trim()){document.getElementById('wein2m').textContent='Die Zwischenablage ist leer.';return}ein.value=t;ein.dispatchEvent(new Event('input'));document.getElementById('wein2m').textContent='✓ eingefügt'},()=>{document.getElementById('wein2m').textContent='Ging nicht: Feld lange antippen, dann „Einsetzen“.'})}
