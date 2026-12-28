@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="lernraum-version" content="41 vom 26.12.2026">
+<meta name="lernraum-version" content="42 vom 27.12.2026">
 <meta name="lernraum-name" content="">
 <meta name="lernraum-web" content="1">
 <meta name="robots" content="noindex">
@@ -24,7 +24,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--tx);f
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 [hidden]{display:none!important}
 button,.lp{font:600 15px/1 var(--lc);letter-spacing:.8px;text-transform:uppercase;color:#000;background:var(--bl);border:0;border-radius:19px;height:36px;padding:0 18px;cursor:pointer;white-space:nowrap}
-button:hover{filter:brightness(1.14)}
+/* Aufhellung unter der Maus nur am PC: Safari auf dem iPad lässt sie nach dem Tippen stehen, dann sah nach „Weiter“ die Antwort rechts unten wie vorausgewählt aus. :where lässt die Rangfolge der Regeln unverändert */
+:where(body:not(.touch)) button:hover{filter:brightness(1.14)}
 button.haupt{background:var(--or)}
 button:disabled{opacity:.35;cursor:default;filter:none}
 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -62,7 +63,7 @@ body.runde #kopf,body.runde #feld,body.himmel #kopf{display:none}body.himmel #fe
 #mimark{position:relative;height:22px}#mimark button{position:absolute;top:0;transform:translateX(-50%);min-width:0;height:22px;padding:0 4px;background:none;color:var(--pf);font:500 13px/16px var(--lc);letter-spacing:.3px;text-transform:none;border-radius:4px}#mimark i{position:absolute;left:50%;top:-6px;width:2px;height:7px;background:currentColor}#mimark .w{color:var(--or)}#mimark span{display:inline-block}#mimark .li span{transform:translateX(-45%)}#mimark .re span{transform:translateX(45%)}#mimark button:hover{color:#fff}.touch #mimark,.touch #mimark button{height:30px}
 #mikurve{display:none;position:relative;height:96px;margin:24px 0 2px}.kurve #mikurve{display:block}#mikurve svg{display:block;width:100%;height:100%;border-bottom:1px solid #555}#mikurve path,#mikurve line{vector-effect:non-scaling-stroke;fill:none;stroke-width:2}#mikurve .ku{stroke:var(--or)}#mikurve .fu{stroke:var(--pf);stroke-dasharray:5 4}#mikurve .fl{stroke:none;fill:var(--or);opacity:.16}#mikurve line{stroke:#fff;stroke-width:1}#mikurve>i{position:absolute;left:-20px;font:500 12px/1 var(--lc);color:var(--dt)}#mikurve>div{position:absolute;right:0;top:-20px;white-space:nowrap;display:flex;gap:14px;font:500 13px/1.2 var(--lc)}#mikurve .k1{color:var(--or)}#mikurve .k2{color:var(--pf)}
 #mipkt{position:fixed;left:0;top:0;z-index:1;pointer-events:none}#mipkt i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;box-sizing:border-box;background:#fff;border:2px solid var(--or);box-shadow:0 0 8px var(--or)}#mipkt span{position:absolute;left:0;top:-29px;transform:translateX(-50%);white-space:nowrap;font:600 15px/18px var(--lc);letter-spacing:.8px;color:var(--or);text-shadow:0 0 3px #000,0 0 3px #000}
-#fkarte .miz span{font-size:14px;white-space:nowrap}#fkarte .miz small{white-space:nowrap}#fkarte .miz>div{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-variant-numeric:tabular-nums}#fkarte .miw{display:block;width:100%;height:auto;margin-top:8px;padding:10px 12px;text-align:left;text-transform:none;letter-spacing:.2px;white-space:normal;background:#26242f;color:#dfe4f4;border-radius:6px;font-weight:500;font-size:15px;line-height:1.35}#fkarte .miw b{display:block;color:var(--or);font-size:18px}#fkarte .miw:hover{background:#34313f}#fkarte .mik{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}#fkarte .mik button{background:var(--or);color:#000;width:auto;margin:0;height:34px;min-width:0;padding:0 14px;font-size:15px}#fkarte .mik button+button{background:var(--bl)}#fkarte .mik button.aus{background:#34313f;color:#9b97ad}.touch #fkarte .mik button{height:42px}#fkarte .miw .lz{display:block;margin-top:5px;color:#a9a9b4;font-size:13px}
+#fkarte .miz span{font-size:14px;white-space:nowrap}#fkarte .miz small{white-space:nowrap}#fkarte .miz>div{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-variant-numeric:tabular-nums}#fkarte .miw{display:block;width:100%;height:auto;margin-top:8px;padding:10px 12px;text-align:left;text-transform:none;letter-spacing:.2px;white-space:normal;background:#26242f;color:#dfe4f4;border-radius:6px;font-weight:500;font-size:15px;line-height:1.35}#fkarte .miw b{display:block;color:var(--or);font-size:18px}:where(body:not(.touch)) #fkarte .miw:hover{background:#34313f}#fkarte .mik{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}#fkarte .mik button{background:var(--or);color:#000;width:auto;margin:0;height:34px;min-width:0;padding:0 14px;font-size:15px}#fkarte .mik button+button{background:var(--bl)}#fkarte .mik button.aus{background:#34313f;color:#9b97ad}.touch #fkarte .mik button{height:42px}#fkarte .miw .lz{display:block;margin-top:5px;color:#a9a9b4;font-size:13px}
 #fkarte .fbz{display:flex;flex-wrap:wrap;gap:4px;margin:7px 0}#fkarte .fbz button{height:28px;min-width:0;padding:0 9px;background:#26242f;color:var(--pf);border-radius:4px;font-size:15px;text-transform:none;letter-spacing:.3px}#fkarte .fbz .w{background:var(--or);color:#000}.touch #fkarte .fbz button{height:36px}
 #fkarte .lfr{font-size:17px;font-weight:600;line-height:1.35;margin:4px 0 8px}#fkarte .la{display:flex;align-items:center;gap:10px;width:100%;height:auto;min-height:42px;margin-top:5px;padding:7px 12px;text-align:left;text-transform:none;letter-spacing:0;white-space:normal;background:#26242f;color:#dfe4f4;border-radius:6px;font:500 15px/1.3 inherit;opacity:1}#fkarte .la b{color:var(--or);font-size:17px}#fkarte .la.ok{background:#2f7a4a}#fkarte .la.nok{background:#5d2f2c}#fkarte .la.stumm{opacity:.5}#fkarte .lin{margin-top:9px}
 @media(min-width:1180px){#mizeit{width:min(780px,calc(100% - 664px))}}@media(max-width:1179px){body #fkarte:has(.miz){max-height:calc(100% - 180px)}body:has(.kurve:not([hidden])) #fkarte:has(.miz){max-height:calc(100% - 300px)}}@media(max-width:560px){#mimark .eng span{display:none}#mimark button{font-size:12px;padding:0 2px}}@media(max-width:560px){body #fkarte:has(.miz){max-height:36%!important}}
@@ -88,7 +89,7 @@ body.runde #kopf,body.runde #feld,body.himmel #kopf{display:none}body.himmel #fe
 .fz i{font-style:normal;font-size:15px;width:38px;height:28px;line-height:28px;text-align:right;padding-right:8px;background:var(--la);color:#000}
 .fach.leer .fz{color:#77748a}.fach.leer .fz i{background:#4a475c}
 .fach.an .fz{color:#fff}.fach.an .fz i{background:var(--or)}
-.fz:hover,.tz:hover{filter:brightness(1.3)}
+:where(body:not(.touch)) .fz:hover,:where(body:not(.touch)) .tz:hover{filter:brightness(1.3)}
 .tz .n,.fz .n{margin-left:auto;color:var(--dt);font:400 15px/1 var(--lc)}
 .unter{margin:2px 0 8px 48px}
 .tz{display:flex;align-items:center;gap:8px;cursor:pointer;padding:3px 0;font-size:15px;color:var(--hb)}
@@ -119,13 +120,13 @@ body.runde #kopf,body.runde #feld,body.himmel #kopf{display:none}body.himmel #fe
 /* Besucher (drohne.js): Text und Frage unten, roter Lichtstreif beim Abtasten */
 #dro{--f:#7fb98d;--g:#3f6b4c;position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(720px,calc(100% - 40px));max-height:58%;display:flex;flex-direction:column;z-index:2;background:linear-gradient(#000,#000) 0 calc(100% - 40px)/62px 6px no-repeat,linear-gradient(var(--f),var(--f)) 0 0/100% calc(100% - 40px) no-repeat,var(--g);padding-top:16px}#dro>.in{overflow:auto;padding:16px 22px}
 #drot{font:600 24px/1.3 var(--lc);letter-spacing:1px;color:#b9f0c4;text-align:center;white-space:pre-wrap}#dro:not(.fragt) #drot{text-transform:uppercase}#dro.fragt #drot{font:600 20px/1.35 "Segoe UI",system-ui,sans-serif;letter-spacing:0;color:#fff}
-#droa{display:grid;grid-template-columns:1fr 1fr;gap:8px}#droa>*{margin-top:0}#droa:not(:empty){margin-top:14px}#droa button{display:flex;align-items:stretch;height:auto;min-height:44px;padding:0;overflow:hidden;text-align:left;font:16px/1.35 "Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:pre-wrap;color:var(--tx);background:#161f19;border-radius:22px 6px 6px 22px}#droa button:hover{background:#22352a;filter:none}#droa .k{flex:0 0 44px;display:flex;align-items:center;justify-content:center;background:#7fb98d;color:#000;font:600 18px/1 var(--lc);margin-right:12px;border-right:5px solid #000}#droa .t{padding:10px 12px 10px 0;align-self:center}.drl{grid-column:1/-1;text-align:center;font-size:17px}
+#droa{display:grid;grid-template-columns:1fr 1fr;gap:8px}#droa>*{margin-top:0}#droa:not(:empty){margin-top:14px}#droa button{display:flex;align-items:stretch;height:auto;min-height:44px;padding:0;overflow:hidden;text-align:left;font:16px/1.35 "Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:pre-wrap;color:var(--tx);background:#161f19;border-radius:22px 6px 6px 22px}:where(body:not(.touch)) #droa button:hover{background:#22352a;filter:none}#droa .k{flex:0 0 44px;display:flex;align-items:center;justify-content:center;background:#7fb98d;color:#000;font:600 18px/1 var(--lc);margin-right:12px;border-right:5px solid #000}#droa .t{padding:10px 12px 10px 0;align-self:center}.drl{grid-column:1/-1;text-align:center;font-size:17px}
 #drscan{position:fixed;top:0;bottom:0;left:-15vw;width:30vw;pointer-events:none;opacity:0;z-index:1;background:linear-gradient(90deg,#f000,#ff20100f 30%,#ff201033 48%,#ff6a50aa 50%,#ff201033 52%,#ff20100f 70%,#f000);mix-blend-mode:screen}
 @media(max-width:620px){#dro.lcr{padding-left:22px}#droa{grid-template-columns:1fr;gap:5px}#droa button{min-height:40px;font-size:15px}#drot{font-size:20px}}@media(orientation:landscape) and (max-height:520px){#dro.lcr{left:auto;right:calc(12px + env(safe-area-inset-right));transform:none;width:50%;bottom:calc(10px + env(safe-area-inset-bottom));max-height:calc(100% - 66px);padding-left:22px}#dro>.in{padding:8px 16px}#droa{grid-template-columns:1fr;gap:4px}#droa:not(:empty){margin-top:8px}#droa button{min-height:38px}#droa .t{padding:5px 10px 5px 0;line-height:1.25}#dro.fragt #drot{font-size:17px;line-height:1.25}}
 /* Fragen verwalten (fragen.js), Hinweise zum Format */
 #fsuch{flex:1;min-width:140px;width:auto!important}#frueck{display:flex;align-items:center;gap:12px;margin-top:12px;background:#1c1b27;border-left:8px solid var(--or);border-radius:0 12px 12px 0;padding:6px 8px 6px 14px}#frueck button{margin-left:auto}
 .fr{display:flex;align-items:stretch;gap:4px;margin:4px 0;background:#1c1b27;border-radius:16px 4px 4px 16px;overflow:hidden}.fr>i{flex:0 0 14px}
-#dlgk .fr button{height:auto;border-radius:0;background:none;color:var(--tx);font:15px/1.35 "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;white-space:normal}#dlgk .fr .auf{flex:1;text-align:left;padding:8px 10px}#dlgk .fr .auf:hover{background:#2c2a3e;filter:none}.fr .auf .m{display:block}#dlgk .fr .weg{flex:0 0 44px;padding:0;color:#8f8ba3}#dlgk .fr .weg:hover{color:var(--ro)}
+#dlgk .fr button{height:auto;border-radius:0;background:none;color:var(--tx);font:15px/1.35 "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;white-space:normal}#dlgk .fr .auf{flex:1;text-align:left;padding:8px 10px}:where(body:not(.touch)) #dlgk .fr .auf:hover{background:#2c2a3e;filter:none}.fr .auf .m{display:block}#dlgk .fr .weg{flex:0 0 44px;padding:0;color:#8f8ba3}#dlgk .fr .weg:hover{color:var(--ro)}
 .ff{display:block;margin-top:14px;font:600 16px/1.3 var(--lc);letter-spacing:.6px;color:var(--la)}.ff .m{font-weight:400;letter-spacing:.2px}#dlgk .ff textarea,#dlgk .ex{height:auto;min-height:42px;margin-top:5px;font:16px/1.4 "Segoe UI",sans-serif;letter-spacing:0;field-sizing:content;resize:none}#dlgk .ff input{margin-top:5px;font-size:16px;height:42px}#dlgk .ff select{display:block;margin-top:5px;height:42px;border-radius:21px}
 .fpaar{display:flex;gap:12px}.fpaar .ff:last-child{flex:1}#emeld{color:var(--or);margin-top:12px;min-height:1.4em}
 .hwarn{color:var(--or);margin-top:6px;font-size:15px}.hliste{display:flex;flex-direction:column;gap:3px;margin-top:6px}#dlgk .hliste button{display:flex;height:auto;min-height:0;padding:0;text-align:left;white-space:normal;background:#1c1b27;color:var(--tx);border-radius:12px 4px 4px 12px;overflow:hidden;font:14px/1.35 "Segoe UI",sans-serif;letter-spacing:0;text-transform:none}.hliste button>b{flex:0 0 84px;background:var(--or);color:#000;font:600 14px/1.2 var(--lc);display:flex;align-items:center;justify-content:center}.hliste button>span{padding:6px 10px}.hkor{margin-top:10px;font-size:15px;color:var(--tx)}
@@ -142,7 +143,7 @@ body.runde #kopf,body.runde #feld,body.himmel #kopf{display:none}body.himmel #fe
 #qant button{display:flex;align-items:stretch;height:auto;min-height:46px;padding:0;overflow:hidden;text-align:left;font:16px/1.35 "Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:pre-wrap;color:var(--tx);background:#1c1b27;border-radius:23px 6px 6px 23px}
 #qant button .k{flex:0 0 46px;display:flex;align-items:center;justify-content:center;background:var(--bl);color:#000;font:600 18px/1 var(--lc);margin-right:14px;border-right:5px solid #000}
 #qant button .t{padding:11px 14px 11px 0;align-self:center}
-#qant button:hover{filter:none;background:#2c2a3e}
+:where(body:not(.touch)) #qant button:hover{filter:none;background:#2c2a3e}
 #qant button:disabled{opacity:.45}
 #qant button.ok,#qant button.nok{opacity:1}
 #qant button.ok{background:#243a2e;color:#fff}#qant button.ok .k{background:#8fcf9f}
@@ -184,7 +185,7 @@ body.runde #kopf,body.runde #feld,body.himmel #kopf{display:none}body.himmel #fe
 .wgross button{display:flex;align-items:stretch;height:auto;padding:0;text-align:left;white-space:normal;background:#1c1b27;color:var(--tx);border-radius:30px 6px 6px 30px;overflow:hidden;font-family:"Segoe UI",sans-serif;letter-spacing:0;text-transform:none;line-height:1.35}
 .wgross button b{flex:0 0 74px;display:flex;align-items:center;justify-content:center;background:var(--bl);color:#000;font:600 22px var(--lc);border-right:6px solid #000;margin-right:14px}
 .wgross button:nth-child(2) b{background:var(--la)}.wgross button:nth-child(3) b{background:var(--pf)}
-.wgross button>span{padding:13px 14px 13px 0}.wgross button:hover{filter:none;background:#2c2a3e}
+.wgross button>span{padding:13px 14px 13px 0}:where(body:not(.touch)) .wgross button:hover{filter:none;background:#2c2a3e}
 .wgross .t{display:block;font:600 19px/1.3 var(--lc);letter-spacing:.6px;text-transform:uppercase;color:var(--pf)}.wgross .m{font-weight:400}
 .wliste{font-size:17px;line-height:1.6;padding-left:22px}
 #fps{position:fixed;right:10px;bottom:7px;pointer-events:none;color:var(--pf);opacity:.55;font-size:13px;letter-spacing:.4px;text-shadow:0 0 3px #000,0 0 3px #000;z-index:3}
@@ -544,7 +545,7 @@ function bossStarten(fach){if(!$('dlg').hidden)return;const L=LR.daten.fragen.fi
  $('quiz').classList.add('boss');$('quiz').hidden=false;feldMalen();ton('boss');frageZeigen()}
 function mischen(a){a=a.slice();for(let i=a.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[a[i],a[k]]=[a[k],a[i]]}return a}
 function frageZeigen(){const R=LR.runde,q=frageVon(R.liste[R.i]);if(!q){rundeEnde();return}
- R.beantwortet=false;R.q=q;
+ R.beantwortet=false;R.q=q;R.seit=performance.now();
  $('qwo').textContent=q.fach+' · '+q.thema;$('qnr').textContent=(R.i+1)+' / '+R.liste.length;
  $('qfort').firstChild.style.width=(R.i/R.liste.length*100)+'%';
  if(R.boss){$('qwo').textContent=(innerWidth<=500?'':'Endgegner ')+q.fach+' · Schilde '+'■'.repeat(R.boss.leben)+'□'.repeat(3-R.boss.leben);$('qfort').firstChild.style.width=(R.boss.hp/R.boss.max*100)+'%'}
@@ -553,7 +554,7 @@ function frageZeigen(){const R=LR.runde,q=frageVon(R.liste[R.i]);if(!q){rundeEnd
  if(!R.boss&&reise(q.fach))flieg();
  if(q.x.length){R.opt=mischen([q.a,...q.x.slice(0,5)]);
   $('qant').style.display='grid';$('qant').innerHTML=R.opt.map((o,i)=>'<button data-i="'+i+'"><span class="k">'+(i+1)+'</span><span class="t">'+esc(o)+'</span></button>').join('');
-  $('qant').querySelectorAll('button').forEach(b=>b.onclick=()=>waehlen(+b.dataset.i))}
+  $('qant').querySelectorAll('button').forEach(b=>b.onclick=()=>{/* Doppeltipp auf „Weiter“ soll nicht gleich antworten */if(!TOUCH||performance.now()-R.seit>400)waehlen(+b.dataset.i)})}
  else{R.opt=null;$('qant').style.display='block';$('qant').innerHTML='<div class="m" style="text-align:center">Überleg dir die Antwort – dann aufdecken.</div>';
   $('qfuss').innerHTML='<button class="haupt" id="qzeig">Antwort zeigen'+pcOder(' (Enter)','')+'</button>';$('qzeig').onclick=aufdecken}}
 function waehlen(i){const R=LR.runde;if(R.beantwortet)return;const q=R.q,ok=R.opt[i]===q.a;
