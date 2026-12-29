@@ -10,4 +10,4 @@ self.addEventListener('install',e=>e.waitUntil(einrichten()));
 /* nur eigene alte Fassungen löschen, die Adresse github.io teilen sich mehrere Seiten */
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(K=>Promise.all(K.filter(k=>k.startsWith('learningspace-')&&k!==FASSUNG).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||!u.href.startsWith(self.registration.scope))return;
- e.respondWith(caches.open(FASSUNG).then(c=>c.match(e.request.mode==='navigate'?'index.html':e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request)))});
+ e.respondWith(caches.open(FASSUNG).then(c=>c.match(e.request.mode==='navigate'&&!u.pathname.endsWith('/hoehle.html')?'index.html':e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request)))});

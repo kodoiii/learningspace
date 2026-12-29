@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Die Höhle</title>
+<style>
+html,body{margin:0;height:100%;background:#04080e;overflow:hidden;color:#cfeaf5;font:16px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none;opacity:0;transition:opacity .8s}
+#c.da{opacity:1}
+#wege{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 12px}
+button{font:inherit;color:#d9f4ff;background:rgba(6,24,38,.78);border:1px solid #2b7f9e;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+button.an{background:#0f5673;border-color:#7fdcff}
+button:focus-visible{outline:2px solid #ffb060;outline-offset:2px}
+#mess{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));font-size:13px;color:#8fb8c8;text-shadow:0 1px 2px #000;pointer-events:none}
+#warte{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:20px;pointer-events:none}
+</style></head><body>
+<canvas id="c" aria-label="Höhle mit Schirmwand, Labor und Werkbank. Ziehen dreht den Blick."></canvas><div id="warte" role="status">Die Höhle wird geladen …</div><div id="mess"></div><div id="wege"></div>
+<script src="babylon.js"></script><script src="hoehledaten.js"></script><script src="hoehle.js"></script>
+</body></html>
