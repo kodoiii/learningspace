@@ -3,6 +3,14 @@
    Maßgeblich für jede Frage bleiben q.fach, q.thema und q.unter ('' oder fehlt = keins). Was nur in den Fragen steht, erscheint immer mit, es kann also nichts verschwinden.
    Beim Umbenennen und Verschieben bleibt die Kennung (id) der Frage und damit der Lernstand. */
 'use strict';
+/* ---------- Planet je Fach (Kennungen aus planeten.js, stehen im Lernstand) ---------- */
+const PLANETFOLGE=['riese','ozean','eis','wueste','lava','dschungel','violett','sturm'];
+const PLANETFACH={mathe:'eis',mathematik:'eis',physik:'riese',chemie:'lava',biologie:'dschungel',bio:'dschungel',englisch:'ozean',deutsch:'violett',geschichte:'wueste',erdkunde:'ozean',geografie:'ozean',geographie:'ozean',latein:'wueste','französisch':'sturm',musik:'violett',informatik:'sturm'};
+/* Welt je Fach: bekannte Fächer haben eine feste Welt, doppelte nehmen die nächste freie */
+/* fest: schon vergebene Welten (selbst eingeteilte Fächer behalten ihren Planeten beim Umbenennen und Sortieren) */
+function weltenVerteilen(F,fest=new Map((LR.daten.faecher||[]).filter(f=>PLANETFOLGE.includes(f.w)).map(f=>[f.n,f.w]))){const zu=new Map(),frei=new Set(PLANETFOLGE);for(const f of F)if(fest.has(f)){zu.set(f,fest.get(f));frei.delete(fest.get(f))}
+ for(const f of F){if(zu.has(f))continue;const w=PLANETFACH[f.trim().toLowerCase()];if(w&&frei.has(w)){zu.set(f,w);frei.delete(w)}}
+ for(const f of F)if(!zu.has(f)){const w=frei.size?[...frei][0]:PLANETFOLGE[zu.size%8];frei.delete(w);zu.set(f,w)}return zu}
 const FACHMAX=8,FB2={auf:new Set(),zeige:new Set()};
 const VORLAGEN={
  schule:{n:'Schule',niveau:'k10',f:FAECHER.map(n=>({n,t:[]}))},

@@ -57,7 +57,7 @@ const latName=k=>LAT.KASUS.find(x=>x[0]===k[0])[1]+(k[1]==='p'?' Plural':' Singu
 /* Personalendungen */
 const LATE={akt:{'1s':/(o|m|i)$/,'2s':/([^u]s|[^m]us|sti)$/,'3s':/[^n]t$/,'1p':/mus$/,'2p':/tis$/,'3p':/(nt|ere)$/},pas:{'1s':/r$/,'2s':/(ris|re)$/,'3s':/tur$/,'1p':/mur$/,'2p':/mini$/,'3p':/ntur$/}};
 /* {ok, moeglich:[Text]} oder null = keine Aussage */
-function latPruefe(wort,grund,form){const w=latNorm(wort),f=String(form).toLowerCase(),W=[w];/* Abkürzung wie „M.“ */if(w.length<2&&!/^[aeio]$/.test(w)||/^.{1,3}\.$/.test(String(wort)))return null;const m=w.match(/^(.{2,})(que|ne|ue)$/);if(m)W.push(m[1]);if(/^(me|te|se|nobis|uobis|quibus|quo|qua)cum$/.test(w))W.push(w.slice(0,-3));
+function latPruefe(wort,grund,form){const w=latNorm(wort),f=String(form).toLowerCase(),W=[w];/* Abkürzung wie „M.“ */if(w.length<2&&!/^[aeio]$/.test(w)||/^.{1,3}\.$/.test(String(wort)))return null;const m=w.match(/^(.{2,}?)(que|ne|ue)$/);if(m)W.push(m[1]);if(/^(me|te|se|nobis|uobis|quibus|quo|qua)cum$/.test(w))W.push(w.slice(0,-3));
  const p=f.match(/\b([123])\s*\.?\s*(?:p\b|pers)/);
  if(p){if(/imperat|partiz|infinit/.test(f))return null;const pl=/plural|\bpl\b/.test(f),sg=/singular|\bsg\b|\bsing\b/.test(f);if(pl===sg)return null;const k=p[1]+(pl?'p':'s'),pas=/passiv/.test(f),dep=/deponen/.test(f)||String(grund).replace(/\([^)]*\)/g,' ').split(/[,/]/).map(latNorm).some(x=>/(or|ri)$/.test(x));
   if(pas&&/perfekt|plusquam|futur ii|futur 2/.test(f)&&!/imperfekt/.test(f)||pas&&/^(sum|es|est|sumus|estis|sunt|er|sim|sit|sint|ess)/.test(w))return null;

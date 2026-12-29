@@ -245,7 +245,7 @@ function schleife(){const jetzt=performance.now(),dt=Math.min(.25,(jetzt-tAlt)/1
 function grafikMerken(){try{localStorage.setItem('lernraum_grafik',JSON.stringify({stufe:GRAFIK.stufe,sparsam:TAKTE.sparsam}))}catch(_){}}
 function grafikWahl(w){grafik(+w);grafikMerken()}
 /* gespeicherte Stufe; Einträge der früheren Automatik (auto:true, oft heruntergestuft) gelten als „hoch“ */
-function grafikGespeichert(){try{const g=JSON.parse(localStorage.getItem('lernraum_grafik')||'{}');return !g.auto&&[0,1,2,3].includes(g.stufe)?g.stufe:pcOder(2,1)}catch(_){return pcOder(2,1)}}
+function grafikGespeichert(){try{const g=JSON.parse(localStorage.getItem('lernraum_grafik')||'{}');return !g.auto&&[0,1,2,3].includes(g.stufe)?g.stufe:TOUCH?1:g.auto?2:chipStufe()}catch(_){return pcOder(2,1)}}
 /* erst wenn das Startbild steht: Offizierin laden und in der Web-Fassung den Offline-Speicher füllen (dabei auch alle Karten). Karten, Sterne und Planeten bindet erst der erste Flug ein. */
 function startNachladen(){const s=document.createElement('script');s.src='offizierin.js';s.onerror=()=>s.remove();document.head.appendChild(s);webSpeicher();setTimeout(sicherungErinnern,12000);setTimeout(bilderAufraeumen,20000)}
 function weltStarten(){TIEFE=szene.enableDepthRenderer(kam,false,true,undefined,true);TIEFE.getDepthMap().renderList=BR.alle.filter(m=>!/fuge|linie|fassung/.test(m.name));

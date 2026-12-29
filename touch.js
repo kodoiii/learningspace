@@ -5,6 +5,9 @@ const APFEL=/iPad|iPhone/.test(navigator.userAgent)||/Macintosh/.test(navigator.
 const TOUCH=/[?&]touch=1/.test(location.search)||APFEL||matchMedia('(hover:none) and (pointer:coarse)').matches;
 const WEB=!!document.querySelector('meta[name="lernraum-web"]');
 const ALSAPP=navigator.standalone===true||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;
+/* Großer Bildschirm am PC: Texte, Karten und Knöpfe wachsen mit dem Fenster (bis 1280 × 800 unverändert, höchstens 2,4-fach). Die 3D-Szene bleibt unberührt */
+function groesseAnpassen(){const z=TOUCH?1:Math.max(1,Math.min(innerWidth/1280,innerHeight/800,2.4));document.documentElement.style.setProperty('--zo',z.toFixed(3))}
+groesseAnpassen();addEventListener('resize',groesseAnpassen);
 /* Text für PC oder Finger */
 const pcOder=(pc,finger)=>TOUCH?finger:pc;
 /* Eingabefeld: am Tablet nicht von selbst die Bildschirmtastatur öffnen, sie verdeckt den halben Dialog */

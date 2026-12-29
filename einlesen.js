@@ -100,7 +100,7 @@ function dlgUebernehmen(P){const nT=P.faecher.reduce((s,f)=>s+f.t.length,0),n=P.
    const da=new Set(LR.daten.fragen.flatMap(q=>[q.id,kennung(q.fach+'|'+q.thema+'|'+q.f)]));mitBildern(P,k==='fragen'?P.fragen.filter(q=>!da.has(kennung(q.fach+'|'+q.thema+'|'+q.f))):[],false,aus=>uebernahmeFertig(uebernahme(()=>{vorlageNehmen({f:P.faecher},!!LR.daten.faecher);const r=k==='fragen'?uebernehmen(P.fragen,true):null;return r?(r.neu===1?'1 neue Frage ist':r.neu+' neue Fragen sind')+' dabei.'+(n-r.neu?' '+zaehl(n-r.neu,'Frage hattest','Fragen hattest')+' du schon.':'')+aus:'Die Einteilung ist jetzt in „Meine Fächer“.'})))})})}
 /* Datei öffnen, egal über welchen Knopf; erkannt wird am Inhalt, nicht am Namen. sonst(text): Fragen im Textformat */
 async function dateiOeffnen(f,sonst){try{const t=(await dateiText(f)).replace(/^\uFEFF/,'');if(/^\s*[{[]/.test(t)){dlg('<h2>Datei wird geprüft …</h2><div class="balken"><div id="ifbal" style="width:0"></div></div>');const P=await dateiPruefen(t,a=>{if($('ifbal'))$('ifbal').style.width=Math.round(a*100)+'%'});if(!$('ifbal'))return;dlgUebernehmen(P)}
-  else if(lesen(t).fragen.length)sonst(t);else throw new Error('In dieser Datei sind weder Fragen noch eine Sicherung.')}
+  else{const L=pultPaket(t);if(L.texte.length)dlgPaket(L);else if(lesen(t).fragen.length)sonst(t);else throw new Error('In dieser Datei sind weder Fragen noch eine Sicherung.')}}
  catch(e){dlg('<h2>Das geht nicht</h2><div id="iftext"></div><div class="m">Dein Lernstand ist unverändert.</div><div class="zeile"><button class="haupt" id="dzu">Schließen</button></div>',()=>{$('iftext').textContent=e.message;$('dzu').onclick=dlgZu})}}
 
 /* ---------- Speichern als Datei ---------- */

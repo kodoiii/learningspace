@@ -11,13 +11,7 @@ const PLANETEN={
  wueste:{art:0,name:'Wüstenwelt',f:[0xd9964f,0x9c4f2a,0xf0d2a0],l:0xffb070,luft:.6,k:.98},
  violett:{art:7,name:'Kristallwelt',f:[0x8a4fc0,0x3a2a78,0xff9ae8],l:0xc48aff,luft:.85,ring:[1.75,2.05,0xb090ff],k:.95},
  sturm:{art:2,name:'Blauer Sturmriese',f:[0xbfe4f4,0x3f86c8,0x1d3f8a],l:0x7fc0ff,luft:.7,ring:[1.9,2.08,0x9fb8d0],k:1.02,abpl:.90}};
-const PLANETFOLGE=['riese','ozean','eis','wueste','lava','dschungel','violett','sturm'];
-const PLANETFACH={mathe:'eis',mathematik:'eis',physik:'riese',chemie:'lava',biologie:'dschungel',bio:'dschungel',englisch:'ozean',deutsch:'violett',geschichte:'wueste',erdkunde:'ozean',geografie:'ozean',geographie:'ozean',latein:'wueste','französisch':'sturm',musik:'violett',informatik:'sturm'};
-/* Welt je Fach: bekannte Fächer haben eine feste Welt, doppelte nehmen die nächste freie */
-/* fest: schon vergebene Welten (selbst eingeteilte Fächer behalten ihren Planeten beim Umbenennen und Sortieren) */
-function weltenVerteilen(F,fest=new Map((LR.daten.faecher||[]).filter(f=>PLANETEN[f.w]).map(f=>[f.n,f.w]))){const zu=new Map(),frei=new Set(PLANETFOLGE);for(const f of F)if(fest.has(f)){zu.set(f,fest.get(f));frei.delete(fest.get(f))}
- for(const f of F){if(zu.has(f))continue;const w=PLANETFACH[f.trim().toLowerCase()];if(w&&frei.has(w)){zu.set(f,w);frei.delete(w)}}
- for(const f of F)if(!zu.has(f)){const w=frei.size?[...frei][0]:PLANETFOLGE[zu.size%8];frei.delete(w);zu.set(f,w)}return zu}
+/* PLANETFOLGE, PLANETFACH, weltenVerteilen: faecher.js (gehören zum Lernstand, alle Welten brauchen sie) */
 
 const RAUSCH3=`
 float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
