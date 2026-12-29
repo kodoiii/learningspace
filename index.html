@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="lernraum-version" content="51 vom 29.12.2026">
+<meta name="lernraum-version" content="52 vom 29.12.2026">
 <meta name="lernraum-name" content="">
 <meta name="lernraum-web" content="1">
 <meta name="robots" content="noindex">
@@ -433,6 +433,8 @@ function toastZeigen(){const x=TOASTS[0];if(!x)return;const d=$('toast');d.textC
 /* ---------- Dialoge ---------- */
 function dlg(html,danach){$('dlgk').innerHTML=html;$('dlg').hidden=false;if(danach)danach()}
 function dlgZu(){$('dlg').hidden=true;$('dlgk').innerHTML=''}
+/* Enter in einem Eingabefeld gehört nur dem Dialog: sonst startet derselbe Tastendruck nach dem Schließen auch noch eine Runde */
+$('dlg').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.stopPropagation()});
 function frage(text,ja,wenn){dlg('<h2>Sicher?</h2><div>'+esc(text)+'</div><div class="zeile"><button class="haupt" id="dja">'+esc(ja)+'</button><button id="dnein">Abbrechen</button></div>',()=>{$('dja').onclick=()=>{dlgZu();wenn()};$('dnein').onclick=dlgZu})}
 function dlgName(){dlg('<h2>Willkommen bei LearningSpace!</h2><div>Wie heißt du?</div><div class="zeile"><input type="text" id="dname" maxlength="30" autocomplete="off"></div><div class="zeile"><button class="haupt" id="dok">Los geht’s</button></div>',()=>{
  const i=$('dname');fokus(i);const ok=()=>{LR.daten.name=i.value.trim();speichern();dlgZu();feldMalen();if(schiffFehlt())dlgSchiff();else if(!LR.daten.fragen.length&&!pTexte().length)dlgStart()};$('dok').onclick=ok;i.onkeydown=e=>{if(e.key==='Enter')ok()}})}

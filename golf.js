@@ -104,15 +104,17 @@ function golfTex(n,quelle){const g=GOLF.g,tief=/t$/.test(n),nah=tief?g.NEAREST:g
 const golfBinde=(e,n)=>{const g=GOLF.g;g.activeTexture(g.TEXTURE0+golfEinheit[e]);g.bindTexture(g.TEXTURE_2D,GOLF.tex[n]||null)},golfFrei=n=>{if(GOLF.tex[n]){GOLF.g.deleteTexture(GOLF.tex[n]);delete GOLF.tex[n]}};
 function golfProg(vs,fs=GOLF_FS){const g=GOLF.g,p=g.createProgram(),F=[];for(const [t,q] of [[g.VERTEX_SHADER,vs],[g.FRAGMENT_SHADER,fs]]){const s=g.createShader(t);g.shaderSource(s,q);g.compileShader(s);g.attachShader(p,s);F.push(s)}g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(F.map(s=>g.getShaderInfoLog(s)).join(' ').trim()||g.getProgramInfoLog(p));
  const u={p};g.useProgram(p);for(const n of ['h0','h1','h2','h3','h4','ferne','wellen','tief','bild','blick','zeit','an','abstand','misch','modus','nick','kappen','stand','auge','lage','netz','art','nah']){u[n]=g.getUniformLocation(p,n);if(n in golfEinheit)g.uniform1i(u[n],golfEinheit[n])}return u}
-async function golfAuf(){const P=$('pult');if(GOLF.c)return;const lauf=++GOLF.lauf,c=document.createElement('canvas');c.className='pugolf';c.setAttribute('aria-hidden','true');GOLF.c=c;
- const ohne=()=>{if(lauf!==GOLF.lauf)return;golfZu();P.classList.add('ohnegolf')};
- try{const g=c.getContext('webgl2',{alpha:false,antialias:false,depth:true,powerPreference:'low-power'});if(!g||g.getParameter(g.MAX_TEXTURE_SIZE)<4096){ohne();return}GOLF.g=g;
+/* Aussicht ging nicht auf oder brach ab: Ersatzbild zeigen und es noch dreimal versuchen, solange das Lesepult offen ist. Beim ersten Start laden Szene und Offline-Speicher gleichzeitig, da kann der Browser ein Bild oder die Grafik abweisen. Den Grund nennen die Einstellungen */
+function golfOhne(grund,endgueltig){golfZu();$('pult').classList.add('ohnegolf');GOLF.grund=String(grund).slice(0,120);const n=GOLF.versuch=(GOLF.versuch||0)+1,w=[2000,6000,15000][n-1];if(endgueltig||!w)return;const lauf=GOLF.lauf;setTimeout(()=>{if(PULT.an&&lauf===GOLF.lauf)golfAuf(true)},w)}
+async function golfAuf(nochmal){const P=$('pult');if(GOLF.c)return;if(!nochmal)GOLF.versuch=0;const lauf=++GOLF.lauf,c=document.createElement('canvas');c.className='pugolf';c.setAttribute('aria-hidden','true');GOLF.c=c;
+ const ohne=(grund,fest)=>{if(lauf===GOLF.lauf)golfOhne(grund,fest)};
+ try{const g=c.getContext('webgl2',{alpha:false,antialias:false,depth:true,powerPreference:'low-power'});if(!g){ohne('kein WebGL 2');return}if(g.getParameter(g.MAX_TEXTURE_SIZE)<4096){ohne('Grafikkarte zu klein',true);return}GOLF.g=g;
   await golfLaden('golfbilder.js','GOLFBILD');const [ha,fe]=await Promise.all([golfBildHolen(GOLFBILD.halle),golfBildHolen(GOLFBILD.ferne)]);if(lauf!==GOLF.lauf)return;
   g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.NONE);GOLF.u=golfProg(GOLF_VS0);golfTex('a0',ha);golfTex('ferne',fe);
   const w=GOLF.w=GOLF.w||golfWellen();g.activeTexture(g.TEXTURE0+golfEinheit.wellen);g.bindTexture(g.TEXTURE_2D,GOLF.tex.wellen=g.createTexture());g.texImage2D(g.TEXTURE_2D,0,g.RGBA,w.n,w.n,0,g.RGBA,g.UNSIGNED_BYTE,w.D);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);const x=g.getExtension('EXT_texture_filter_anisotropic');if(x)g.texParameterf(g.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);
-  c.addEventListener('webglcontextlost',ohne);P.classList.remove('ohnegolf');P.insertBefore(c,P.querySelector('header'));GOLF.bereit=true;GOLF.ort='a';GOLF.dreh=GOLF.soll=golfMitte();GOLF.neig=GOLF.neigsoll=0;GOLF.alt=0;golfWach();requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.add('da')));golfTakt();
+  c.addEventListener('webglcontextlost',()=>ohne('Grafik vom Browser beendet'));P.classList.remove('ohnegolf');P.insertBefore(c,P.querySelector('header'));GOLF.bereit=true;GOLF.ort='a';GOLF.dreh=GOLF.soll=golfMitte();GOLF.neig=GOLF.neigsoll=0;GOLF.alt=0;golfWach();requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.add('da')));golfTakt();
   /* der Rest der Villa, wenn das erste Bild steht */setTimeout(()=>{if(lauf===GOLF.lauf)golfVilla(lauf)},900)
- }catch(f){console.warn('Aussicht',f);ohne()}}
+ }catch(f){console.warn('Aussicht',f);ohne(f&&f.message||f)}}
 /* Übrige Halle laden: danach dreht der Blick ganz herum, auch nach oben und unten, und der Weg in die Bibliothek ist offen. Die anderen Räume erst beim Gehen */
 async function golfVilla(lauf){try{await golfLaden('villabilder.js','VILLABILD');await golfLaden('villagang.js','VILLAGANG');const N=['a1','a2','ao','au'],B=await golfHolen(N);if(lauf!==GOLF.lauf||!GOLF.g)return;GOLF.v=golfProg(GOLF_VS1,GOLF_FS1);N.forEach((n,i)=>golfTex(n,B[i]));GOLF.rund=true;GOLF.noetig=true;golfKnopf()}catch(f){console.warn('Villa',f)}}
 const golfHolen=N=>Promise.all(N.map(n=>golfBildHolen(n==='a0'?GOLFBILD.halle:VILLAGANG[n]||VILLABILD[n])));
@@ -127,7 +129,7 @@ async function golfGehen(nach){const von=GOLF.ort;if(!GOLF.rund||GOLF.gang||!GOR
 /* gleiche Richtung wie z, aber auf dem kürzesten Weg von x aus */
 const nahe=(x,z)=>z+Math.round((x-z)/TAU)*TAU;
 /* Das Rundbild des Ziels kommt erst in den Grafikspeicher, wenn das alte weg ist */
-async function golfZiel(G){const lauf=GOLF.lauf,N=[0,1,2].map(i=>G.nach+i);try{G.bilder=G.bilder||golfHolen(N);const B=await G.bilder;for(let i=0;i<3;i++){if(lauf!==GOLF.lauf||!GOLF.g)return;golfTex(N[i],B[i]);await new Promise(r=>setTimeout(r,8))}if(lauf===GOLF.lauf)G.da=true}catch(f){console.warn('Villa',f);if(lauf===GOLF.lauf){golfZu();$('pult').classList.add('ohnegolf')}}}
+async function golfZiel(G){const lauf=GOLF.lauf,N=[0,1,2].map(i=>G.nach+i);try{G.bilder=G.bilder||golfHolen(N);const B=await G.bilder;for(let i=0;i<3;i++){if(lauf!==GOLF.lauf||!GOLF.g)return;golfTex(N[i],B[i]);await new Promise(r=>setTimeout(r,8))}if(lauf===GOLF.lauf)G.da=true}catch(f){console.warn('Villa',f);if(lauf===GOLF.lauf)golfOhne(f&&f.message||f)}}
 function golfDa(){const G=GOLF.gang;for(const n of [...golfEbenen(G.von,G.nach),...golfRund(G.von)])golfFrei(n);GOLF.neig=GOLF.neigsoll=0;GOLF.ort=G.nach;GOLF.dreh=GOLF.soll=G.d2;GOLF.gang=null;GOLF.noetig=true;$('pult').classList.remove('geht');golfWach();golfKnopf()}
 const golfSchritt=()=>{const o=GORTE[GOLF.ort];return o.sch*Math.sin(GOLF.dreh-o.blick())};
 /* Wasser im Blick? Sonst muss nichts laufen */
