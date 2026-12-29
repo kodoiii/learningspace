@@ -15,8 +15,11 @@ async function paketHolen(){const m=PAKETFORM.exec(PAKETOFFEN);if(!m){if(PAKETOF
   catch(_){paketWeg();toast('Der Link zum Lernpaket ist unvollständig. Kopiere ihn noch einmal ganz.',true);return}}
  catch(_){toast('Das Lernpaket braucht Internet. Es kommt beim nächsten Start.',true);return}
  const P=pultPaket(text),F=lesen(P.rest).fragen,da=new Set(pTexte().map(t=>t.titel));let neu=0;
- const t=uebernahme(()=>{for(const e of [...P.texte].reverse()){if(!da.has(e.titel))neu++;if(!pultAufnehmen(e))throw new Error('Auf dem Lesepult ist kein Platz mehr. Entferne zuerst alte Texte.')}const r=F.length?uebernehmen(F,true):{neu:0};return {q:r.neu}});VORHER=null;if(!t)return;paketWeg();
+ const t=uebernahme(()=>{for(const e of [...P.texte].reverse()){if(!da.has(e.titel))neu++;if(!pultAufnehmen(e))throw new Error('Auf dem Lesepult ist kein Platz mehr. Entferne zuerst alte Texte.')}const r=F.length?uebernehmen(F,true):{neu:0};return {q:r.neu}});VORHER=null;if(!t)return;paketWeg();if(P.texte.length)paketPult();
  toast(neu||t.q?'Neu für dich: '+[neu?zaehl(neu,'lateinischer Text','lateinische Texte'):'',t.q?zaehl(t.q,'Frage','Fragen'):''].filter(Boolean).join(' und '):'Dein Lernpaket ist auf dem neuesten Stand.')}
+
+/* Der Link führt gleich ans Lesepult, sobald die Welt steht und Name und Schiff eingetragen sind. Startet der Nutzer vorher selbst eine Runde, bleibt es dabei */
+function paketPult(){const u=setInterval(()=>{if(LR.runde||PULT.an){clearInterval(u);return}if(!tHoch||!LR.daten.name||schiffFehlt()||!$('dlg').hidden||unterwegs()||CREW.an)return;clearInterval(u);pultAuf()},300)}
 
 /* Grafikkarte, wie der Browser sie nennt. art: ohne = Browser rechnet ohne Grafikkarte, schwach = im Prozessor eingebaut oder alt, gut = eigene Karte, '' = unbekannt */
 function chipArt(name){return !name?'':/swiftshader|llvmpipe|basic render|software/i.test(name)?'ohne':/nvidia|geforce|quadro/i.test(name)?/\b(MX ?\d+|GTX? ?[4-8]\d\d M?|GT ?\d+)/i.test(name)?'schwach':'gut':/\b(RX|Radeon Pro|Arc\(TM\) [AB]\d|Apple)\b/i.test(name)?'gut':/intel|radeon|amd|adreno|qualcomm/i.test(name)?'schwach':''}
