@@ -104,5 +104,5 @@ const datumText=t=>{const d=new Date(t);return d.getDate()+'. '+MONATE[d.getMont
 function gesichert(){LR.daten.gesichert=Date.now();speichern();if($('dletzt'))$('dletzt').textContent=letzteSicherung()}
 function letzteSicherung(){const g=LR.daten.gesichert;return g?'Letzte Sicherung: '+datumText(g)+'.':'Noch keine Sicherung gespeichert.'}
 /* Erinnerung: höchstens einmal in sieben Tagen, erst wenn seit 14 Tagen Gelerntes nicht gesichert ist */
-function sicherungFehlt(j=Date.now()){const alt=14*864e5,T=Object.keys(spiel().tage).sort();if(LR.daten.fragen.length<10||!T.length)return false;const g=LR.daten.gesichert||0,seit=T.find(t=>+new Date(t+'T00:00:00')>g);return !!seit&&j-new Date(seit+'T00:00:00')>alt}
+function sicherungFehlt(j=Date.now()){const alt=14*864e5,T=Object.keys(spiel().tage).sort();if(LR.daten.fragen.length<10&&!pTexte().length||!T.length)return false;const g=LR.daten.gesichert||0,seit=T.find(t=>+new Date(t+'T00:00:00')>g);return !!seit&&j-new Date(seit+'T00:00:00')>alt}
 function sicherungErinnern(){if(!sicherungFehlt()||Date.now()-(LR.daten.erinnert||0)<7*864e5)return;if(LR.runde||!$('dlg').hidden||unterwegs()){setTimeout(sicherungErinnern,30000);return}LR.daten.erinnert=Date.now();speichern();toast('Tipp: Lernstand sichern unter Meine Fächer → Daten')}

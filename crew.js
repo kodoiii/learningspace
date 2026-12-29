@@ -197,7 +197,7 @@ function teeBringen(wer=1){if(CREW.an)return;if(!aufBruecke()||!$('dlg').hidden)
 /* Tea Time: täglich 17:01 Uhr (Rechnerzeit) kommt der Tee von selbst, einmal am Tag. Läuft im Sekundentakt der Bildanzeige mit, kein eigener Zeitgeber.
    Ist gerade ein Dialog, eine Runde oder die Außenansicht offen, wartet sie bis 17:15. */
 const TEEZEIT={ab:17*60+1,bis:17*60+15,tag:null};
-function teeZeit(d){const m=d.getHours()*60+d.getMinutes();if(m<TEEZEIT.ab||m>=TEEZEIT.bis)return false;const tag=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+function teeZeit(d){if(PULT.an)return false;const m=d.getHours()*60+d.getMinutes();if(m<TEEZEIT.ab||m>=TEEZEIT.bis)return false;const tag=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
  if(TEEZEIT.tag===null)try{TEEZEIT.tag=localStorage.getItem('lernraum_tee')||''}catch(_){TEEZEIT.tag=''}
  if(TEEZEIT.tag===tag||document.hidden||!tHoch||!CREW.bereit||CREW.an||LR.runde||unterwegs()||!aufBruecke()||!$('dlg').hidden)return false;
  teeBringen();if(!CREW.an)return false;TEEZEIT.tag=tag;try{localStorage.setItem('lernraum_tee',tag)}catch(_){}toast('17:01 Uhr · Tea Time');return true}

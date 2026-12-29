@@ -7,6 +7,7 @@ const TASTEN=[
  ['kalender','Lernkalender','k',()=>dlgKalender()],
  ['duell','Duell zu zweit','d',()=>dlgDuell()],
  ['neu','Fragen hinzufügen','',()=>dlgHinzufuegen()],
+ ['pult','Lesepult Latein','',()=>pultAuf()],
  ['sitz','Hinsetzen und aufstehen','s',()=>sitzUm(),1],
  ['ansicht','Brücke oder Außenansicht','',()=>ansichtWechseln()],
  ['himmel','Himmel auf und zu','Shift+h',()=>himmelAnsicht(),1],
@@ -37,5 +38,5 @@ addEventListener('keydown',e=>{if(!TASTENWAHL)return;if($('dlg').hidden||!$('dlg
  if(e.key==='Escape'){dlgTastenHier();return}const id=TASTENWAHL,name=TASTEN.find(t=>t[0]===id)[1];if(e.key==='Delete'||e.key==='Backspace'){tasteSetzen(id,'');dlgTastenHier('„'+name+'“ hat jetzt keine Taste.');return}
  const k=e.ctrlKey||e.altKey||e.metaKey?null:tasteAus(e);if(!k){$('tameld').textContent='Das geht nicht. Nimm einen Buchstaben, auch mit Umschalt.';return}
  const alt=tasteSetzen(id,k);dlgTastenHier('„'+name+'“ liegt jetzt auf '+tasteText(k)+'.'+(alt?' „'+alt+'“ hat dafür keine Taste mehr.':''))},true);
-addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||e.repeat||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')||!$('dlg').hidden||LR.runde)return;const k=tasteAus(e);if(!k)return;
+addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||e.repeat||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')||!$('dlg').hidden||LR.runde||PULT.an)return;const k=tasteAus(e);if(!k)return;
  const t=TASTEN.find(t=>tasteVon(t[0])===k);if(!t||HA.an&&!t[4])return;e.preventDefault();t[3]()});
