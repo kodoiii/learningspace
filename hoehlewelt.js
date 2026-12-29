@@ -6,6 +6,9 @@ const WELT={inseln:new Map(),kristalle:new Map(),aktiv:null,boss:null,fach:'',ge
 /* der Lernkern fragt damit nach Brücke, Sessel, Himmel und Besuch: hier immer „drinnen“ und nichts davon */
 const K={modus:'bruecke',feldAuf:null,soll:{ziel:{y:0},el:0}},HA={an:false},HB={wahl:0,namen:false},SITZ={wahl:false,an:false},CREW={an:false},BR={},S3={};
 let HO=null,tHoch=0,tAlt=0;
+/* Rechenhelfer wie in raum.js: golf.js (Villa am Lesepult) braucht sie in jeder Welt */
+const TAU=Math.PI*2,rad=d=>d*Math.PI/180,klemm=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+function zufall(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 const hoGrafik=()=>{try{const g=JSON.parse(localStorage.getItem('lernraum_grafik')||'{}');return g&&typeof g==='object'?g:{}}catch(_){return {}}};
 /* Stufe nur für die Aussicht am Lesepult; die Höhle regelt ihre Schärfe selbst */
 const GRAFIK={stufe:(g=>!g.auto&&[0,1,2,3].includes(g.stufe)?g.stufe:pcOder(2,1))(hoGrafik())},TAKTE={ruhe:20,wach:0,sparsam:false};

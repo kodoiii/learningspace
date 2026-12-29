@@ -80,7 +80,7 @@ function pultZurueck(){if(PULT.seite==='regal')pultZu();else{pMerken();speichern
 function pMerken(){const e=$('pueb');if(e&&PULT.t)PULT.t.s[PULT.s].e=textRein(e.value).slice(0,PGRENZE.satz*2)}
 function pultText(t){PULT.t=t;PULT.seite='text';const i=t.s.findIndex(s=>s.z<3);PULT.fertig=i<0;pSatz(i<0?0:i)}
 function pSatz(i,phase){pMerken();const s=PULT.t.s[i];PULT.s=i;PULT.phase=phase!=null?phase:s.z>=3?3:s.z;PULT.wort=-1;PULT.bau=null;pMalen(true)}
-function pMalen(oben){const k=$('puk');golfWach();k.className=PULT.seite;({regal:pRegal,text:pText,ueben:pUeben,wieder:pWieder})[PULT.seite](k);$('puz').textContent=PULT.seite==='regal'?'Zum Schiff':PULT.seite==='ueben'?'Zum Text':'Alle Texte';golfKnopf();if(oben){const a=k.querySelector('.pua');if(a)a.scrollTop=0;if(innerWidth<800)k.scrollTop=0}}
+function pMalen(oben){const k=$('puk');golfWach();k.className=PULT.seite;({regal:pRegal,text:pText,ueben:pUeben,wieder:pWieder})[PULT.seite](k);$('puz').textContent=PULT.seite==='regal'?jeWelt('Zum Schiff','Zur Höhle'):PULT.seite==='ueben'?'Zum Text':'Alle Texte';golfKnopf();if(oben){const a=k.querySelector('.pua');if(a)a.scrollTop=0;if(innerWidth<800)k.scrollTop=0}}
 const pMosaik=t=>'<div class="pum" title="Jeder Stein ist ein Satz" aria-hidden="true">'+t.s.map(s=>'<i class="z'+s.z+'"></i>').join('')+'</div>';
 const pOffen=t=>pAufgaben(t).length;
 
