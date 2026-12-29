@@ -1,20 +1,24 @@
 /* LearningSpace – Aussicht am Lesepult: Villa über dem Golf von Neapel. Räume, Himmel und Berge sind mit Blender vorgerechnet (tools/golf),
    das Wasser rechnet die Grafikkarte live. Eigener kleiner WebGL-Bereich, nur solange das Pult offen ist; wird mit dem Pult geladen.
-   Begehbar: Je Standort (a Säulenhalle, b Bibliothek, c Atrium; alle in einer Achse) ein Rundbild aus drei Teilen (0 zum Meer ±64°, 1 rechts herum, 2 links herum) und die Entfernungen dazu.
-   Im Stand ein Bild je Bildpunkt; beim Gehen werden beide Rundbilder über ihre Entfernungen als Raum gezeichnet und gehen ineinander über.
-   golfbilder.js (Blick zum Meer) kommt sofort, villabilder.js (alles Übrige) erst danach im Hintergrund. Neuer Raum: Bilder rechnen, in packen.py und golfEinheit eintragen, Zeile in GORTE und GTUER. */
+   Begehbar: Je Standort (a Säulenhalle, b Bibliothek, c Atrium; alle in einer Achse) ein Rundbild aus drei Teilen (0 zum Meer ±64°, 1 rechts herum, 2 links herum), dazu Decke (o) und Boden (u) für den Blick bis 60° nach oben und unten.
+   Im Stand ein Bild je Bildpunkt. Beim Gehen wird jeder Raum aus Ebenen gezeichnet (tools/golf/lagen.py): R Raumhülle, V freistehende Dinge, D/E draußen, jede als Netz in ihrer wahren Entfernung; die Kanten kommen aus dem Alpha der Bilder.
+   golfbilder.js (Blick zum Meer) kommt sofort, villabilder.js und villagang.js erst danach im Hintergrund; in den Grafikspeicher kommen die Ebenen nur für die Dauer des Gangs. Neuer Raum: Bilder rechnen, in lagen.py und packen.py eintragen, Zeile in GORTE, GWEG und GTUER. */
 'use strict';
+const GOLF_ENTW='vec3 entwickeln(vec3 c){float g=dot(c,vec3(.24,.66,.10));c=mix(vec3(g),c,1.17);c=mix(c,c*c*(3.-2.*c),.30);vec2 r=gl_FragCoord.xy/bild-.5;return c*(1.-.26*dot(r,r));}';
 const GOLF_FS=`#version 300 es
 precision highp float;precision highp sampler2D;
-uniform sampler2D h0,h1,h2,ferne,wellen;uniform vec2 bild;uniform vec4 blick;/* Drehung, halbe Breite (tan), Höhe des Horizonts 0–1, Seitenschritt m */uniform float zeit,an,abstand,misch;uniform vec2 ziel;uniform int modus;/* 0 Stand, 1 Gang, 2 nur Himmel und Meer */
-in vec3 ort;out vec4 aus;
+uniform sampler2D h0,h1,h2,h3,h4,ferne,wellen;uniform vec2 bild;uniform vec4 blick;/* Drehung, halbe Breite (tan), Höhe des Horizonts 0–1, Seitenschritt m */uniform float zeit,an,abstand,misch,nick,kappen;uniform int modus;/* 0 Stand, 2 nur Himmel und Meer */
+out vec4 aus;
 const float K=.092,PI=3.14159265,AZ=1.11701;/* ±64° */
 const vec2 HO=vec2(.698132,1.431170);/* oben 40°, Umfang 82° */const float FH=.802851;/* Umfang Fernblick 46° */
 vec3 lin(vec3 c){c=min(c,.965);return -log(1.-pow(c,vec3(2.2)))/K;}
 vec3 ton(vec3 c){return pow(1.-exp(-c*K),vec3(1./2.2));}
 /* Rundbild; außerhalb ±64° sieht man nur Himmel (Fenster, Atrium), dort läuft der Fernblick rückwärts, hinten ohne Naht */
-vec4 raum(float az,float el){az=mod(az+PI,2.*PI)-PI;float v=(HO.x-el)/HO.y;if(abs(az)<=AZ)return textureLod(h0,vec2(az/AZ*.5+.5,v),0.);if(az>0.)return textureLod(h1,vec2((az-AZ)/(PI-AZ),v),0.);return textureLod(h2,vec2((az+PI)/(PI-AZ),v),0.);}
+vec4 band(float az,float el){az=mod(az+PI,2.*PI)-PI;float v=(HO.x-el)/HO.y;if(abs(az)<=AZ)return textureLod(h0,vec2(az/AZ*.5+.5,v),0.);if(az>0.)return textureLod(h1,vec2((az-AZ)/(PI-AZ),v),0.);return textureLod(h2,vec2((az+PI)/(PI-AZ),v),0.);}
+vec4 raum(float az,float el){if(kappen<.5)return band(az,el);float u=az/(2.*PI)+.5,g=degrees(el);if(g>38.4){vec4 o=textureLod(h3,vec2(u,(90.-g)/52.),0.);return g>39.6?o:mix(band(az,el),o,(g-38.4)/1.2);}if(g<-40.4){vec4 o=textureLod(h4,vec2(u,(-40.-g)/50.),0.);return g<-41.6?o:mix(band(az,el),o,(-40.4-g)/1.2);}return band(az,el);}
 vec4 fern(float az,float el){az=mod(az+PI,2.*PI)-PI;float w=abs(az);if(w>AZ)az=sign(az)*AZ*(PI-w)/(PI-AZ);return textureLod(ferne,vec2(az/AZ*.5+.5,clamp((HO.x-el)/FH,.001,.999)),0.);}
+/* über 40° reicht der Fernblick nicht: dort klarer Himmel, zum Scheitel hin dunkler */
+vec3 oben(vec3 c,float el){return mix(c,mix(vec3(.42,.56,.72),vec3(.33,.45,.61),smoothstep(.6,1.5,el)),smoothstep(.52,.69,el));}
 vec3 himmel(float az,float el){return lin(fern(az,el).rgb);}
 vec2 neig(vec2 p,float g,vec2 w,float s){return (texture(wellen,p/g+w*zeit/g,s).rg-.5)*2.;}
 vec3 meer(vec3 d,float az,float el){
@@ -46,35 +50,46 @@ vec3 meer(vec3 d,float az,float el){
  w+=vec3(1.,.95,.84)*(mix(nahe*46.,weit*58.*glanz,wf)+vec3(.25,.45,.62)*glanz*mix(.7,1.2,boe));
  /* Spiegelung der Berge am Horizont, dann Dunst */
  float dst=1.-exp(-t/30000.);vec3 hz=lin(fern(az,.006).rgb);return mix(w,hz*vec3(.42,.58,.76),dst*.62);}
+${GOLF_ENTW}
 void main(){vec2 u=(gl_FragCoord.xy/bild-vec2(.5,blick.z))*2.;u*=blick.y;u.y*=bild.y/bild.x;
- float sb=sin(blick.x),cb=cos(blick.x);vec3 d=normalize(vec3(u.x*cb+sb,u.y,cb-u.x*sb));float az=atan(d.x,d.z),el=asin(d.y);
+ float sb=sin(blick.x),cb=cos(blick.x);float sn=sin(nick),cn=cos(nick),vz=cn-u.y*sn;vec3 d=normalize(vec3(u.x*cb+vz*sb,u.y*cn+sn,vz*cb-u.x*sb));float az=atan(d.x,d.z),el=asin(d.y);
  /* Seitenschritt im Stand: Wände sind einige Meter entfernt, die Ferne praktisch unendlich */
- float ca=cos(az);vec4 v;if(modus==1){vec3 o=normalize(ort);v=raum(atan(o.x,o.z),asin(o.y));}else if(modus==2)v=vec4(0.);else v=raum(az+blick.w*ca*abs(ca)/abstand,el);vec3 c=v.rgb;
+ float ca=cos(az);vec4 v=modus==2?vec4(0.):raum(az+blick.w*ca*abs(ca)/abstand,el);vec3 c=v.rgb;
  if(v.a<.996){/* Wasserlinie: Küste bis an die Linie herunterziehen, nur das nahe Ufer reicht tiefer */
-  float ufer=el<.0045?smoothstep(.72,.9,fern(az,min(el,-.010)).a):1.;vec3 b=mix(fern(az,max(el,.0045)).rgb,fern(az,el).rgb,ufer);
+  float ufer=el<.0045?smoothstep(.72,.9,fern(az,min(el,-.010)).a):1.;vec3 b=oben(mix(fern(az,max(el,.0045)).rgb,fern(az,el).rgb,ufer),el);
   float na=smoothstep(.0012,.0002,el)*(1.-ufer);if(na>0.)b=mix(b,ton(meer(d,az,min(el,-.0007))),na);c+=b*(1.-v.a);}
  /* Entwicklung: etwas Kontrast und Farbe, Rand leicht dunkler */
- float g=dot(c,vec3(.24,.66,.10));c=mix(vec3(g),c,1.17);c=mix(c,c*c*(3.-2.*c),.30);vec2 r=gl_FragCoord.xy/bild-.5;c*=1.-.26*dot(r,r);
- c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;/* Der Boden genau unter dem Ziel fehlt dessen Rundbild: dort bleibt das verlassene stehen */
- aus=vec4(c*an,modus==1?max(misch,ort.y<-1.5?smoothstep(2.05,1.88,length(ort.xz-ziel)):0.):1.);}`;
-const GOLF_VS0='#version 300 es\nout vec3 ort;void main(){ort=vec3(0.);vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}';
-/* Gang: Netz aus 512 × 119 Feldern, jede Ecke in ihrer Entfernung. Felder über eine Kante hinweg zeigen nichts Echtes; sie fehlen im verlassenen Rundbild (nur=1), dort sieht man schon das Ziel */
+ c=entwickeln(c);c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;aus=vec4(c*an,misch);}`;
+const GOLF_VS0='#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}';
+/* Gang: Netz einer Ebene, jede Ecke in ihrer Entfernung. Die Raumhülle (art 0) geht ganz herum, die anderen decken den Ausschnitt lage ab (Grad: links, rechts, unten, oben).
+   Freistehendes (art 2, Bäume draußen 3) hängt nie an Dahinterliegendem: Felder über einen Sprung in der Tiefe entfallen */
 const GOLF_VS1=`#version 300 es
 precision highp float;precision highp sampler2D;
-uniform sampler2D tief;uniform vec2 bild,stand,auge;uniform vec4 blick;uniform float nur;out vec3 ort;invariant gl_Position;
-float weite(ivec2 i){vec4 t=texelFetch(tief,ivec2(i.x%512,i.y),0);return 1.5/max((t.r*255.*256.+t.g*255.)/65535.,.0015);}
-void main(){if(nur>1.5){/* ganzes Bild */vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);ort=vec3(0.);gl_Position=vec4(p*2.-1.,0.,1.);return;}int q=gl_VertexID/6,k=gl_VertexID%6;ivec2 f=ivec2(q%512,q/512-1),e=ivec2(k==1||k==2||k==4?1:0,k==2||k==4||k==5?1:0),i=f+e;
- float rand_=0.,l;if(f.y<0||f.y==117){/* Boden unter und Decke über dem Betrachter: fehlen im Rundbild, bis zur Mitte schließen */if(i.y<0||i.y>117)rand_=1.;l=weite(ivec2(i.x,clamp(i.y,0,117)));}
- else{float a=weite(f),b=weite(f+ivec2(1,0)),c=weite(f+ivec2(0,1)),d=weite(f+1),o=max(max(a,b),max(c,d)),m=min(min(a,b),min(c,d));l=weite(i);if(o>1.35*m){/* Rand vor dem Himmel gehört zum Gegenstand: Der Himmel darin ist durchsichtig und wird in Blickrichtung gezeichnet */if(o>100.)l=m;else if(nur>.5){ort=vec3(0.);gl_Position=vec4(0.,0.,-2.,1.);return;}}}
- float az=radians(-180.+(float(i.x)+.5)*360./512.),el=radians(40.-(float(clamp(i.y,0,117))+.5)*82./118.);ort=vec3(sin(az)*cos(el),sin(el),cos(az)*cos(el))*l;if(rand_>.5){ort.xz*=.02;if(i.y>0)ort.y=-1.65;}
- vec3 w=ort+vec3(stand.x-auge.x,0.,stand.y-auge.y);float sb=sin(blick.x),cb=cos(blick.x),x=w.x*cb-w.z*sb,z=w.x*sb+w.z*cb;
- gl_Position=vec4(x/blick.y,w.y/(blick.y*bild.y/bild.x)+(2.*blick.z-1.)*z,z*1.00004-.10,z);}`;
-/* nur Tiefe: So wird jeder Bildpunkt beim Gang nur einmal teuer gerechnet */
-const GOLF_FT='#version 300 es\nprecision highp float;in vec3 ort;out vec4 aus;void main(){aus=vec4(0.);}';
+uniform sampler2D tief;uniform vec2 bild,stand,auge;uniform vec4 blick,lage;uniform ivec2 netz;uniform int art;uniform float nick,nah;out vec3 ort;
+vec2 lies(ivec2 i){if(art==0)i.x%=netz.x;vec4 t=texelFetch(tief,i,0);return vec2(1.5/max((t.r*255.*256.+t.g*255.)/65535.,.0015),t.b);}
+void main(){int zl=art==0?netz.y-1:netz.y,q=gl_VertexID/6,k=gl_VertexID%6;ivec2 f=ivec2(q/zl,q%zl),e=ivec2(k==1||k==2||k==4?1:0,k==2||k==4||k==5?1:0),i=f+e;
+ vec2 a=lies(f),b=lies(f+ivec2(1,0)),c=lies(f+ivec2(0,1)),d=lies(f+1);float l=lies(i).x,o=max(max(a.x,b.x),max(c.x,d.x)),m=min(min(a.x,b.x),min(c.x,d.x));
+ if(max(max(a.y,b.y),max(c.y,d.y))<.5||art>1&&o>(art==2?1.3:1.8)*m+.05){ort=vec3(0.);gl_Position=vec4(0.,0.,-2.,1.);return;}
+ float az,el;if(art==0){az=-180.+(float(i.x)+.5)*360./float(netz.x);el=i.y==0?90.:i.y==netz.y-1?-90.:90.-(float(i.y)+.5)*180./float(netz.y);}else{vec2 t=vec2(i)/vec2(netz);az=mix(lage.x,lage.y,t.x);el=mix(lage.w,lage.z,t.y);}
+ az=radians(az);el=radians(el);ort=vec3(sin(az)*cos(el),sin(el),cos(az)*cos(el))*l;
+ vec3 w=ort+vec3(stand.x-auge.x,0.,stand.y-auge.y);float sb=sin(blick.x),cb=cos(blick.x),sn=sin(nick),cn=cos(nick),x=w.x*cb-w.z*sb,z0=w.x*sb+w.z*cb,z=z0*cn+w.y*sn,y=w.y*cn-z0*sn;
+ gl_Position=vec4(x/blick.y,y/(blick.y*bild.y/bild.x)+(2.*blick.z-1.)*z,z*1.00004-.10*nah,z);}`;
+const GOLF_FS1=`#version 300 es
+precision highp float;precision highp int;precision highp sampler2D;
+uniform sampler2D h0,h1,h3,h4;uniform vec2 bild;uniform vec4 lage;uniform int art;uniform float misch;in vec3 ort;out vec4 aus;
+${GOLF_ENTW}
+void main(){vec3 o=normalize(ort);float az=degrees(atan(o.x,o.z)),el=degrees(asin(clamp(o.y,-1.,1.)));vec4 v;
+ if(art>0){vec2 t=vec2(mod(az-lage.x+20.,360.)-20.,lage.w-el)/vec2(lage.y-lage.x,lage.w-lage.z);if(t!=clamp(t,0.,1.))discard;v=textureLod(h0,t,0.);}
+ else if(el>39.)v=textureLod(h3,vec2(az/360.+.5,(90.-el)/52.),0.);else if(el<-41.)v=textureLod(h4,vec2(az/360.+.5,(-40.-el)/50.),0.);
+ else{float t=(40.-el)/82.;v=abs(az)<90.?textureLod(h0,vec2((az+90.)/180.,t),0.):textureLod(h1,vec2((mod(az,360.)-90.)/180.,t),0.);}
+ if(v.a<.02)discard;aus=vec4(entwickeln(v.rgb/v.a),1.)*v.a*misch;}`;
 /* Standorte: Lage (rechts, zum Meer), Abstand der Wände, Seitenschritt, halbe Breite der Sicht aufs Meer, Nachbarn, schönster Blick */
 const GORTE={a:{x:0,z:0,ab:4.3,sch:.55,meer:1.2,ziel:'In die Säulenhalle',weg:['b'],blick:()=>golfMitte()},b:{x:0,z:-6,ab:4.8,sch:.25,meer:.66,ziel:'In die Bibliothek',weg:['a','c'],blick:()=>rad(golfHoch()?168:158)},c:{x:0,z:-13,ab:4.4,sch:.3,meer:.16,ziel:'Ins Atrium',weg:['b'],blick:()=>rad(golfHoch()?180:172)}};
 const GTUER={ab:.36,ba:.55,bc:.24,cb:.46};/* halbe Breite der Türen, in die man tippen kann */
-const GOLF={c:null,g:null,u:{},v:null,ort:'a',tex:{},rund:false,gang:null,dreh:0,soll:0,schritt:0,zeit:0,alt:0,letzt:0,wach:0,noetig:false,bereit:false,lauf:0,bilder:0};
+/* Ebenen je Weg, von hinten nach vorn; von der Tür zum Atrium aus gesehen steht der Lesetisch anders da (q) und geht unterwegs in die Sicht der Bibliothek über */
+const GWEG={ab:['bE','bR','bT','bV','aR','aV'],ba:['aD','aR','aV','bR','bT','bV'],bc:['cD','cR','cV','bR','bV'],cb:['bD','bR','bT','qV','bV','cD','cR','cV']};
+const GNEIG=Math.PI/3;/* so weit nach oben und unten */
+const GOLF={c:null,g:null,u:{},v:null,ort:'a',tex:{},rund:false,gang:null,dreh:0,soll:0,neig:0,neigsoll:0,schritt:0,zeit:0,alt:0,letzt:0,wach:0,noetig:false,bereit:false,lauf:0,bilder:0};
 /* Kachel für Wellen: rg Neigung, b und a zwei Wolkenmuster */
 function golfWellen(){const n=256,r=zufall(77),h=new Float32Array(n*n),D=new Uint8Array(n*n*4),W=[];
  for(let i=0;i<46;i++){const k=2+Math.pow(r(),1.6)*20,a=(r()-.5)*2.5+.7;W.push([Math.round(Math.cos(a)*k),Math.round(Math.sin(a)*k),r()*TAU,1/Math.pow(k,1.05)])}
@@ -82,59 +97,78 @@ function golfWellen(){const n=256,r=zufall(77),h=new Float32Array(n*n),D=new Uin
  const wo=(z0,okt,s)=>{const G=[];for(let o=0;o<okt;o++){const z=z0<<o,g=new Float32Array(z*z);for(let i=0;i<z*z;i++)g[i]=r();G.push([z,g])}const o=new Float32Array(n*n);let lo=9,hi=-9;for(let j=0;j<n;j++)for(let i=0;i<n;i++){let v=0,a=.5;for(const [z,g] of G){const x=i/n*z,y=j/n*z,A=x|0,B=y|0;let u=x-A,w=y-B;u=u*u*(3-2*u);w=w*w*(3-2*w);const C=(A+1)%z,E=(B+1)%z;v+=a*((g[B*z+A]*(1-u)+g[B*z+C]*u)*(1-w)+(g[E*z+A]*(1-u)+g[E*z+C]*u)*w);a*=s}o[j*n+i]=v;lo=Math.min(lo,v);hi=Math.max(hi,v)}for(let i=0;i<n*n;i++)o[i]=(o[i]-lo)/(hi-lo);return o},b=wo(5,5,.55),f=wo(32,3,.7);
  for(let i=0;i<n*n;i++){D[i*4]=127.5+127.5*klemm(X[i]/sx*1.5,-1,1);D[i*4+1]=127.5+127.5*klemm(Y[i]/sx*1.5,-1,1);D[i*4+2]=b[i]*255;D[i*4+3]=f[i]*255}return {n,D}}
 function golfLaden(datei,feld){if(window[feld])return Promise.resolve();return golfLaden[feld]=golfLaden[feld]||new Promise((ja,nein)=>{const s=document.createElement('script'),weg=()=>{golfLaden[feld]=null;s.remove();nein(Error(datei))};s.src=datei;s.onload=()=>window[feld]?ja():weg();s.onerror=weg;document.head.appendChild(s)})}
-const golfEinheit={a0:0,a1:1,a2:2,b0:3,b1:4,b2:5,c0:6,c1:7,c2:8,at:9,bt:10,ct:11,ferne:12,wellen:13};
+const golfEinheit={h0:0,h1:1,h2:2,h3:3,h4:4,ferne:5,wellen:6,tief:7};
 async function golfBildHolen(q){const i=new Image();i.src=q;await i.decode();return i}
 /* Räume mit vorgerechneter Deckung (premultipliziert), Ferne und Entfernungen unverändert */
-function golfTex(n,quelle){const g=GOLF.g,nah=/^[abc]t$/.test(n)?g.NEAREST:g.LINEAR;g.activeTexture(g.TEXTURE0+golfEinheit[n]);g.bindTexture(g.TEXTURE_2D,GOLF.tex[n]=g.createTexture());g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,/^[abc]\d$/.test(n));g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,quelle);for(const [k,w] of [[g.TEXTURE_MIN_FILTER,nah],[g.TEXTURE_MAG_FILTER,nah],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,w)}
-function golfProg(vs,fs=GOLF_FS){const g=GOLF.g,p=g.createProgram(),F=[];for(const [t,q] of [[g.VERTEX_SHADER,vs],[g.FRAGMENT_SHADER,fs]]){const s=g.createShader(t);g.shaderSource(s,q);g.compileShader(s);g.attachShader(p,s);F.push(s)}g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(F.map(s=>g.getShaderInfoLog(s)).join(' ')||g.getProgramInfoLog(p));
- const u={p};for(const n of ['h0','h1','h2','ferne','wellen','bild','blick','zeit','an','abstand','misch','modus','tief','stand','auge','nur','ziel'])u[n]=g.getUniformLocation(p,n);g.useProgram(p);g.uniform1i(u.ferne,golfEinheit.ferne);g.uniform1i(u.wellen,golfEinheit.wellen);return u}
+function golfTex(n,quelle){const g=GOLF.g,tief=/t$/.test(n),nah=tief?g.NEAREST:g.LINEAR;g.activeTexture(g.TEXTURE7);g.bindTexture(g.TEXTURE_2D,GOLF.tex[n]=g.createTexture());g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!tief&&n!=='ferne');g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,quelle);for(const [k,w] of [[g.TEXTURE_MIN_FILTER,nah],[g.TEXTURE_MAG_FILTER,nah],[g.TEXTURE_WRAP_S,/^[abc][ou]$/.test(n)?g.REPEAT:g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,w)}
+const golfBinde=(e,n)=>{const g=GOLF.g;g.activeTexture(g.TEXTURE0+golfEinheit[e]);g.bindTexture(g.TEXTURE_2D,GOLF.tex[n]||null)},golfFrei=n=>{if(GOLF.tex[n]){GOLF.g.deleteTexture(GOLF.tex[n]);delete GOLF.tex[n]}};
+function golfProg(vs,fs=GOLF_FS){const g=GOLF.g,p=g.createProgram(),F=[];for(const [t,q] of [[g.VERTEX_SHADER,vs],[g.FRAGMENT_SHADER,fs]]){const s=g.createShader(t);g.shaderSource(s,q);g.compileShader(s);g.attachShader(p,s);F.push(s)}g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(F.map(s=>g.getShaderInfoLog(s)).join(' ').trim()||g.getProgramInfoLog(p));
+ const u={p};g.useProgram(p);for(const n of ['h0','h1','h2','h3','h4','ferne','wellen','tief','bild','blick','zeit','an','abstand','misch','modus','nick','kappen','stand','auge','lage','netz','art','nah']){u[n]=g.getUniformLocation(p,n);if(n in golfEinheit)g.uniform1i(u[n],golfEinheit[n])}return u}
 async function golfAuf(){const P=$('pult');if(GOLF.c)return;const lauf=++GOLF.lauf,c=document.createElement('canvas');c.className='pugolf';c.setAttribute('aria-hidden','true');GOLF.c=c;
  const ohne=()=>{if(lauf!==GOLF.lauf)return;golfZu();P.classList.add('ohnegolf')};
  try{const g=c.getContext('webgl2',{alpha:false,antialias:false,depth:true,powerPreference:'low-power'});if(!g||g.getParameter(g.MAX_TEXTURE_SIZE)<4096){ohne();return}GOLF.g=g;
   await golfLaden('golfbilder.js','GOLFBILD');const [ha,fe]=await Promise.all([golfBildHolen(GOLFBILD.halle),golfBildHolen(GOLFBILD.ferne)]);if(lauf!==GOLF.lauf)return;
   g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.NONE);GOLF.u=golfProg(GOLF_VS0);golfTex('a0',ha);golfTex('ferne',fe);
-  const w=GOLF.w=GOLF.w||golfWellen();g.activeTexture(g.TEXTURE0+golfEinheit.wellen);g.bindTexture(g.TEXTURE_2D,g.createTexture());g.texImage2D(g.TEXTURE_2D,0,g.RGBA,w.n,w.n,0,g.RGBA,g.UNSIGNED_BYTE,w.D);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);const x=g.getExtension('EXT_texture_filter_anisotropic');if(x)g.texParameterf(g.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);
-  c.addEventListener('webglcontextlost',ohne);P.classList.remove('ohnegolf');P.insertBefore(c,P.querySelector('header'));GOLF.bereit=true;GOLF.ort='a';GOLF.dreh=GOLF.soll=golfMitte();GOLF.alt=0;golfWach();requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.add('da')));golfTakt();
+  const w=GOLF.w=GOLF.w||golfWellen();g.activeTexture(g.TEXTURE0+golfEinheit.wellen);g.bindTexture(g.TEXTURE_2D,GOLF.tex.wellen=g.createTexture());g.texImage2D(g.TEXTURE_2D,0,g.RGBA,w.n,w.n,0,g.RGBA,g.UNSIGNED_BYTE,w.D);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);const x=g.getExtension('EXT_texture_filter_anisotropic');if(x)g.texParameterf(g.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);
+  c.addEventListener('webglcontextlost',ohne);P.classList.remove('ohnegolf');P.insertBefore(c,P.querySelector('header'));GOLF.bereit=true;GOLF.ort='a';GOLF.dreh=GOLF.soll=golfMitte();GOLF.neig=GOLF.neigsoll=0;GOLF.alt=0;golfWach();requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.add('da')));golfTakt();
   /* der Rest der Villa, wenn das erste Bild steht */setTimeout(()=>{if(lauf===GOLF.lauf)golfVilla(lauf)},900)
  }catch(f){console.warn('Aussicht',f);ohne()}}
-/* Übrige Halle laden: danach dreht der Blick ganz herum und der Weg in die Bibliothek ist offen. Die anderen Räume erst beim Gehen; mehr als zwei liegen nie im Grafikspeicher */
-async function golfVilla(lauf){try{await golfLaden('villabilder.js','VILLABILD');const N=['a1','a2','at','bt','ct'],B=await Promise.all(N.map(n=>golfBildHolen(VILLABILD[n])));if(lauf!==GOLF.lauf||!GOLF.g)return;GOLF.v=golfProg(GOLF_VS1);GOLF.t=golfProg(GOLF_VS1,GOLF_FT);N.forEach((n,i)=>golfTex(n,B[i]));GOLF.rund=true;GOLF.noetig=true;golfKnopf()}catch(f){console.warn('Villa',f)}}
+/* Übrige Halle laden: danach dreht der Blick ganz herum, auch nach oben und unten, und der Weg in die Bibliothek ist offen. Die anderen Räume erst beim Gehen */
+async function golfVilla(lauf){try{await golfLaden('villabilder.js','VILLABILD');await golfLaden('villagang.js','VILLAGANG');const N=['a1','a2','ao','au'],B=await golfHolen(N);if(lauf!==GOLF.lauf||!GOLF.g)return;GOLF.v=golfProg(GOLF_VS1,GOLF_FS1);N.forEach((n,i)=>golfTex(n,B[i]));GOLF.rund=true;GOLF.noetig=true;golfKnopf()}catch(f){console.warn('Villa',f)}}
+const golfHolen=N=>Promise.all(N.map(n=>golfBildHolen(n==='a0'?GOLFBILD.halle:VILLAGANG[n]||VILLABILD[n])));
+const golfRund=o=>[0,1,2,'o','u'].map(i=>o+i),golfEbenen=(von,nach)=>GWEG[von+nach].flatMap(n=>n[1]==='R'?[n+0,n+1,n+'t']:[n,n+'t']);
 function golfKnopf(){const b=$('pugeh');if(!b)return;const zu=!GOLF.rund||PULT.seite!=='regal'||!!GOLF.gang;b.hidden=zu;if(zu)return;b.innerHTML='';for(const n of GORTE[GOLF.ort].weg){const k=document.createElement('button');k.textContent=GORTE[n].ziel;k.dataset.nach=n;k.onclick=()=>golfGehen(n);b.appendChild(k)}}
 /* Gehen: zur Tür drehen, hindurch, am Ziel zum schönsten Blick */
 async function golfGehen(nach){const von=GOLF.ort;if(!GOLF.rund||GOLF.gang||!GORTE[von].weg.includes(nach))return;const lauf=GOLF.lauf,G=GOLF.gang={von,nach,t:-1,d0:0,d1:0,d2:0,w0:0};golfKnopf();$('pult').classList.add('geht');
- try{for(const o in GORTE)if(o!==von&&o!==nach)for(let i=0;i<3;i++)if(GOLF.tex[o+i]){GOLF.g.deleteTexture(GOLF.tex[o+i]);delete GOLF.tex[o+i]}
-  const N=[0,1,2].map(i=>nach+i).filter(n=>!GOLF.tex[n]),B=await Promise.all(N.map(n=>golfBildHolen(n==='a0'?GOLFBILD.halle:VILLABILD[n])));if(lauf!==GOLF.lauf)return;for(let i=0;i<N.length;i++){golfTex(N[i],B[i]);await new Promise(r=>setTimeout(r,16));if(lauf!==GOLF.lauf)return}
- }catch(f){console.warn('Villa',f);if(lauf===GOLF.lauf){GOLF.gang=null;$('pult').classList.remove('geht');golfKnopf()}return}
- const tuer=GORTE[nach].z<GORTE[von].z?Math.PI:0;G.d0=GOLF.dreh;G.d1=nahe(G.d0,tuer);G.d2=nahe(G.d1,GORTE[nach].blick());G.w0=golfSchritt();G.dreht=klemm(Math.abs(G.d1-G.d0)*.42,.25,1.25);G.t=0;GOLF.alt=0;golfWach();if(GOLF.starr||matchMedia('(prefers-reduced-motion: reduce)').matches)golfDa()}
+ const da=()=>lauf===GOLF.lauf&&GOLF.g,ruhig=GOLF.starr||matchMedia('(prefers-reduced-motion: reduce)').matches;
+ try{const N=[...ruhig?[]:golfEbenen(von,nach),nach+'o',nach+'u'],B=await golfHolen(N);if(!da())return;for(let i=0;i<N.length;i++){golfTex(N[i],B[i]);B[i]=null;await new Promise(r=>setTimeout(r,8));if(!da())return}
+ }catch(f){console.warn('Villa',f);if(da()){golfEbenen(von,nach).forEach(golfFrei);GOLF.gang=null;$('pult').classList.remove('geht');golfKnopf()}return}
+ const tuer=GORTE[nach].z<GORTE[von].z?Math.PI:0;G.d0=GOLF.dreh;G.d1=nahe(G.d0,tuer);G.d2=nahe(G.d1,GORTE[nach].blick());G.w0=golfSchritt();G.n0=GOLF.neig;GOLF.neigsoll=0;G.dreht=klemm(Math.abs(G.d1-G.d0)*.42,.25,1.25);G.t=0;GOLF.alt=0;golfWach();if(ruhig){/* ohne Gang: das alte Bild bleibt stehen, bis das neue da ist */G.t=-1;G.steht=true;golfRund(von).slice(0,3).forEach(golfFrei);await golfZiel(G);if(G.da)golfDa()}}
 /* gleiche Richtung wie z, aber auf dem kürzesten Weg von x aus */
 const nahe=(x,z)=>z+Math.round((x-z)/TAU)*TAU;
-function golfDa(){const G=GOLF.gang;GOLF.ort=G.nach;GOLF.dreh=GOLF.soll=G.d2;GOLF.gang=null;GOLF.noetig=true;$('pult').classList.remove('geht');golfWach();golfKnopf()}
+/* Das Rundbild des Ziels kommt erst in den Grafikspeicher, wenn das alte weg ist */
+async function golfZiel(G){const lauf=GOLF.lauf,N=[0,1,2].map(i=>G.nach+i);try{G.bilder=G.bilder||golfHolen(N);const B=await G.bilder;for(let i=0;i<3;i++){if(lauf!==GOLF.lauf||!GOLF.g)return;golfTex(N[i],B[i]);await new Promise(r=>setTimeout(r,8))}if(lauf===GOLF.lauf)G.da=true}catch(f){console.warn('Villa',f);if(lauf===GOLF.lauf){golfZu();$('pult').classList.add('ohnegolf')}}}
+function golfDa(){const G=GOLF.gang;for(const n of [...golfEbenen(G.von,G.nach),...golfRund(G.von)])golfFrei(n);GOLF.neig=GOLF.neigsoll=0;GOLF.ort=G.nach;GOLF.dreh=GOLF.soll=G.d2;GOLF.gang=null;GOLF.noetig=true;$('pult').classList.remove('geht');golfWach();golfKnopf()}
 const golfSchritt=()=>{const o=GORTE[GOLF.ort];return o.sch*Math.sin(GOLF.dreh-o.blick())};
 /* Wasser im Blick? Sonst muss nichts laufen */
-const golfMeer=()=>Math.abs(nahe(0,GOLF.dreh))-Math.atan(golfWeit())<GORTE[GOLF.ort].meer;
+const golfMeer=()=>{const h=golfHorizont(),k=2*golfWeit()*innerHeight/innerWidth;return GOLF.neig-Math.atan(h*k)<.01&&GOLF.neig+Math.atan((1-h)*k)>-.4&&Math.abs(nahe(0,GOLF.dreh))-Math.atan(golfWeit())<GORTE[GOLF.ort].meer};
 function golfZu(){GOLF.lauf++;GOLF.bereit=false;if(GOLF.g){const x=GOLF.g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}if(GOLF.c)GOLF.c.remove();GOLF.c=GOLF.g=GOLF.v=GOLF.t=GOLF.gang=null;GOLF.u={};GOLF.tex={};GOLF.ort='a';GOLF.rund=false;$('pult').classList.remove('geht');golfKnopf()}
 /* Blick: hochkant auf Vesuv und linke Säule, quer der ganze Bogen neben der Tafel */
 const golfHoch=()=>innerWidth<innerHeight,golfRand=()=>GOLF.rund?Infinity:Math.max(0,rad(62)-Math.atan(golfWeit()));
 function golfWeit(){return golfHoch()?Math.min(.62,.31*Math.sqrt(innerWidth/innerHeight/.46)):klemm(.46*innerWidth/innerHeight,.6,1.15)}
-const golfHorizont=()=>golfHoch()?Math.min(.70,.88/(2*golfWeit()*innerHeight/innerWidth)):.53;/* nie unter den Bildrand der Halle (−42°) */
+const golfMische=(a,b,t)=>a+(b-a)*t;
+/* Blickrichtung zu einem Punkt des Fensters: [Drehung, Höhe] */
+function golfRicht(px,py){const wt=golfWeit(),x=(px/innerWidth*2-1)*wt,y=((1-py/innerHeight)-golfHorizont())*2*wt*innerHeight/innerWidth,s=Math.sin(GOLF.neig),c=Math.cos(GOLF.neig),z=c-y*s,h=y*c+s;return [GOLF.dreh+Math.atan2(x,z),Math.atan2(h,Math.hypot(x,z))]}
+const golfHorizont=()=>golfHoch()?golfMische(Math.min(.70,.88/(2*golfWeit()*innerHeight/innerWidth)),.5,Math.sin(GOLF.neig)**2):.53;/* gerade aus nie unter den Bildrand der Halle (−42°) */
 function golfMitte(){const r=golfRand();return klemm(rad(golfHoch()?-13:-14),-r,r)}
 function golfWach(){GOLF.wach=performance.now()+(TAKTE.sparsam?20000:60000);GOLF.noetig=true}
 /* Beim Lesen steht das Wasser still, im Regal läuft es eine Minute nach der letzten Berührung aus */
-function golfTakt(){if(!GOLF.bereit||!PULT.an)return;requestAnimationFrame(golfTakt);const j=performance.now();if(GOLF.gang&&GOLF.gang.t>=0){golfGangTakt(j);return}const da=istDa()&&!document.hidden,ruhig=GOLF.starr||matchMedia('(prefers-reduced-motion: reduce)').matches,rest=PULT.seite==='regal'&&da&&!ruhig&&golfMeer()?klemm((GOLF.wach-j)/3000):0,zieht=Math.abs(GOLF.soll-GOLF.dreh)>.0004;
- if(!GOLF.noetig&&!zieht&&rest<=0){GOLF.alt=0;return}const fps=zieht?60:TAKTE.sparsam?15:30;if(!GOLF.noetig&&j-GOLF.letzt<1000/fps-4)return;const dt=GOLF.alt?Math.min(.1,(j-GOLF.alt)/1000):0;GOLF.alt=GOLF.letzt=j;GOLF.noetig=false;GOLF.zeit+=dt*rest;GOLF.dreh+=(GOLF.soll-GOLF.dreh)*(ruhig?1:1-Math.exp(-dt*7));golfBild()}
-function golfGangTakt(j){const G=GOLF.gang,dt=GOLF.alt?Math.min(.05,(j-GOLF.alt)/1000):0;GOLF.alt=GOLF.letzt=j;G.t+=dt;GOLF.zeit+=dt;const w=x=>x*x*(3-2*x),a=klemm(G.t/G.dreht,0,1),b=klemm((G.t-G.dreht)/2.6,0,1);if(b>=1){golfDa();return}GOLF.dreh=GOLF.soll=b>0?G.d1+(G.d2-G.d1)*w(b):G.d0+(G.d1-G.d0)*w(a);golfBild(b>0?w(b):0,G.w0*(1-w(a)))}
-/* s = Stand auf dem Weg 0…1 beim Gehen; w = Seitenschritt */
-function golfBild(s=0,sw){const g=GOLF.g,c=GOLF.c,dp=Math.min(devicePixelRatio||1,[1,1.25,1.75,2][GRAFIK.stufe]*(TAKTE.sparsam?.8:1)),w=Math.round(innerWidth*dp),h=Math.round(innerHeight*dp);if(c.width!==w||c.height!==h){c.width=w;c.height=h}g.viewport(0,0,w,h);
- const G=s>0&&GOLF.gang,u=G?GOLF.v:GOLF.u,E=golfEinheit,ort=o=>{for(let i=0;i<3;i++)g.uniform1i(u['h'+i],E[(i&&!GOLF.rund?'a0':o+i)])};g.useProgram(u.p);g.uniform2f(u.bild,w,h);g.uniform4f(u.blick,GOLF.dreh,golfWeit(),golfHorizont(),G?0:sw===undefined?golfSchritt():sw);g.uniform1f(u.zeit,GOLF.zeit+40);g.uniform1f(u.an,1);g.uniform1f(u.abstand,GORTE[GOLF.ort].ab);GOLF.bilder++;
- if(!G){g.disable(g.DEPTH_TEST);g.disable(g.BLEND);g.uniform1i(u.modus,0);ort(GOLF.ort);g.drawArrays(g.TRIANGLES,0,3);return}
- const A=GORTE[G.von],B=GORTE[G.nach],n=512*119*6,ax=A.x+(B.x-A.x)*s,az=A.z+(B.z-A.z)*s,x=klemm((s-.25)/.5,0,1),netz=(u,o,nur)=>{g.useProgram(u.p);g.uniform2f(u.bild,w,h);g.uniform4f(u.blick,GOLF.dreh,golfWeit(),golfHorizont(),0);g.uniform2f(u.auge,ax,az);g.uniform1i(u.tief,E[o+'t']);g.uniform2f(u.stand,GORTE[o].x,GORTE[o].z);g.uniform1f(u.nur,nur)},
-  raum=(o,m,nur)=>{g.colorMask(false,false,false,false);netz(GOLF.t,o,nur);g.drawArrays(g.TRIANGLES,0,n);g.colorMask(true,true,true,true);netz(u,o,nur);ort(o);g.uniform1f(u.misch,m);g.uniform2f(u.ziel,GORTE[G.nach].x-GORTE[o].x,GORTE[G.nach].z-GORTE[o].z);g.uniform1i(u.modus,1);g.drawArrays(g.TRIANGLES,0,n)};
- g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.disable(g.BLEND);g.depthMask(false);ort(G.nach);netz(u,G.nach,2);g.uniform1i(u.modus,2);g.drawArrays(g.TRIANGLES,0,3);g.depthMask(true);
- raum(G.nach,1,0);g.clear(g.DEPTH_BUFFER_BIT);g.enable(g.BLEND);g.blendFuncSeparate(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA,g.ZERO,g.ONE);raum(G.von,1-x*x*(3-2*x),1);g.disable(g.BLEND)}
-function golfBedienen(P){let x0=null,s0=0,weg=0;P.addEventListener('pointerdown',e=>{golfWach();if(!GOLF.bereit||GOLF.gang||e.target.closest('.pub,.pur,.pua,button,header'))return;x0=e.clientX;s0=GOLF.soll;weg=0;P.setPointerCapture(e.pointerId)});
- P.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&PULT.seite==='regal'&&GOLF.wach-performance.now()<30000)GOLF.wach=Math.max(GOLF.wach,performance.now()+30000);if(x0===null)return;weg=Math.max(weg,Math.abs(e.clientX-x0));if(weg>8)P.classList.add('zieht');const r=golfRand();GOLF.soll=klemm(s0-(e.clientX-x0)/innerWidth*2*Math.atan(golfWeit())*1.15,-r,r);golfWach()});
+function golfTakt(){if(!GOLF.bereit||!PULT.an)return;requestAnimationFrame(golfTakt);const j=performance.now();if(GOLF.gang&&GOLF.gang.steht)return;if(GOLF.gang&&GOLF.gang.t>=0){golfGangTakt(j);return}const da=istDa()&&!document.hidden,ruhig=GOLF.starr||matchMedia('(prefers-reduced-motion: reduce)').matches,rest=PULT.seite==='regal'&&da&&!ruhig&&golfMeer()?klemm((GOLF.wach-j)/3000):0,zieht=Math.abs(GOLF.soll-GOLF.dreh)+Math.abs(GOLF.neigsoll-GOLF.neig)>.0004;
+ if(!GOLF.noetig&&!zieht&&rest<=0){GOLF.alt=0;return}const fps=zieht?60:TAKTE.sparsam?15:30;if(!GOLF.noetig&&j-GOLF.letzt<1000/fps-4)return;const dt=GOLF.alt?Math.min(.1,(j-GOLF.alt)/1000):0;GOLF.alt=GOLF.letzt=j;GOLF.noetig=false;GOLF.zeit+=dt*rest;const f=ruhig?1:1-Math.exp(-dt*7);GOLF.dreh+=(GOLF.soll-GOLF.dreh)*f;GOLF.neig+=(GOLF.neigsoll-GOLF.neig)*f;golfBild()}
+/* Erst drehen (dabei gehen Rundbild und Ebenen unmerklich ineinander über), dann gehen, am Ziel wieder ins Rundbild */
+function golfGangTakt(j){const G=GOLF.gang,dt=GOLF.alt?Math.min(.05,(j-GOLF.alt)/1000):0;GOLF.alt=GOLF.letzt=j;G.t+=dt;GOLF.zeit+=dt;const w=x=>x*x*(3-2*x),a=klemm(G.t/G.dreht,0,1),b=klemm((G.t-G.dreht)/2.6,0,1);
+ GOLF.dreh=GOLF.soll=b>0?G.d1+(G.d2-G.d1)*w(b):G.d0+(G.d1-G.d0)*w(a);GOLF.neig=G.n0*(1-w(a));
+ if(b>0&&!G.halb){G.halb=true;golfRund(G.von).slice(0,3).forEach(golfFrei);/* schon entpacken, noch nicht hochladen */G.bilder=golfHolen([0,1,2].map(i=>G.nach+i));G.bilder.catch(()=>{})}
+ if(b>=1){if(!G.hol){G.hol=true;golfZiel(G)}if(G.da){G.auf=(G.auf||0)+dt/.35;if(G.auf>=1){golfDa();return}}}
+ golfBild(w(b),G.w0*(1-w(a)),b>=1?G.auf||0:b>0?0:1-w(klemm((a-.6)/.4,0,1)))}
+/* Rundbild mit Wasser; m<1 legt es durchscheinend über die Ebenen */
+function golfStand(w,h,ort,sw,m,modus){const g=GOLF.g,u=GOLF.u;g.useProgram(u.p);g.disable(g.DEPTH_TEST);if(m<1){g.enable(g.BLEND);g.blendFuncSeparate(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA,g.ZERO,g.ONE)}else g.disable(g.BLEND);
+ g.uniform2f(u.bild,w,h);g.uniform4f(u.blick,GOLF.dreh,golfWeit(),golfHorizont(),sw);g.uniform1f(u.nick,GOLF.neig);g.uniform1f(u.zeit,GOLF.zeit+40);g.uniform1f(u.an,1);g.uniform1f(u.misch,m);g.uniform1f(u.kappen,GOLF.rund?1:0);g.uniform1f(u.abstand,GORTE[ort].ab);g.uniform1i(u.modus,modus);
+ golfBinde('ferne','ferne');golfBinde('wellen','wellen');if(!modus){for(let i=0;i<3;i++)golfBinde('h'+i,i&&!GOLF.rund?'a0':ort+i);golfBinde('h3',GOLF.rund?ort+'o':'a0');golfBinde('h4',GOLF.rund?ort+'u':'a0')}g.drawArrays(g.TRIANGLES,0,3)}
+/* s = Stand auf dem Weg 0…1 beim Gehen; sw = Seitenschritt; m = Anteil des Rundbilds */
+function golfBild(s=0,sw=golfSchritt(),m=1){const g=GOLF.g,c=GOLF.c,dp=Math.min(devicePixelRatio||1,[1,1.25,1.75,2][GRAFIK.stufe]*(TAKTE.sparsam?.8:1)),w=Math.round(innerWidth*dp),h=Math.round(innerHeight*dp);if(c.width!==w||c.height!==h){c.width=w;c.height=h}g.viewport(0,0,w,h);GOLF.bilder++;
+ const G=GOLF.gang;if(m<1&&G){golfStand(w,h,G.von,0,1,2);golfNetze(w,h,G,s)}if(m>0)golfStand(w,h,G&&s>=1?G.nach:GOLF.ort,sw,m,0)}
+function golfNetze(w,h,G,s){const g=GOLF.g,u=GOLF.v,A=GORTE[G.von],B=GORTE[G.nach],ax=golfMische(A.x,B.x,s),az=golfMische(A.z,B.z,s),tisch=klemm((s-.4)/.3,0,1);
+ g.useProgram(u.p);g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.clear(g.DEPTH_BUFFER_BIT);g.enable(g.BLEND);g.blendFuncSeparate(g.ONE,g.ONE_MINUS_SRC_ALPHA,g.ZERO,g.ONE);
+ g.uniform2f(u.bild,w,h);g.uniform4f(u.blick,GOLF.dreh,golfWeit(),golfHorizont(),0);g.uniform1f(u.nick,GOLF.neig);g.uniform2f(u.auge,ax,az);
+ GWEG[G.von+G.nach].forEach(n=>{const wechsel=G.von==='c'&&n[1]==='V'&&n[0]!=='c',m=!wechsel?1:n==='bV'?tisch:tisch<1?1:0;if(m<=0)return;
+  const o=n[0]==='q'?{x:0,z:-11}:GORTE[n[0]],R=n[1]==='R',N=VILLAGANG.netz[n],l=VILLAGANG.lage[R?n+0:n];golfBinde('h0',R?n+0:n);golfBinde('h1',R?n+1:n);golfBinde('h3',R?n[0]+'o':n);golfBinde('h4',R?n[0]+'u':n);golfBinde('tief',n+'t');
+  g.uniform1i(u.art,R?0:'VT'.includes(n[1])?2:n==='aD'?3:1);g.uniform4f(u.lage,...l);g.uniform2i(u.netz,...N);g.uniform2f(u.stand,o.x,o.z);g.uniform1f(u.misch,m);/* Wand und Türrahmen gehören beiden Räumen: der verlassene liegt eine Spur weiter vorn */g.uniform1f(u.nah,n[0]===G.von||wechsel&&n==='bV'?1.02:1);
+  g.drawArrays(g.TRIANGLES,0,N[0]*(R?N[1]-1:N[1])*6)});g.disable(g.BLEND);g.disable(g.DEPTH_TEST)}
+function golfBedienen(P){let x0=null,y0=0,s0=0,n0=0,weg=0;P.addEventListener('pointerdown',e=>{golfWach();if(!GOLF.bereit||GOLF.gang||e.target.closest('.pub,.pur,.pua,button,header'))return;x0=e.clientX;y0=e.clientY;s0=GOLF.soll;n0=GOLF.neigsoll;weg=0;P.setPointerCapture(e.pointerId)});
+ P.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&PULT.seite==='regal'&&GOLF.wach-performance.now()<30000)GOLF.wach=Math.max(GOLF.wach,performance.now()+30000);if(x0===null)return;weg=Math.max(weg,Math.abs(e.clientX-x0),Math.abs(e.clientY-y0));if(weg>8)P.classList.add('zieht');const r=golfRand();GOLF.soll=klemm(s0-(e.clientX-x0)/innerWidth*2*Math.atan(golfWeit())*1.15,-r,r);if(GOLF.rund)GOLF.neigsoll=klemm(n0+(e.clientY-y0)/innerHeight*2*Math.atan(golfWeit()*innerHeight/innerWidth)*1.15,-GNEIG,GNEIG);golfWach()});
 /* Tippen auf die Tür: hindurchgehen */
- P.addEventListener('pointerup',e=>{if(x0===null||weg>8||!GOLF.rund||PULT.seite!=='regal')return;const wt=golfWeit(),az=GOLF.dreh+Math.atan((e.clientX/innerWidth*2-1)*wt),el=((1-e.clientY/innerHeight)-golfHorizont())*2*wt*innerHeight/innerWidth;
+ P.addEventListener('pointerup',e=>{if(x0===null||weg>8||!GOLF.rund||PULT.seite!=='regal')return;const [az,el]=golfRicht(e.clientX,e.clientY);
   if(el>-.42&&el<.36)for(const n of GORTE[GOLF.ort].weg)if(Math.abs(nahe(0,az-(GORTE[n].z<GORTE[GOLF.ort].z?Math.PI:0)))<GTUER[GOLF.ort+n]){golfGehen(n);return}});
  for(const n of ['pointerup','pointercancel'])P.addEventListener(n,()=>{x0=null;P.classList.remove('zieht')});
  addEventListener('resize',()=>{if(!GOLF.bereit)return;const r=golfRand();GOLF.soll=klemm(GOLF.soll,-r,r);GOLF.noetig=true});addEventListener('focus',()=>{if(GOLF.bereit)golfWach()})}
