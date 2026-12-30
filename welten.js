@@ -14,14 +14,18 @@ const WELTEN={
   nach:'hoehledaten.js hoehle.js grotte.js nische.js eingang.js hoehlewelt.js foto.js kalender.js duell.js tasten.js'},
  labor:{name:'Labor am Ende der Zeit',text:'Eine Halle vor einem schwarzen Loch. Je mehr du kannst, desto mehr Zeitfäden leuchten.',bild:'welt-labor.webp',
   vor:'babylon.js',
-  nach:'labordaten.js labor.js laborwelt.js foto.js kalender.js duell.js tasten.js'}};
+  nach:'labordaten.js labor.js laborwelt.js foto.js kalender.js duell.js tasten.js'},
+ villa:{name:'Römische Villa',text:'Säulenhalle, Bibliothek und Atrium über dem Golf von Neapel. Deine Fächer wachsen als Mosaike, Stein für Stein.',bild:'welt-villa.webp',
+  spaeter:'villaneu.js villasturm.js',
+  vor:'golfbilder.js',
+  nach:'villawelt.js foto.js kalender.js duell.js tasten.js'}};
 const WELTKEY='lernraum_welt',gibtWelt=k=>typeof k==='string'&&Object.hasOwn(WELTEN,k);
 /* ?welt=… geht vor (Tests, Verweise) und wird nicht gemerkt. Wer LearningSpace schon vor den Themenwelten benutzt hat, bleibt ungefragt im Raumschiff. '' = noch nicht gewählt */
 const WELTWAHL=(()=>{const u=new URLSearchParams(location.search).get('welt');if(gibtWelt(u))return u;
  try{const k=localStorage.getItem(WELTKEY);if(gibtWelt(k))return k;return localStorage.getItem('lernraum_v1')||localStorage.getItem('lernraum_grafik')?'schiff':''}catch(_){return ''}})();
 if(WELTWAHL)document.body.classList.add('w-'+WELTWAHL);
-/* Text je Welt; ohne eigenen Text nimmt das Labor den der Höhle */
-const jeWelt=(schiff,hoehle='',labor=hoehle)=>WELTWAHL==='hoehle'?hoehle:WELTWAHL==='labor'?labor:schiff;
+/* Text je Welt; ohne eigenen Text nimmt das Labor den der Höhle, die Villa den des Labors */
+const jeWelt=(schiff,hoehle='',labor=hoehle,villa=labor)=>({hoehle,labor,villa})[WELTWAHL]??schiff;
 /* beim Einlesen der Seite, damit die Reihenfolge fest bleibt; WELTFEHLER = nicht geladene Dateien */
 const WELTFEHLER=[];
 function weltSkripte(teil){if(WELTWAHL)document.write(WELTEN[WELTWAHL][teil].split(' ').map(d=>'<script src="'+d+'" onerror="WELTFEHLER.push(this.src)"><\/script>').join(''))}

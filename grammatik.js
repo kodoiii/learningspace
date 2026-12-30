@@ -3,9 +3,9 @@
    Formen, Sätze und Aufgaben: formen.js. Fortschritt: LR.daten.gram (gramRein in kern.js). Seiten des Lesepults: „regal“ in der Bibliothek, „gthema“, „gueb“. */
 'use strict';
 const GRA={sp:null,r:0,t:null,wort:0,zu:false,R:null},gStandAlle=()=>LR.daten.gram=LR.daten.gram||{};
-const gBiblio=()=>GOLF.ort==='b'||!!PULT.biblio;
+const gBiblio=()=>!PULT.lese&&(GOLF.ort==='b'||!!PULT.biblio);/* PULT.lese: Texte trotz Bibliothek (Villa als Welt) */
 const gSatz=s=>esc(s).replace(/\*([^*]+)\*/g,'<b>$1</b>').replace('___','<b class="lue">______</b>');
-function gHin(){if(GOLF.rund&&!GOLF.gang&&GORTE[GOLF.ort].weg.includes('b'))golfGehen('b');else{PULT.biblio=true;pMalen(true)}}
+function gHin(){PULT.lese=false;if(GOLF.ort!=='b'&&GOLF.rund&&!GOLF.gang&&GORTE[GOLF.ort].weg.includes('b'))golfGehen('b');else{PULT.biblio=true;pMalen(true)}}
 const gSteine=(T,G=gStandAlle())=>'<div class="pum" title="Jeder Stein ist eine Form oder ein Satz" aria-hidden="true">'+T.z.map(z=>'<i class="z'+Math.min(3,frStein(G,T.id,z.id)[0])+'"></i>').join('')+'</div>';
 /* Sprache: zuletzt gewählt; beim ersten Mal Spanisch nur, wenn es Fragen in Spanisch gibt und nichts Lateinisches */
 const gFachDa=n=>LR.daten.fragen.some(q=>fachNorm(q.fach)===n),gSpanisch=()=>{if(GRA.sp===null){let w=null;try{w=localStorage.getItem('lernraum_grammatik')}catch(_){}GRA.sp=w?w==='es':gFachDa('spanisch')&&!gFachDa('latein')&&!pAnzahl()}return GRA.sp};
@@ -14,9 +14,9 @@ const gDran=()=>{const G=gStandAlle(),j=Date.now(),es=gSpanisch();return FRT.fil
 /* ---------- Regale ---------- */
 function gRegal(k){const G=gStandAlle(),n=gDran().length,es=gSpanisch(),r=GRA.r+(es?3:0);
  k.innerHTML='<div class="pub"><h1>Grammatikbibliothek</h1><div class="gtab gspr" role="group" aria-label="Sprache"><button data-s="la" aria-pressed="'+!es+'">Latein</button><button data-s="es" aria-pressed="'+es+'">Spanisch</button></div><p>Schlag Formen nach oder übe sie. Jeder Stein ist eine Form, die du lernst.</p>'+(n?'<div class="puf ghin"><button class="haupt" id="gdran">Wiederholen ('+n+')</button></div>':'')+'<div class="gtab" role="tablist">'+(es?['Zeiten','Modus','Sätze']:['Wörter','Verben','Sätze']).map((t,i)=>'<button role="tab" aria-selected="'+(i===GRA.r)+'" title="'+(es?ES_REGALE:FR_REGALE)[i]+'" data-r="'+i+'">'+t+'</button>').join('')+'</div>'+
-  FRT.filter(T=>T.r===r).map(T=>{const s=frStand(G,T);return '<div class="puc"><button class="auf" data-t="'+T.id+'"><b>'+T.t+'</b><span>'+(s.begonnen?Math.round(s.anteil*100)+' % sitzt'+(s.dran?', '+zaehl(s.dran,'Stein','Steine')+' wieder dran':''):'<i>'+T.n+'</i>')+'</span>'+(s.begonnen?gSteine(T,G):'')+'</button></div>'}).join('')+(GOLF.ort==='b'?'':'<div class="puf"><button id="gtext">Zu den Texten</button></div>')+'</div>';
+  FRT.filter(T=>T.r===r).map(T=>{const s=frStand(G,T);return '<div class="puc"><button class="auf" data-t="'+T.id+'"><b>'+T.t+'</b><span>'+(s.begonnen?Math.round(s.anteil*100)+' % sitzt'+(s.dran?', '+zaehl(s.dran,'Stein','Steine')+' wieder dran':''):'<i>'+T.n+'</i>')+'</span>'+(s.begonnen?gSteine(T,G):'')+'</button></div>'}).join('')+(GOLF.ort==='b'&&!VW?'':'<div class="puf"><button id="gtext">Zu den Texten</button></div>')+'</div>';
  k.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{gSprache(b.dataset.s==='es');const x=$('puk').querySelector('.gspr [aria-pressed=true]');if(x)x.focus({preventScroll:true})});k.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{GRA.r=+b.dataset.r;pMalen(true);const x=$('puk').querySelector('[aria-selected=true]');if(x)x.focus({preventScroll:true})});k.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>gThemaAuf(frThema(b.dataset.t)));
- if($('gdran'))$('gdran').onclick=()=>gRunde(null);if($('gtext'))$('gtext').onclick=()=>{PULT.biblio=false;pMalen(true)}}
+ if($('gdran'))$('gdran').onclick=()=>gRunde(null);if($('gtext'))$('gtext').onclick=()=>{PULT.biblio=false;PULT.lese=VW;pMalen(true)}}
 /* ---------- Rolle: Regeln und Tafeln ---------- */
 function gThemaAuf(T){GRA.t=T;GRA.wort=0;GRA.zu=false;PULT.seite='gthema';pMalen(true)}
 const gForm=(F,alle)=>F?(alle?F:F.slice(0,1)).map(f=>{const t=f.split('|');return t.length===3?esc(t[0])+'<i>'+esc(t[1])+'</i><b>'+esc(t[2])+'</b>':esc(t[0])+(t[1]?'<b>'+esc(t[1])+'</b>':'')}).join(' / '):'–';
