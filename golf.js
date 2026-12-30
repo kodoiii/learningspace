@@ -130,7 +130,7 @@ async function golfGehen(nach){const von=GOLF.ort;if(!GOLF.rund||GOLF.gang||!GOR
 const nahe=(x,z)=>z+Math.round((x-z)/TAU)*TAU;
 /* Das Rundbild des Ziels kommt erst in den Grafikspeicher, wenn das alte weg ist */
 async function golfZiel(G){const lauf=GOLF.lauf,N=[0,1,2].map(i=>G.nach+i);try{G.bilder=G.bilder||golfHolen(N);const B=await G.bilder;for(let i=0;i<3;i++){if(lauf!==GOLF.lauf||!GOLF.g)return;golfTex(N[i],B[i]);await new Promise(r=>setTimeout(r,8))}if(lauf===GOLF.lauf)G.da=true}catch(f){console.warn('Villa',f);if(lauf===GOLF.lauf)golfOhne(f&&f.message||f)}}
-function golfDa(){const G=GOLF.gang;for(const n of [...golfEbenen(G.von,G.nach),...golfRund(G.von)])golfFrei(n);GOLF.neig=GOLF.neigsoll=0;GOLF.ort=G.nach;GOLF.dreh=GOLF.soll=G.d2;GOLF.gang=null;GOLF.noetig=true;$('pult').classList.remove('geht');golfWach();golfKnopf()}
+function golfDa(){const G=GOLF.gang;for(const n of [...golfEbenen(G.von,G.nach),...golfRund(G.von)])golfFrei(n);GOLF.neig=GOLF.neigsoll=0;GOLF.ort=G.nach;GOLF.dreh=GOLF.soll=G.d2;GOLF.gang=null;GOLF.noetig=true;/* in der Bibliothek liegen die Grammatikrollen, sonst die Texte */PULT.biblio=false;if(PULT.seite==='regal')pMalen(true);$('pult').classList.remove('geht');golfWach();golfKnopf()}
 const golfSchritt=()=>{const o=GORTE[GOLF.ort];return o.sch*Math.sin(GOLF.dreh-o.blick())};
 /* Wasser im Blick? Sonst muss nichts laufen */
 const golfMeer=()=>{const h=golfHorizont(),k=2*golfWeit()*innerHeight/innerWidth;return GOLF.neig-Math.atan(h*k)<.01&&GOLF.neig+Math.atan((1-h)*k)>-.4&&Math.abs(nahe(0,GOLF.dreh))-Math.atan(golfWeit())<GORTE[GOLF.ort].meer};

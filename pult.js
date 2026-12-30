@@ -4,12 +4,10 @@
    Texte kommen über den Chatbot (Foto der Buchseite), Format in pultAuftrag, gelesen von pultLesen. Sie liegen in LR.daten.texte, gelten beim Laden als fremd (texteRein) und kommen nie in Dateien zum Weitergeben, nur in die eigene Sicherung.
    Solange das Pult offen ist, steht die 3D-Szene still (takt in welt.js). */
 'use strict';
-const PULT={an:false,t:null,s:0,phase:0,wort:-1,seite:'regal'},PGRENZE={texte:60,saetze:60,woerter:60,satz:1500,feld:200},WIEDER=[2,5,12,30];
+const PULT={an:false,t:null,s:0,phase:0,wort:-1,seite:'regal'},WIEDER=[2,5,12,30];
 const ROLLEN={P:['Prädikat','#a3372b'],S:['Subjekt','#1f5f8b'],A:['Akkusativobjekt','#2f7a4a'],D:['Dativobjekt','#8a5a12'],T:['gehört zu','#7a4a8f'],X:['','#6b5c48']};
-const pTexte=()=>LR.daten.texte=LR.daten.texte||[];
+const pTexte=()=>LR.daten.texte||(LR.daten.texte=[]),pAnzahl=()=>(LR.daten.texte||[]).length;/* nur zählen legt nichts an */
 const pFach=()=>{const o=faecherListe().find(o=>fachNorm(o.fach)==='latein');return o?o.fach:'Latein'};
-/* Wörter eines Satzes mit den Zeichen davor und danach */
-function pWoerter(l){const W=[],re=/\p{L}[\p{L}\p{M}]*/gu;let m,ende=0;while(m=re.exec(l)){W.push({vor:l.slice(ende,m.index),w:m[0]});ende=m.index+m[0].length}return {W,rest:l.slice(ende)}}
 const pWort=(s,i)=>{const [g,f,b,r]=(s.w[i]||'').split('|');return s.w[i]?{g:g||'',f:f||'',b:b||'',r:r||''}:null};
 const pSetz=(str,i,z)=>str.slice(0,i)+z+str.slice(i+1);
 /* Rolle: {k, zu: Nummer des Bezugsworts oder -1} */
@@ -17,16 +15,6 @@ function pRolle(s,W,i){const o=pWort(s,i);if(!o||!o.r)return {k:'X',zu:-1};const
  if(m){const z=latNorm(m[1]);let best=-1;W.forEach((x,j)=>{if(j!==i&&latNorm(x.w)===z&&(best<0||Math.abs(j-i)<Math.abs(best-i)))best=j});if(best>=0&&!/^(pr[äa]dikat|subjekt)\b/.test(r))return {k:'T',zu:best}}
  return {k:/^pr[äa]dikat(?!s)/.test(r)?'P':/^subjekt/.test(r)?'S':/^(akkusativ-?|direktes )objekt/.test(r)?'A':/^(dativ-?|indirektes )objekt/.test(r)?'D':'X',zu:-1}}
 const pHat=(o,n)=>o&&(n===2?latKasus(o.f)||/\b[123]\s*\.?\s*p/i.test(o.f):o.b);
-
-/* ---------- Gespeichertes prüfen ---------- */
-function texteRein(T,j=Date.now()){const L=[];if(!Array.isArray(T))return L;const ids=new Set();
- for(const t of T.slice(0,PGRENZE.texte)){if(!istObjekt(t)||!Array.isArray(t.s))continue;const titel=feldText(t.titel,GRENZE.name,nameRein);if(!titel)continue;let id=typeof t.id==='string'&&/^[a-z0-9]{1,16}$/.test(t.id)?t.id:kennung(titel);if(ids.has(id))continue;ids.add(id);
-  const o={id,titel,s:[],m:ganz(t.m,0,1000),wieder:ganz(t.wieder,0,j+400*864e5),hilfen:(Array.isArray(t.hilfen)?t.hilfen:[]).slice(-50).map(x=>ganz(x,0,1e4))};
-  for(const s of t.s.slice(0,PGRENZE.saetze)){if(!istObjekt(s))continue;const l=feldText(s.l,PGRENZE.satz),u=feldText(s.u,PGRENZE.satz*2);if(!l||u===null)continue;const n=pWoerter(l).W.length;if(!n||n>PGRENZE.woerter)continue;
-   const w=[];for(let i=0;i<n;i++){const x=Array.isArray(s.w)?feldText(s.w[i],PGRENZE.feld*4+3,q=>textRein(q).replace(/\n/g,' ')):'';w.push(x&&x.split('|').length===4?x:'')}
-   const T2=[];for(const p of (Array.isArray(s.t)?s.t:[]).slice(0,20)){if(!Array.isArray(p))continue;const a=feldText(p[0],PGRENZE.satz),b=feldText(p[1],PGRENZE.satz);if(a&&b)T2.push([a,b])}
-   const zf=(x,re)=>typeof x==='string'&&x.length===n&&re.test(x)?x:'0'.repeat(n);o.s.push({l,u,t:T2,w,z:ganz(s.z,0,3),e:feldText(s.e,PGRENZE.satz*2)||'',h:zf(s.h,/^[0-3]*$/),p:zf(s.p,/^[01]*$/)})}
-  if(o.s.length)L.push(o)}return L}
 
 /* ---------- Antwort des Chatbots lesen ---------- */
 function pultLesen(text){const Z=textRein(String(text).slice(0,GRENZE.datei)).split('\n'),erg={titel:'',s:[],warn:[]};let s=null,ohne=0;
@@ -74,19 +62,19 @@ function pultNeu(W){W=W||{k:'quelle',quelle:'',text:'',antw:''};const geh=k=>{W.
    f();ein.oninput=f;ti.oninput=()=>{eigen=true};einKnopfAn(ein);fokus(ein);go.onclick=()=>{const alt=JSON.stringify(pTexte()),t=pultAufnehmen(erg,ti.value.trim());if(!t){$('pm').textContent='Mehr als '+PGRENZE.texte+' Texte gehen nicht. Entferne zuerst einen.';return}if(!speichern()){LR.daten.texte=JSON.parse(alt);$('pm').textContent='Dafür ist auf diesem Gerät zu wenig Speicherplatz.';return}dlgZu();pultText(t)}}})}
 
 /* ---------- Öffnen und schließen ---------- */
-function pultAuf(){if(PULT.an||LR.runde||!$('dlg').hidden||unterwegs())return;if(CREW.an){toast('Einen Moment, du hast gerade Besuch.');return}pultBauen();PULT.an=true;document.body.classList.add('pult');$('pult').hidden=false;brumm();PULT.seite='regal';PULT.t=null;pMalen();golfAuf()}
+function pultAuf(){if(PULT.an||LR.runde||!$('dlg').hidden||unterwegs())return;if(CREW.an){toast('Einen Moment, du hast gerade Besuch.');return}pultBauen();PULT.an=true;document.body.classList.add('pult');$('pult').hidden=false;brumm();PULT.seite='regal';PULT.t=null;PULT.biblio=false;pMalen();golfAuf()}
 function pultZu(){if(!PULT.an)return;golfZu();pMerken();speichern();PULT.an=false;document.body.classList.remove('pult');$('pult').hidden=true;$('puk').innerHTML='';tAlt=performance.now();TAKTE.wach=tAlt+1200;brumm();feldMalen()}
-function pultZurueck(){if(PULT.seite==='regal')pultZu();else{pMerken();speichern();if(PULT.seite==='text'||PULT.seite==='wieder'){PULT.seite='regal';PULT.t=null}else PULT.seite='text';pMalen()}}
+function pultZurueck(){if(PULT.seite==='regal')pultZu();else if(/^g/.test(PULT.seite))gZurueck();else{pMerken();speichern();if(PULT.seite==='text'||PULT.seite==='wieder'){PULT.seite='regal';PULT.t=null}else PULT.seite='text';pMalen()}}
 function pMerken(){const e=$('pueb');if(e&&PULT.t)PULT.t.s[PULT.s].e=textRein(e.value).slice(0,PGRENZE.satz*2)}
 function pultText(t){PULT.t=t;PULT.seite='text';const i=t.s.findIndex(s=>s.z<3);PULT.fertig=i<0;pSatz(i<0?0:i)}
 function pSatz(i,phase){pMerken();const s=PULT.t.s[i];PULT.s=i;PULT.phase=phase!=null?phase:s.z>=3?3:s.z;PULT.wort=-1;PULT.bau=null;pMalen(true)}
-function pMalen(oben){const k=$('puk');golfWach();k.className=PULT.seite;({regal:pRegal,text:pText,ueben:pUeben,wieder:pWieder})[PULT.seite](k);$('puz').textContent=PULT.seite==='regal'?jeWelt('Zum Schiff','Zur Höhle'):PULT.seite==='ueben'?'Zum Text':'Alle Texte';golfKnopf();if(oben){const a=k.querySelector('.pua');if(a)a.scrollTop=0;if(innerWidth<800)k.scrollTop=0}}
+function pMalen(oben){const k=$('puk');golfWach();k.className=PULT.seite;({regal:gBiblio()?gRegal:pRegal,text:pText,ueben:pUeben,wieder:pWieder,gthema:gThema,gueb:gUeb})[PULT.seite](k);$('pult').querySelector('header b').textContent=/^g/.test(PULT.seite)?'Grammatik':'Lesepult';$('puz').textContent=PULT.seite==='regal'?jeWelt('Zum Schiff','Zur Höhle','Zum Labor'):PULT.seite==='ueben'?'Zum Text':/^g/.test(PULT.seite)?gZurText():'Alle Texte';golfKnopf();if(oben){const a=k.querySelector('.pua');if(a)a.scrollTop=0;if(innerWidth<800)k.scrollTop=0}}
 const pMosaik=t=>'<div class="pum" title="Jeder Stein ist ein Satz" aria-hidden="true">'+t.s.map(s=>'<i class="z'+s.z+'"></i>').join('')+'</div>';
 const pOffen=t=>pAufgaben(t).length;
 
 /* ---------- Regal ---------- */
 function pRegal(k){const j=Date.now(),L=pTexte();k.innerHTML='<div class="pub"><h1>Lesepult</h1><p>Hier liest du lateinische Texte, Satz für Satz.</p>'+L.map((t,i)=>{const n=t.s.filter(s=>s.z>=3).length,f=n===t.s.length,d=f&&t.wieder<=j;return '<div class="puc" data-i="'+i+'"><button class="auf"><b>'+esc(t.titel)+'</b><span>'+(f?d?'Zeit zum Wiederlesen':'Gelesen, wieder dran '+tageText(Math.max(1,Math.ceil((t.wieder-j)/864e5))):n+' von '+zaehl(t.s.length,'Satz','Sätzen'))+'</span>'+pMosaik(t)+'</button><button class="weg" aria-label="'+esc(t.titel)+' entfernen" title="Entfernen">✕</button></div>'}).join('')+
-  '<div class="puf"><button class="haupt" id="puneu">Neuer Text von einer Buchseite</button>'+(L.some(t=>t.titel==='Brot für alle')?'':'<button id="pubsp">Beispiel: Brot für alle</button>')+'</div></div>';
+  '<div class="puf"><button class="haupt" id="puneu">Neuer Text von einer Buchseite</button>'+(L.some(t=>t.titel==='Brot für alle')?'':'<button id="pubsp">Beispiel: Brot für alle</button>')+'<button id="pugram">Grammatikbibliothek</button></div></div>';$('pugram').onclick=gHin;
  k.querySelectorAll('.puc').forEach(c=>{const t=L[+c.dataset.i];c.querySelector('.auf').onclick=()=>{if(t.s.every(s=>s.z>=3)&&t.wieder<=Date.now())pultWieder(t);else pultText(t)};c.querySelector('.weg').onclick=()=>frage('Den Text „'+t.titel+'“ mit deinen Übersetzungen entfernen?','Entfernen',()=>{LR.daten.texte=pTexte().filter(x=>x!==t);speichern();pMalen()})});
  $('puneu').onclick=()=>pultNeu();if($('pubsp'))$('pubsp').onclick=()=>{const t=pultAufnehmen(pultLesen(PULT_BEISPIEL));if(!t){toast('Mehr als '+PGRENZE.texte+' Texte gehen nicht.',true);return}speichern();pultText(t)}}
 

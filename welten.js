@@ -10,14 +10,17 @@ const WELTEN={
   nach:'raum.js cockpit.js sitz.js crew.js drohnenfragen.js drohne.js foto.js kalender.js duell.js tasten.js planeten.js gegner.js himmel.js flug.js system.js planetnah.js mission.js sonden.js stationen.js vorbei.js huygens.js umlauf.js welt.js'},
  hoehle:{name:'Die Höhle',text:'Ein Labor tief im Fels. Deine Fächer leuchten auf der großen Schirmwand.',bild:'welt-hoehle.webp',
   vor:'babylon.js',
-  nach:'hoehledaten.js hoehle.js hoehlewelt.js foto.js kalender.js duell.js tasten.js'}};
+  nach:'hoehledaten.js hoehle.js hoehlewelt.js foto.js kalender.js duell.js tasten.js'},
+ labor:{name:'Labor am Ende der Zeit',text:'Eine Halle vor einem schwarzen Loch. Je mehr du kannst, desto mehr Zeitfäden leuchten.',bild:'welt-labor.webp',
+  vor:'babylon.js',
+  nach:'labordaten.js labor.js laborwelt.js foto.js kalender.js duell.js tasten.js'}};
 const WELTKEY='lernraum_welt',gibtWelt=k=>typeof k==='string'&&Object.hasOwn(WELTEN,k);
 /* ?welt=… geht vor (Tests, Verweise) und wird nicht gemerkt. Wer LearningSpace schon vor den Themenwelten benutzt hat, bleibt ungefragt im Raumschiff. '' = noch nicht gewählt */
 const WELTWAHL=(()=>{const u=new URLSearchParams(location.search).get('welt');if(gibtWelt(u))return u;
  try{const k=localStorage.getItem(WELTKEY);if(gibtWelt(k))return k;return localStorage.getItem('lernraum_v1')||localStorage.getItem('lernraum_grafik')?'schiff':''}catch(_){return ''}})();
 if(WELTWAHL)document.body.classList.add('w-'+WELTWAHL);
-/* Text je Welt */
-const jeWelt=(schiff,hoehle='')=>WELTWAHL==='hoehle'?hoehle:schiff;
+/* Text je Welt; ohne eigenen Text nimmt das Labor den der Höhle */
+const jeWelt=(schiff,hoehle='',labor=hoehle)=>WELTWAHL==='hoehle'?hoehle:WELTWAHL==='labor'?labor:schiff;
 /* beim Einlesen der Seite, damit die Reihenfolge fest bleibt; WELTFEHLER = nicht geladene Dateien */
 const WELTFEHLER=[];
 function weltSkripte(teil){if(WELTWAHL)document.write(WELTEN[WELTWAHL][teil].split(' ').map(d=>'<script src="'+d+'" onerror="WELTFEHLER.push(this.src)"><\/script>').join(''))}
