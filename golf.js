@@ -15,7 +15,7 @@ vec3 nlin(vec3 c){c=min(c,.965);return -log(1.-pow(c,vec3(2.2)))/.092;}vec3 nton
 vec4 anbringen(vec4 v,float az,float el){if(neu==0)return v;az=mod(az+3.14159265,6.2831853)-3.14159265;float g=degrees(az),h=degrees(el),s=az<0.?-1.:1.;vec3 d=vec3(sin(az)*cos(el),sin(el),cos(az)*cos(el));
  vec2 p=vec2((g-s*nw.y)/(2.*nw.z)+.5,(ne.y-h)/(ne.y-ne.x)),r=min(p,1.-p);float w=smoothstep(0.,.025,min(r.x,r.y));
  if(w>0.){vec4 a=s<0.?textureLod(pl,p,0.):textureLod(pr,p,0.);vec3 c=a.rgb;float t=nw.x/abs(d.x);vec2 q=vec2((-s*d.z*t+s*nf.x)/(2.*nf.y)+.5,(nf.w-1.65-d.y*t)/(nf.w-nf.z));
-  vec3 i=s<0.?textureLod(il,q,lod.x).rgb:textureLod(ir,q,lod.x).rgb;c=mix(c,nton(nlin(c)*pow(i,vec3(2.2))*(neu==1?3.:1.6)),clamp(a.a*2.-1.,0.,1.));v=mix(v,vec4(c,1.),w);}
+  vec3 i=s<0.?textureLod(il,q,lod.x).rgb:textureLod(ir,q,lod.x).rgb;c=mix(c,nton(nlin(c)*pow(i,vec3(2.2))*(neu==1?5.5:2.6)),clamp(a.a*2.-1.,0.,1.));v=mix(v,vec4(c,1.),w);}
  if(neu==1&&d.z<0.){p=vec2((g-s*${GKRANZ.m}.)/${2*GKRANZ.hb}.+.5,(${GKRANZ.e[1]}.-h)/${GKRANZ.e[1]-GKRANZ.e[0]}.);r=min(p,1.-p);w=smoothstep(0.,.03,min(r.x,r.y));if(w>0.)v=mix(v,vec4((s<0.?textureLod(kl,p,0.):textureLod(kq,p,0.)).rgb,1.),w);
   float t=${GKRANZ.d}./-d.z,x=d.x*t,y=1.65+d.y*t;vec2 q=vec2((abs(x)-2.75)/3.2,(2.6-y)/1.6);if(q==clamp(q,0.,1.)){q.x=x>0.?.5-q.x*.5:.5+q.x*.5;vec4 k=textureLod(kr,q,lod.y);if(k.a>.004)v.rgb=mix(v.rgb,nton(nlin(v.rrr)*2.9*pow(k.rgb/k.a,vec3(2.2))),k.a);}}
  return v;}`;

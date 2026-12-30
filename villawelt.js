@@ -41,7 +41,7 @@ function viGehe(o,s){const [,ort]=VIORTE[o],B=viBlicke(o);
  if(!GOLF.rund&&o!=='meer'||!VI.da&&['tafeln','erfolge','mosaike'].includes(o)){VI.wunsch=o;toast('Die Villa wird geladen …');return}VI.wunsch='';
  /* zum ersten Mal: bei den Mosaiken auf die Seite des gewählten Fachs, sonst links */
  s=s??(VI.o===o?(VI.s+1)%B.length:o==='mosaike'?viSeite():0);VI.s=s%B.length;VI.o=o;viReise(ort,B[VI.s]);feldMalen();
- if(o==='bibliothek')try{if(!localStorage.getItem('lernraum_villa')){localStorage.setItem('lernraum_villa','1');toast(pcOder('Klick','Tipp')+' auf die Schriftrolle: Lesepult. Auf die Regale: Grammatik')}}catch(_){}}
+ if(o==='bibliothek')try{if(!localStorage.getItem('lernraum_villa')){localStorage.setItem('lernraum_villa','1');toast(pcOder('Klick','Tipp')+' auf die Schriftrolle: Lesepult. Auf die Regale: Grammatik',false,true)}}catch(_){}}
 function viReise(ort,z){if(GOLF.ort===ort){viDrehen(z);return}if(GORTE[GOLF.ort].weg.includes(ort)){golfGehen(ort,z);return}
  /* durch die Bibliothek hindurch */VI.folge={ort,z};golfGehen('b',{dreh:ort==='c'?Math.PI:0,nah:1})}
 const viOrtName=()=>({a:'meer',b:'bibliothek',c:'mosaike'})[GOLF.ort];
@@ -128,7 +128,7 @@ const viSteine=art=>viSteine[art]=viSteine[art]||(()=>{const k=document.createEl
 function viMosaike(x,L){for(let i=0;i<4;i++){const f=L[i],X=(i%2)*600+60,Y=(i<2?0:1)*636+30;x.fillStyle='#8b8272';x.fillRect(X-12,Y-12,528,630);if(!f)continue;const [bunt,blass]=viSteine(viArt(f.n));x.drawImage(blass,X,Y);
   const voll=Math.floor(f.p/10),rest=f.p%10,s=50.4;if(voll)x.drawImage(bunt,0,504-voll*s,504,voll*s,X,Y+504-voll*s,504,voll*s);if(rest)x.drawImage(bunt,0,504-(voll+1)*s,rest*s,s,X,Y+504-(voll+1)*s,rest*s,s);
   if(f.p===100){x.strokeStyle='#ffd25e';x.lineWidth=6;x.strokeRect(X+3,Y+3,498,498)}
-  /* Band mit Namen; die Flamme steht über der Lampe rechts */const y=Y+504+6;x.fillStyle=f.an?'#6d2418':'#241e1b';x.fillRect(X-8,y,520,102);viText(x,f.leer?'leer':f.p+' %',X+380,y+64,f.leer?36:44,f.p===100?'#ffd25e':VF.matt,{wo:'right'});x.font='600 44px '+VISCHRIFT;viText(x,f.n,X+12,y+64,50,VF.hell,{breit:368-x.measureText(f.leer?'leer':f.p+' %').width-30});
+  /* Band mit Namen; die Flamme steht über der Lampe rechts */const y=Y+504+6;x.fillStyle=f.an?'#6d2418':'#241e1b';x.fillRect(X-8,y,520,102);viText(x,f.leer?'leer':f.p+' %',X+380,y+64,f.leer?42:56,f.p===100?'#ffd25e':VF.hell,{wo:'right'});x.font='600 '+(f.leer?42:56)+'px '+VISCHRIFT;viText(x,f.n,X+12,y+64,50,VF.hell,{breit:368-x.measureText(f.leer?'leer':f.p+' %').width-30});
   if(f.sieg){const m=X+252+204-39.6,u=y+72,g=x.createRadialGradient(m,u-16,2,m,u-16,74);g.addColorStop(0,'rgba(255,190,90,.75)');g.addColorStop(1,'rgba(255,150,50,0)');x.save();x.beginPath();x.rect(X-8,y,520,102);x.clip();x.fillStyle=g;x.fillRect(m-80,y,160,102);x.fillStyle='#ffc04a';x.beginPath();x.moveTo(m,u-52);x.quadraticCurveTo(m+17,u-18,m,u);x.quadraticCurveTo(m-17,u-18,m,u-52);x.fill();x.fillStyle='#fffbe6';x.beginPath();x.ellipse(m,u-14,5,12,0,0,7);x.fill();x.restore()}}}
 
 /* ---------- Lorbeerkränze: gemalt = erreicht, nur Umriss = offen ---------- */
@@ -136,8 +136,8 @@ function viMosaike(x,L){for(let i=0;i<4;i++){const f=L[i],X=(i%2)*600+60,Y=(i<2?
 const VIK=i=>{const j=i%7,o=j<4,S=[.39,1.07,2.13,2.81],d=i<7?o?S[3-j]:S[6-j]:o?S[j]:S[j-4];return [1024+(i<7?-1:1)*d*320,(o?.40:1.12)*320]};/* je zwei nebeneinander in einem roten Wandfeld */
 function viKraenze(x,E){E.forEach((da,i)=>{const [X,Y]=VIK(i),r=72,B=(n,f)=>{for(const s of [-1,1])for(let k=0;k<n;k++){const a=Math.PI/2+s*(.28+k*2.45/n),lx=X+r*Math.cos(a),ly=Y+r*Math.sin(a);for(const q of [-1,1]){x.beginPath();x.ellipse(lx+q*8*Math.cos(a),ly+q*8*Math.sin(a),16,5.4,a+s*(Math.PI/2+q*.5),0,7);f(q)}}};
   if(da){B(11,q=>{x.fillStyle=q>0?'#7f9a4c':'#58763a';x.fill()});x.strokeStyle='#b98f3c';x.lineWidth=3;x.beginPath();x.arc(X,Y,r,Math.PI/2+.25,Math.PI/2-.25+TAU);x.stroke();x.fillStyle='#d9b45c';x.beginPath();x.moveTo(X-4,Y+r);x.lineTo(X-26,Y+r+22);x.lineTo(X-12,Y+r+24);x.lineTo(X,Y+r+4);x.lineTo(X+12,Y+r+24);x.lineTo(X+26,Y+r+22);x.lineTo(X+4,Y+r);x.fill()}
-  else{x.strokeStyle='rgba(232,205,160,.42)';x.lineWidth=1.8;B(11,()=>x.stroke())}
-  const f=da?'#fff0c4':'rgba(240,220,180,.72)',T=VIKURZ[ERFOLGE[i][0]].split('|');viText(x,T[0],X,Y-3,T[0].length>7?23:28,f,{wo:'center',breit:118});viText(x,T[1],X,Y+24,22,f,{wo:'center',breit:112})})}
+  else{x.strokeStyle='rgba(250,228,186,.85)';x.lineWidth=2.4;B(11,()=>x.stroke())}
+  const f=da?'#fff0c4':'#fbeecb',T=VIKURZ[ERFOLGE[i][0]].split('|');viText(x,T[0],X,Y-3,T[0].length>7?25:30,f,{wo:'center',breit:112});viText(x,T[1],X,Y+25,25,f,{wo:'center',breit:98})})}
 
 /* ---------- golf.js: Bilder binden und Maße übergeben ---------- */
 function villaMalen(u,ort,gang){const g=GOLF.g,T=GOLF.tex,M=VI.da&&GNEU[ort];g.uniform1f(u.hell,GOLF.hell);if(u.sturm){g.uniform1f(u.sturm,T.hs?GOLF.sturm:GOLF.sturm);golfBinde('hs',T.hs?'hs':'a0')}g.uniform1i(u.neu,M?ort==='a'?1:2:0);if(!M)return;

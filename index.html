@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="lernraum-version" content="60 vom 30.12.2026">
+<meta name="lernraum-version" content="61 vom 30.12.2026">
 <meta name="lernraum-name" content="">
 <meta name="lernraum-web" content="1">
 <meta name="robots" content="noindex">
@@ -140,7 +140,7 @@ body.runde #kopf,body.runde #feld,body.himmel #kopf{display:none}body.himmel #fe
 #quiz{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);width:min(860px,calc(100% - 40px));max-height:calc(100% - 40px);display:flex;flex-direction:column}
 #quiz>.in{overflow:auto}
 #qkopf{position:absolute;top:0;left:62px;right:0;height:32px;display:flex;align-items:center;font:600 17px/32px var(--lc);letter-spacing:.8px;text-transform:uppercase;color:#000;padding-left:18px}
-#qkopf #qwo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#qkopf #qnr{margin-left:auto;margin-right:14px;padding-left:10px;white-space:nowrap}
+#qkopf #qwo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#quiz.boss #qkopf #qwo{display:flex;min-width:0}#qwo>span{white-space:pre;overflow:hidden;text-overflow:ellipsis}#qwo>span+span{flex:none}#qkopf #qnr{margin-left:auto;margin-right:14px;padding-left:10px;white-space:nowrap}
 #qkopf .x{height:32px;border-radius:0 16px 0 0;background:var(--g);border-left:6px solid #000;font-size:15px}
 #qfort{height:4px;background:#2b2938;margin:0 0 16px}
 #qfort div{height:100%;background:var(--f);width:0;transition:width .3s}
@@ -376,9 +376,12 @@ function dlgErfolge(){const s=spiel(),n=Object.values(s.tage).reduce((a,b)=>a+b,
  dlg('<h2>Erfolge</h2><div class="m">Level '+level(s.xp)+' · '+s.xp+' XP · '+n+(n===1?' Antwort':' Antworten')+' · '+serie()+(serie()===1?' Tag':' Tage')+' in Folge'+(bosse.length?' · Endgegner besiegt: '+bosse.map(esc).join(', '):'')+'</div><div class="erf">'+
   ERFOLGE.map(([id,i,t])=>'<div class="'+(s.erfolge[id]?'':'zu')+'"><b>'+i+'</b>'+esc(t)+(s.erfolge[id]?'<div class="m">'+s.erfolge[id].split('-').reverse().join('.')+'</div>':'')+'</div>').join('')+'</div><div class="zeile"><button class="haupt" id="dzu">OK</button></div>',()=>{$('dzu').onclick=dlgZu})}
 const TOASTS=[];
-function toast(t,schlecht){TOASTS.push([t,schlecht]);if(TOASTS.length===1)toastZeigen()}
+let toastUhr=0;
+/* hinweis: sagt, was man antippen kann; verschwindet, sobald das Lesepult offen ist (toastHinweisWeg) */
+function toast(t,schlecht,hinweis){TOASTS.push([t,schlecht,hinweis]);if(TOASTS.length===1)toastZeigen()}
+function toastHinweisWeg(){const vorn=TOASTS[0];for(let i=TOASTS.length;i--;)if(TOASTS[i][2])TOASTS.splice(i,1);if(vorn&&vorn[2]){clearTimeout(toastUhr);$('toast').style.display='none';toastZeigen()}}
 function toastZeigen(){const x=TOASTS[0];if(!x)return;const d=$('toast');d.textContent=PULT.an?x[0]:x[0].toUpperCase();d.style.background=x[1]?'var(--ro)':'';d.style.display='block';
- setTimeout(()=>{TOASTS.shift();d.style.display='none';setTimeout(toastZeigen,150)},TOASTS.length>1?1700:2600)}
+ toastUhr=setTimeout(()=>{TOASTS.shift();d.style.display='none';setTimeout(toastZeigen,150)},TOASTS.length>1?1700:2600)}
 
 /* ---------- Dialoge ---------- */
 function dlg(html,danach){$('dlgk').innerHTML=html;$('dlg').hidden=false;if(danach)danach()}
@@ -532,7 +535,7 @@ function frageZeigen(){const R=LR.runde,q=frageVon(R.liste[R.i]);if(!q){rundeEnd
  R.beantwortet=false;R.q=q;R.seit=performance.now();
  $('qwo').textContent=q.fach+' · '+q.thema+(q.unter?' · '+q.unter:'');$('qnr').textContent=(R.i+1)+' / '+R.liste.length;
  $('qfort').firstChild.style.width=(R.i/R.liste.length*100)+'%';
- if(R.boss){$('qwo').textContent=(innerWidth<=500?'':'Endgegner ')+q.fach+' · Schilde '+'■'.repeat(R.boss.leben)+'□'.repeat(3-R.boss.leben);$('qfort').firstChild.style.width=(R.boss.hp/R.boss.max*100)+'%'}
+ if(R.boss){/* wird es eng, kürzt sich der Name, die Schilde bleiben ganz */$('qwo').innerHTML='<span></span><span></span>';$('qwo').firstChild.textContent=(innerWidth<=500||innerHeight<=520?'':'Endgegner ')+q.fach;$('qwo').lastChild.textContent=' · Schilde '+'■'.repeat(R.boss.leben)+'□'.repeat(3-R.boss.leben);$('qfort').firstChild.style.width=(R.boss.hp/R.boss.max*100)+'%'}
  bildKlein();bildZeigen($('qbild'),q.b);{/* nächstes Bild schon holen */const n=frageVon(R.liste[R.i+1]);if(n&&n.b)bildUrl(n.b)}$('qtext').textContent=q.f;$('qinfo').innerHTML='';$('qfuss').innerHTML='';
  const k=WELT.kristalle.get(q.id);WELT.aktiv=k||null;
  if(!R.boss&&reise(q.fach))flieg();

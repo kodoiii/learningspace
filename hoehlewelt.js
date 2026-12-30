@@ -31,7 +31,7 @@ let hoWunsch='';
 function raumLaden(o){const R=HORAUM[o];if(R.G)return Promise.resolve();R.G='laedt';return new Promise(weiter=>{const s=document.createElement('script'),pech=e=>{if(e)console.error(e);R.G=null;if(hoWunsch===o){hoWunsch='';toast((R.artikel||'Die')+' '+R.n+' lässt sich gerade nicht laden'+(WEB?' – beim ersten Mal braucht es Internet':''),true)}weiter()};
  s.src=R.datei;s.onerror=()=>{s.remove();pech()};s.onload=()=>{try{const G=R.bauen();G.fertig.then(()=>{R.G=G;if(o==='grotte')hoStand.length=14;konsolenMalen();if(hoWunsch===o){hoWunsch='';if(!LR.runde&&!PULT.an)hoGehe(o)}weiter()},pech)}catch(e){pech(e)}};document.head.appendChild(s)})}
 function hoGehe(o){if(HORAUM[o]&&!hoDa(o)){hoWunsch=o;toast((HORAUM[o].artikel||'Die')+' '+HORAUM[o].n+' wird geladen …');raumLaden(o);return}hoWunsch='';HO.gehe(o);
- /* einmal zeigen, was man in der Lesenische antippen kann */if(o==='nische')try{if(!localStorage.getItem('lernraum_nische')){localStorage.setItem('lernraum_nische','1');toast(pcOder('Klick','Tipp')+' auf das Buch: Lesepult. Auf die Tür: Grammatikbibliothek')}}catch(_){}}
+ /* einmal zeigen, was man in der Lesenische antippen kann */if(o==='nische')try{if(!localStorage.getItem('lernraum_nische')){localStorage.setItem('lernraum_nische','1');toast(pcOder('Klick','Tipp')+' auf das Buch: Lesepult. Auf die Tür: Grammatikbibliothek',false,true)}}catch(_){}}
 let hoZurueck='ueberblick';
 const weltKnoepfe=()=>HOORTE.map(o=>'<button data-ort="'+o+'"'+(HO&&HO.ort===o?' aria-current="true"':'')+'>'+HOEHLE_ORTE[o].n+'</button>').join('');
 $('stat').addEventListener('click',e=>{const b=e.target.closest('[data-ort]');if(b&&HO&&tHoch)hoGehe(b.dataset.ort)});

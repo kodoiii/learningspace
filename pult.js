@@ -65,7 +65,7 @@ function pultNeu(W){W=W||{k:'quelle',quelle:'',text:'',antw:''};const geh=k=>{W.
    f();ein.oninput=f;ti.oninput=()=>{eigen=true};einKnopfAn(ein);fokus(ein);go.onclick=()=>{const alt=JSON.stringify(pTexte()),t=pultAufnehmen(erg,ti.value.trim());if(!t){$('pm').textContent='Mehr als '+PGRENZE.texte+' Texte gehen nicht. Entferne zuerst einen.';return}if(!speichern()){LR.daten.texte=JSON.parse(alt);$('pm').textContent='Dafür ist auf diesem Gerät zu wenig Speicherplatz.';return}dlgZu();pultText(t)}}})}
 
 /* ---------- Öffnen und schließen ---------- */
-function pultAuf(){if(PULT.an||LR.runde||!$('dlg').hidden||unterwegs())return;if(CREW.an){toast('Einen Moment, du hast gerade Besuch.');return}pultBauen();PULT.an=true;document.body.classList.add('pult');$('pult').hidden=false;brumm();PULT.seite='regal';PULT.t=null;PULT.biblio=false;pMalen();golfAuf()}
+function pultAuf(){if(PULT.an||LR.runde||!$('dlg').hidden||unterwegs())return;if(CREW.an){toast('Einen Moment, du hast gerade Besuch.');return}toastHinweisWeg();pultBauen();PULT.an=true;document.body.classList.add('pult');$('pult').hidden=false;brumm();PULT.seite='regal';PULT.t=null;PULT.biblio=false;pMalen();golfAuf()}
 function pultZu(){if(!PULT.an)return;if(!VW)golfZu();pMerken();speichern();PULT.an=false;document.body.classList.remove('pult');$('pult').hidden=true;$('puk').innerHTML='';tAlt=performance.now();TAKTE.wach=tAlt+1200;brumm();feldMalen()}
 function pultZurueck(){if(PULT.seite==='regal')pultZu();else if(/^g/.test(PULT.seite))gZurueck();else{pMerken();speichern();if(PULT.seite==='text'||PULT.seite==='wieder'){PULT.seite='regal';PULT.t=null}else PULT.seite='text';pMalen()}}
 function pMerken(){const e=$('pueb');if(e&&PULT.t)PULT.t.s[PULT.s].e=textRein(e.value).slice(0,PGRENZE.satz*2)}
