@@ -173,7 +173,7 @@ function neonSetzen(k){for(const m of BR.leucht)m.albedoColor.copyFrom(m.basis).
 /* feste Stufen, nichts schaltet von selbst um (Wunsch des Nutzers) */
 const GRAFIK={stufe:-1,schritte:[0,14,22,32],namen:['einfach','mittel','hoch','sehr hoch']};
 /* erst alles einstellen, dann einmal bauen (grafik → prepare): sonst übersetzt jede Zeile neue Programme */
-{const i=szene.imageProcessingConfiguration;i.toneMappingEnabled=true;i.toneMappingType=BB.ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL;i.exposure=1.08;i.ditheringEnabled=true;i.ditheringIntensity=1/255;i.contrast=1.06;i.vignetteEnabled=true;i.vignetteWeight=1.6;i.vignetteStretch=.4;i.vignetteColor=new BB.Color4(0,0,0,0);i.vignetteBlendMode=BB.ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY}
+{const i=szene.imageProcessingConfiguration;i.toneMappingEnabled=true;i.toneMappingType=BB.ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL;i.exposure=1.08*hellWert();i.ditheringEnabled=true;i.ditheringIntensity=1/255;i.contrast=1.06;i.vignetteEnabled=true;i.vignetteWeight=1.6;i.vignetteStretch=.4;i.vignetteColor=new BB.Color4(0,0,0,0);i.vignetteBlendMode=BB.ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY}
 const roehre=new BB.DefaultRenderingPipeline('roehre',true,szene,[kam],false);roehre.imageProcessingEnabled=true;
 roehre.bloomEnabled=true;roehre.bloomThreshold=.92;roehre.bloomWeight=.42;roehre.bloomKernel=72;roehre.bloomScale=.5;
 let SSAO=null,SPIEGEL=null,TIEFE=null;
@@ -190,6 +190,7 @@ function spiegelSetzen(){const n=GRAFIK.stufe,m=BR.mat&&BR.mat.stein;if(!m||!tHo
 /* iPhone und iPad melden das Drehen, bevor die neue Größe gilt. Darum nachsehen, sobald sich die Zeichenfläche wirklich ändert, und einmal je Sekunde (bildPasst), sonst bleibt das Bild verzerrt */
 let massB=0,massH=0,neuMalen=true;   /* neuMalen: Zeichenfläche geändert (dabei wird sie leer), auch im Hintergrund einmal zeichnen */
 function groesse(){const c=$('c');massB=c.clientWidth;massH=c.clientHeight;maschine.resize();neuMalen=true}
+const weltHell=f=>{szene.imageProcessingConfiguration.exposure=1.08*f;TAKTE.wach=performance.now()+1200};
 function bildPasst(){const c=$('c'),b=c.clientWidth,h=c.clientHeight;if(!b||!h||b===massB&&h===massH&&Math.abs(c.width/c.height*h/b-1)<.02)return;groesse();TAKTE.wach=performance.now()+1200}
 groesse();addEventListener('resize',()=>{groesse();if(TOUCH)for(const t of [100,300,600])setTimeout(bildPasst,t)});if(window.ResizeObserver)new ResizeObserver(()=>{if(tHoch)bildPasst()}).observe($('c'));
 let tAlt=performance.now(),tHoch=0;

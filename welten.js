@@ -40,3 +40,6 @@ function weltVorrat(){if(!WEB||!('serviceWorker' in navigator)||!window.caches)r
 function weltFehlt(grund){$('start').hidden=true;const andere=Object.keys(WELTEN).filter(k=>k!==WELTWAHL);
  dlg('<h2>'+WELTEN[WELTWAHL].name+' lässt sich gerade nicht laden</h2><div>'+(grund?esc(grund):WEB?'Beim ersten Mal braucht diese Welt eine Internetverbindung.':'Im Ordner von LearningSpace fehlen Dateien.')+' Dein Lernstand ist sicher gespeichert.</div><div class="zeile"><button class="haupt" id="dja">Noch einmal versuchen</button>'+andere.map(k=>'<button data-w="'+k+'">Zu: '+WELTEN[k].name+'</button>').join('')+'</div>',()=>{
   $('dja').onclick=()=>location.reload();$('dlgk').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>weltSetzen(b.dataset.w))})}
+/* Helligkeit der 3D-Ansicht, je Welt gemerkt: 1 = normal. weltHell(f) liefert jede Welt */
+const hellWert=()=>{try{const f=+localStorage.getItem('lernraum_hell_'+WELTWAHL);return f>=.6&&f<=2.2?f:1}catch(_){return 1}};
+function hellSetzen(f){f=Math.max(.6,Math.min(2.2,+f||1));try{localStorage.setItem('lernraum_hell_'+WELTWAHL,f)}catch(_){}weltHell(f)}

@@ -1,5 +1,5 @@
 /* LearningSpace – Die Höhle als Themenwelt: verbindet den Lernkern (lernraum.html) mit der Höhle (hoehle.js). Stellt dieselben Namen bereit wie das Raumschiff, siehe Kopf von welten.js.
-   Schirmwand: 0 Hauptschirm (Fach mit Themen, je Frage ein Leuchtpunkt), 1–8 die acht Fächer, 9–11 oben Status, „Heute dran“, Prüfung; die beiden Laborschirme behalten ihre Muster.
+   Schirmwand: 0 Hauptschirm (Fach mit Themen, je Frage ein Leuchtpunkt), 1–8 die acht Fächer, 9–11 oben von links Punktestand, Prüfung, „Heute dran“ (links Punktestand, rechts was dran ist, wie in allen Welten); 12 links am Labortisch der Punktestand ausführlich, 13 behält sein Muster.
    Gemalt wird ein Schirm nur, wenn sich sein Inhalt ändert. Bewegung sparsam halten (Wunsch des Nutzers): gegangen wird nur auf Knopfdruck und am Anfang und Ende einer Runde. */
 'use strict';
 const WELT={inseln:new Map(),kristalle:new Map(),aktiv:null,boss:null,fach:'',gewaehlt:false,ladezeit:0};
@@ -15,6 +15,8 @@ const GRAFIK={stufe:(g=>!g.auto&&[0,1,2,3].includes(g.stufe)?g.stufe:pcOder(2,1)
 function sparsam(an){TAKTE.sparsam=!!an;TAKTE.ruhe=an?5:20}
 function sparsamWahl(an){sparsam(an);try{localStorage.setItem('lernraum_grafik',JSON.stringify({...hoGrafik(),sparsam:TAKTE.sparsam}))}catch(_){}}
 const unterwegs=()=>!!(HO&&HO.gang),sitzDann=()=>false,sitzKnopf=()=>{},uniformArt=()=>Promise.resolve('');
+
+const weltHell=f=>{if(HO)HO.hell(f)};
 
 /* ---------- Orte ---------- */
 /* Platz in der Runde: Blick etwas tiefer, dann steht der Hauptschirm über den Fragen */
@@ -51,11 +53,11 @@ function hoInhalt(){const F=faecherListe(),G=gliederung(),j=Date.now(),S=spiel()
  HOPLATZ.forEach((nr,i)=>{const o=F[i];I[nr]=o?{art:'klein',nr:i+1,f:o.fach,leer:!!o.leer,z:zahl([...(G.get(o.fach)||new Map()).values()].flat()),an:o.fach===WELT.fach,pr:pr(o.fach),stern:!!S.erfolge['boss:'+o.fach],stoer:!!(R&&R.boss)}:{art:'frei'}});
  const lv=level(S.xp),P=Object.keys(S.pruef).map(f=>[f,pr(f)]).filter(x=>x[1]!=null&&F.some(o=>o.fach===x[0])).sort((a,b)=>a[1]-b[1])[0];
  I[9]={art:'status',lv,xp:(S.xp-levelXp(lv))/(levelXp(lv+1)-levelXp(lv)),serie:serie(),heute:S.tage[tagKey()]||0,ziel:+S.ziel||0};
- I[10]={art:'dran',da:A.length,n:A.filter(q=>!q.box||faellig(q,j)||eilig(q.fach,3)&&q.box<4).length};I[11]={art:'pruefung',P:P||null};return I}
+ I[11]={art:'dran',da:A.length,n:A.filter(q=>!q.box||faellig(q,j)||eilig(q.fach,3)&&q.box<4).length};I[10]={art:'pruefung',P:P||null};I[12]={...I[9],art:'stand'};return I}
 const hoAuswahl=(Q,n)=>Q.length<=n?Q:Array.from({length:n},(_,i)=>Q[Math.floor(i*Q.length/n)]);
 let hoStand=[],hoDaten=[];
 function konsolenMalen(){if(!HO)return;hoDaten=hoInhalt();const L=[];hoDaten.forEach((d,i)=>{const s=JSON.stringify(d);if(s!==hoStand[i]){hoStand[i]=s;L.push(i)}});if(L.length)HO.schirmNeu(L)}
-function hoSchirm(x,nr,w,h){if(nr>11)return false;if(!hoDaten.length)hoDaten=hoInhalt();const d=hoDaten[nr];if(!d)return false;hoStand[nr]=JSON.stringify(d);
+function hoSchirm(x,nr,w,h){if(nr>12)return false;if(!hoDaten.length)hoDaten=hoInhalt();const d=hoDaten[nr];if(!d)return false;hoStand[nr]=JSON.stringify(d);
  const schrift=(t,X,Y,gr,f,o={})=>{x.font=(o.fett||600)+' '+gr+'px Antonio, "Arial Narrow", sans-serif';x.letterSpacing=(o.weit??1.5)+'px';x.fillStyle=f;x.textAlign=o.wo||'left';x.textBaseline='alphabetic';t=String(t);const b=o.breit||1e9,Z=[...t];while(Z.length>1&&x.measureText(t).width>b){Z.pop();t=Z.join('').trimEnd()+'…'}x.fillText(t,X,Y);return x.measureText(t).width};
  const kasten=(X,Y,B,H_,f,r=6)=>{x.fillStyle=f;x.beginPath();x.roundRect(X,Y,Math.max(B,0),H_,r);x.fill()},rahmen=(f,b)=>{x.strokeStyle=f;x.lineWidth=b;x.strokeRect(b/2+8,b/2+8,w-b-16,h-b-16)},leiste=(X,Y,B,H_,k,f)=>{kasten(X,Y,B,H_,HF.rahmen,H_/2);if(k>0)kasten(X,Y,Math.max(H_,B*Math.min(1,k)),H_,f,H_/2)};
  const wann=t=>t===0?'heute':t===1?'morgen':'in '+t+' Tagen';
@@ -65,6 +67,7 @@ function hoSchirm(x,nr,w,h){if(nr>11)return false;if(!hoDaten.length)hoDaten=hoI
   if(d.leer)schrift('noch leer',38,h-46,42,HF.mitte,{fett:400});else{leiste(38,h/2-8,w-76,26,d.z[0]/d.z[1],d.z[0]===d.z[1]?HF.gold:HF.hell);schrift(d.z[0]+' / '+d.z[1],38,h-46,46,HF.hell)}
   if(d.pr!=null)schrift('Prüfung '+wann(d.pr),w-38,h-46,38,d.pr<=3?HF.rot:HF.warm,{wo:'right',fett:400});return true}
  if(d.art==='status'){rahmen(HF.rahmen,4);schrift('Level '+d.lv,38,92,62,HF.hell);leiste(38,118,w-76,20,d.xp,HF.warm);schrift('Heute '+d.heute+' / '+d.ziel,38,h-94,46,d.heute>=d.ziel?HF.gold:HF.hell);schrift(d.serie+(d.serie===1?' Tag':' Tage')+' in Folge',38,h-36,40,HF.mitte,{fett:400});return true}
+ if(d.art==='stand'){rahmen(HF.matt,5);schrift('Punktestand',34,48,28,HF.mitte);schrift('Level '+d.lv,34,114,56,HF.hell);schrift(d.serie+(d.serie===1?' Tag':' Tage')+' in Folge',w-34,110,36,HF.mitte,{wo:'right',fett:400});leiste(34,128,w-68,18,d.xp,HF.warm);schrift('Heute',34,h-62,42,HF.mitte);schrift(d.heute+' / '+d.ziel,w-34,h-58,62,d.heute>=d.ziel?HF.gold:HF.hell,{wo:'right'});leiste(34,h-44,w-68,18,d.heute/(d.ziel||1),HF.hell);return true}
  if(d.art==='dran'){rahmen(d.n?HF.warm:HF.rahmen,d.n?7:4);schrift('Heute dran',w/2,78,46,HF.mitte,{wo:'center'});if(!d.da)schrift('noch keine Fragen',w/2,h/2+42,48,HF.hell,{wo:'center',fett:400});else if(!d.n)schrift('alles geschafft',w/2,h/2+42,56,HF.gold,{wo:'center'});else schrift(d.n,w/2,h-50,140,HF.warm,{wo:'center'});return true}
  if(d.art==='pruefung'){rahmen(HF.rahmen,4);schrift('Nächste Prüfung',38,78,46,HF.mitte);if(!d.P)schrift('keine eingetragen',38,h/2+42,44,HF.hell,{fett:400});else{schrift(d.P[0],38,h/2+34,64,HF.hell,{breit:w-76});schrift(wann(d.P[1]),38,h-38,52,d.P[1]<=3?HF.rot:HF.warm)}return true}
  if(d.art==='boss'){rahmen(HF.rot,14);schrift('Störsignal',w/2,150,110,HF.rot,{wo:'center',weit:5});schrift(d.f,w/2,226,58,HF.hell,{wo:'center',breit:w-160});const n=d.max,b=(w-160)/n;for(let i=0;i<n;i++)kasten(80+i*b+5,300,b-10,110,i<d.hp?HF.rot:HF.punkt[4],8);
@@ -77,13 +80,13 @@ function hoSchirm(x,nr,w,h){if(nr>11)return false;if(!hoDaten.length)hoDaten=hoI
  if(!d.runde){schrift((d.mehr?'+ '+d.mehr+' '+(d.mehr===1?'Thema':'Themen')+' · ':'')+'Runde starten: hier '+pcOder('klicken','tippen'),48,h-34,40,HF.warm,{fett:400});if(d.pr!=null)schrift('Prüfung '+wann(d.pr),w-48,h-34,40,d.pr<=3?HF.rot:HF.mitte,{wo:'right',fett:400})}return true}
 function hoKlick(nr){if(LR.runde&&!LR.runde.ende||!$('dlg').hidden||!tHoch)return;if(LR.runde)rundeZu();if(unterwegs())return;
  if(nr===0){fachWaehlen(WELT.fach);return}const i=HOPLATZ.indexOf(nr);if(i>=0){const o=faecherListe()[i];if(o)fachWaehlen(o.fach);return}
- if(nr===9)dlgZiel();else if(nr===10){if(LR.daten.fragen.length)rundeStarten({});else dlgHinzufuegen()}else if(nr===11)dlgKalender()}
+ if(nr===9||nr===12)dlgZiel();else if(nr===11){if(LR.daten.fragen.length)rundeStarten({});else dlgHinzufuegen()}else if(nr===10)dlgKalender()}
 
 /* ---------- Start und Bildrate ---------- */
 /* am Lesepult steht die Höhle still, unter Dialogen fast; „sparsam“ wie im Raumschiff: 30 bei Bewegung, 5 in Ruhe */
 function hoGrenze(s){if(PULT.an)return 0;if(TAKTE.sparsam)return s>=60?30:5;return s<60&&!$('dlg').hidden?5:60}
 function weltStarten(){sparsam(hoGrafik().sparsam===true);const pech=e=>{console.error(e);weltFehlt('Die Grafik konnte nicht starten: '+(e&&e.message||e))};
  try{HO=hoehleStart($('c'),{schirm:hoSchirm,beiKlick:hoKlick,grenze:hoGrenze,tasten:false,beiOrt:()=>{if(HO)feldMalen()}})}catch(e){pech(e);return}
- HO.fertig.then(()=>{tHoch=performance.now();WELT.ladezeit=tHoch/1000;konsolenMalen();feldMalen();$('start').classList.add('weg');setTimeout(()=>$('start').remove(),900);webSpeicher();weltVorrat();setTimeout(sicherungErinnern,12000);setTimeout(bilderAufraeumen,20000);
-  /* Mauszeiger zeigt, was man anklicken kann */if(!TOUCH)$('c').addEventListener('pointermove',e=>{if(e.buttons)return;const n=HO.treffer(e.clientX,e.clientY);$('c').style.cursor=n>=0&&n<12&&!LR.runde&&hoDaten[n]&&hoDaten[n].art!=='frei'?'pointer':''});
+ HO.hell(hellWert());HO.fertig.then(()=>{tHoch=performance.now();WELT.ladezeit=tHoch/1000;konsolenMalen();feldMalen();$('start').classList.add('weg');setTimeout(()=>$('start').remove(),900);webSpeicher();weltVorrat();setTimeout(sicherungErinnern,12000);setTimeout(bilderAufraeumen,20000);
+  /* Mauszeiger zeigt, was man anklicken kann */if(!TOUCH)$('c').addEventListener('pointermove',e=>{if(e.buttons)return;const n=HO.treffer(e.clientX,e.clientY);$('c').style.cursor=n>=0&&n<13&&!LR.runde&&hoDaten[n]&&hoDaten[n].art!=='frei'?'pointer':''});
   let n0=HO.bilder,t0=performance.now();setInterval(()=>{const j=performance.now(),s=HO.soll(),x=Math.round((HO.bilder-n0)/(j-t0)*1000)+' Bilder/s · '+HO.maschine.getRenderWidth()+' × '+HO.maschine.getRenderHeight()+(TAKTE.sparsam?' · sparsam':'')+' · '+(s>=30?'Bewegung':istDa()?'Ruhe':'Hintergrund');if($('fps').textContent!==x)$('fps').textContent=x;n0=HO.bilder;t0=j},1000)},pech)}

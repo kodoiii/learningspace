@@ -116,10 +116,12 @@ async function golfAuf(nochmal){const P=$('pult');if(GOLF.c)return;if(!nochmal)G
   /* der Rest der Villa, wenn das erste Bild steht */setTimeout(()=>{if(lauf===GOLF.lauf)golfVilla(lauf)},900)
  }catch(f){console.warn('Aussicht',f);ohne(f&&f.message||f)}}
 /* Übrige Halle laden: danach dreht der Blick ganz herum, auch nach oben und unten, und der Weg in die Bibliothek ist offen. Die anderen Räume erst beim Gehen */
-async function golfVilla(lauf){try{await golfLaden('villabilder.js','VILLABILD');await golfLaden('villagang.js','VILLAGANG');const N=['a1','a2','ao','au'],B=await golfHolen(N);if(lauf!==GOLF.lauf||!GOLF.g)return;GOLF.v=golfProg(GOLF_VS1,GOLF_FS1);N.forEach((n,i)=>golfTex(n,B[i]));GOLF.rund=true;GOLF.noetig=true;golfKnopf()}catch(f){console.warn('Villa',f)}}
+/* Scheitert das Laden, kommen zwei neue Versuche; bleibt es dabei, führt der Türknopf ohne Gang in die Bibliothek */
+async function golfVilla(lauf,n=0){try{await golfLaden('villabilder.js','VILLABILD');await golfLaden('villagang.js','VILLAGANG');const N=['a1','a2','ao','au'],B=await golfHolen(N);if(lauf!==GOLF.lauf||!GOLF.g)return;GOLF.v=golfProg(GOLF_VS1,GOLF_FS1);N.forEach((n,i)=>golfTex(n,B[i]));GOLF.rund=true;GOLF.noetig=true;golfKnopf();if(GOLF.will){GOLF.will=false;if(PULT.seite==='regal'&&!PULT.biblio)golfGehen('b')}}catch(f){console.warn('Villa',f);if(lauf!==GOLF.lauf)return;GOLF.v=null;['a1','a2','ao','au'].forEach(golfFrei);if(n<2)setTimeout(()=>{if(lauf===GOLF.lauf&&GOLF.g)golfVilla(lauf,n+1)},[2000,6000][n]);else{GOLF.villaWeg=true;if(GOLF.will)golfDirekt()}}}
+function golfDirekt(){GOLF.will=false;PULT.biblio=true;if(PULT.seite==='regal')pMalen(true);golfKnopf()}
 const golfHolen=N=>Promise.all(N.map(n=>golfBildHolen(n==='a0'?GOLFBILD.halle:VILLAGANG[n]||VILLABILD[n])));
 const golfRund=o=>[0,1,2,'o','u'].map(i=>o+i),golfEbenen=(von,nach)=>GWEG[von+nach].flatMap(n=>n[1]==='R'?[n+0,n+1,n+'t']:[n,n+'t']);
-function golfKnopf(){const b=$('pugeh');if(!b)return;const zu=!GOLF.rund||PULT.seite!=='regal'||!!GOLF.gang;b.hidden=zu;if(zu)return;b.innerHTML='';for(const n of GORTE[GOLF.ort].weg){const k=document.createElement('button');k.textContent=GORTE[n].ziel;k.dataset.nach=n;k.onclick=()=>golfGehen(n);b.appendChild(k)}}
+function golfKnopf(){const b=$('pugeh');if(!b)return;const zu=PULT.seite!=='regal'||!!GOLF.gang||!GOLF.rund&&!!PULT.biblio;b.hidden=zu;if(zu)return;b.innerHTML='';if(!GOLF.rund){/* Villa noch nicht da: Wunsch merken, gleich hingehen, sobald sie geladen ist */const k=document.createElement('button');k.textContent=GOLF.will?'Tür öffnet sich …':GORTE.b.ziel;k.dataset.nach='b';k.onclick=()=>{if(GOLF.villaWeg||!GOLF.bereit||GOLF.will)golfDirekt();else{GOLF.will=true;golfKnopf()}};b.appendChild(k);return}for(const n of GORTE[GOLF.ort].weg){const k=document.createElement('button');k.textContent=GORTE[n].ziel;k.dataset.nach=n;k.onclick=()=>golfGehen(n);b.appendChild(k)}}
 /* Gehen: zur Tür drehen, hindurch, am Ziel zum schönsten Blick */
 async function golfGehen(nach){const von=GOLF.ort;if(!GOLF.rund||GOLF.gang||!GORTE[von].weg.includes(nach))return;const lauf=GOLF.lauf,G=GOLF.gang={von,nach,t:-1,d0:0,d1:0,d2:0,w0:0};golfKnopf();$('pult').classList.add('geht');
  const da=()=>lauf===GOLF.lauf&&GOLF.g,ruhig=GOLF.starr||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -134,7 +136,7 @@ function golfDa(){const G=GOLF.gang;for(const n of [...golfEbenen(G.von,G.nach),
 const golfSchritt=()=>{const o=GORTE[GOLF.ort];return o.sch*Math.sin(GOLF.dreh-o.blick())};
 /* Wasser im Blick? Sonst muss nichts laufen */
 const golfMeer=()=>{const h=golfHorizont(),k=2*golfWeit()*innerHeight/innerWidth;return GOLF.neig-Math.atan(h*k)<.01&&GOLF.neig+Math.atan((1-h)*k)>-.4&&Math.abs(nahe(0,GOLF.dreh))-Math.atan(golfWeit())<GORTE[GOLF.ort].meer};
-function golfZu(){GOLF.lauf++;GOLF.bereit=false;if(GOLF.g){const x=GOLF.g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}if(GOLF.c)GOLF.c.remove();GOLF.c=GOLF.g=GOLF.v=GOLF.t=GOLF.gang=null;GOLF.u={};GOLF.tex={};GOLF.ort='a';GOLF.rund=false;$('pult').classList.remove('geht');golfKnopf()}
+function golfZu(){GOLF.lauf++;GOLF.bereit=false;if(GOLF.g){const x=GOLF.g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}if(GOLF.c)GOLF.c.remove();GOLF.c=GOLF.g=GOLF.v=GOLF.t=GOLF.gang=null;GOLF.u={};GOLF.tex={};GOLF.ort='a';GOLF.rund=false;GOLF.will=GOLF.villaWeg=false;$('pult').classList.remove('geht');golfKnopf()}
 /* Blick: hochkant auf Vesuv und linke Säule, quer der ganze Bogen neben der Tafel */
 const golfHoch=()=>innerWidth<innerHeight,golfRand=()=>GOLF.rund?Infinity:Math.max(0,rad(62)-Math.atan(golfWeit()));
 function golfWeit(){return golfHoch()?Math.min(.62,.31*Math.sqrt(innerWidth/innerHeight/.46)):klemm(.46*innerWidth/innerHeight,.6,1.15)}
@@ -173,4 +175,4 @@ function golfBedienen(P){let x0=null,y0=0,s0=0,n0=0,weg=0;P.addEventListener('po
  P.addEventListener('pointerup',e=>{if(x0===null||weg>8||!GOLF.rund||PULT.seite!=='regal')return;const [az,el]=golfRicht(e.clientX,e.clientY);
   if(el>-.42&&el<.36)for(const n of GORTE[GOLF.ort].weg)if(Math.abs(nahe(0,az-(GORTE[n].z<GORTE[GOLF.ort].z?Math.PI:0)))<GTUER[GOLF.ort+n]){golfGehen(n);return}});
  for(const n of ['pointerup','pointercancel'])P.addEventListener(n,()=>{x0=null;P.classList.remove('zieht')});
- addEventListener('resize',()=>{if(!GOLF.bereit)return;const r=golfRand();GOLF.soll=klemm(GOLF.soll,-r,r);GOLF.noetig=true});addEventListener('focus',()=>{if(GOLF.bereit)golfWach()})}
+ addEventListener('resize',()=>{if(!GOLF.bereit)return;const passt=()=>{if(!GOLF.bereit)return;const r=golfRand();GOLF.soll=klemm(GOLF.soll,-r,r);GOLF.noetig=true};passt();/* das iPad kennt die neue Größe erst kurz nach dem Drehen */for(const t of [100,300,600,1200])setTimeout(passt,t)});addEventListener('focus',()=>{if(GOLF.bereit)golfWach()})}
