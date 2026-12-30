@@ -3,14 +3,15 @@
    Eine Welt stellt dem Lernkern bereit: WELT (fach, gewaehlt, kristalle, inseln, ladezeit), K, HA, HB, SITZ, CREW, GRAFIK, TAKTE, weltBauen, weltStarten, konsolenMalen, reise, flieg, heim, unterwegs, sitzDann,
    kristallSetzen, feier, bossZeigen/-Weg/-Treffer/-Lacht/-Besiegt, sparsamWahl. Vorbild für eine schlanke Welt: hoehlewelt.js. Hier nur fertige Welten eintragen. */
 'use strict';
-/* vor: vor dem Lernkern, nach: danach, in dieser Reihenfolge. tools/lernraum_dateien.py liest diese Listen für Web-Fassung und ZIP: Schreibweise so lassen */
+/* spaeter (freiwillig, steht vor 'vor'): holt die Welt selbst nach dem Start. vor: vor dem Lernkern, nach: danach, in dieser Reihenfolge. tools/lernraum_dateien.py liest diese Listen für Web-Fassung und ZIP: Schreibweise so lassen */
 const WELTEN={
  schiff:{name:'Raumschiff',text:'Deine Fächer sind Planeten. Du fliegst mit Warp von einem zum nächsten.',bild:'welt-schiff.webp',
   vor:'stoffe.js babylon.js sterne4d.js',
   nach:'raum.js cockpit.js sitz.js crew.js drohnenfragen.js drohne.js foto.js kalender.js duell.js tasten.js planeten.js gegner.js himmel.js flug.js system.js planetnah.js mission.js sonden.js stationen.js vorbei.js huygens.js umlauf.js welt.js'},
- hoehle:{name:'Die Höhle',text:'Ein Labor tief im Fels. Deine Fächer leuchten auf der großen Schirmwand.',bild:'welt-hoehle.webp',
+ hoehle:{name:'Die Höhle',text:'Ein Labor tief im Fels. Deine Fächer leuchten auf der Schirmwand und wachsen als Kristalle in der Grotte.',bild:'welt-hoehle.webp',
+  spaeter:'grottedaten.js nischedaten.js eingangdaten.js',
   vor:'babylon.js',
-  nach:'hoehledaten.js hoehle.js hoehlewelt.js foto.js kalender.js duell.js tasten.js'},
+  nach:'hoehledaten.js hoehle.js grotte.js nische.js eingang.js hoehlewelt.js foto.js kalender.js duell.js tasten.js'},
  labor:{name:'Labor am Ende der Zeit',text:'Eine Halle vor einem schwarzen Loch. Je mehr du kannst, desto mehr Zeitfäden leuchten.',bild:'welt-labor.webp',
   vor:'babylon.js',
   nach:'labordaten.js labor.js laborwelt.js foto.js kalender.js duell.js tasten.js'}};
@@ -34,7 +35,7 @@ function dlgWelten(){const erst=!WELTWAHL;
   $('dlgk').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{if(b.dataset.w===WELTWAHL){dlgZu();return}$('dlgk').querySelectorAll('[data-w]').forEach(x=>x.disabled=true);b.classList.add('an');weltSetzen(b.dataset.w)});
   if($('dzu'))$('dzu').onclick=dlgEinstellungen})}
 /* Web-Fassung: Dateien einer Welt, die nicht jeder braucht, holt erst der Besuch dieser Welt in den Speicher für ohne Internet (sw.js, WELTDATEIEN) */
-function weltVorrat(){if(!WEB||!('serviceWorker' in navigator)||!window.caches)return;const S=navigator.serviceWorker,D=(WELTEN[WELTWAHL].vor+' '+WELTEN[WELTWAHL].nach).split(' ');
+function weltVorrat(){if(!WEB||!('serviceWorker' in navigator)||!window.caches)return;const S=navigator.serviceWorker,W=WELTEN[WELTWAHL],D=(W.vor+' '+W.nach+(W.spaeter?' '+W.spaeter:'')).split(' ');
  S.ready.then(()=>{const los=async()=>{if(!S.controller){setTimeout(los,1000);return}for(const d of D)if(!await caches.match(new URL(d,location.href).href))await fetch(d)};return los()}).catch(()=>{})}
 /* Dateien der Welt fehlen (ohne Internet noch nie geladen, unvollständiger Ordner): nicht vor schwarzem Bild stehen lassen */
 function weltFehlt(grund){$('start').hidden=true;const andere=Object.keys(WELTEN).filter(k=>k!==WELTWAHL);
