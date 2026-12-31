@@ -7,6 +7,12 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const lin=h=>new BB.Color3((h>>16&255)/255,(h>>8&255)/255,(h&255)/255).toLinearSpace();
 const WELT={inseln:new Map(),huegel:new Map(),kristalle:new Map(),klick:[],aktiv:null,effekte:[]};
 const maschine=new BB.Engine($('c'),false,{stencil:true,powerPreference:'high-performance',audioEngine:false},false);
+/* Ältere Grafikchips (iPad von 2014): Babylon.js prüft nur EXT_color_buffer_float und lässt sonst Belichtung und Filmkurve weg. Halbe Genauigkeit können sie meist trotzdem; hier nachgemessen, mit und ohne Kantenglättung.
+   HDR = false: Lichtschächte und Glühen bleiben aus, sie würden sonst grellweiß (Labor und Höhle: filmkurve.js) */
+const HDR=(()=>{const c=maschine.getCaps();if(c.textureHalfFloatRender)return true;const g=maschine._gl;if(maschine.webGLVersion<2||!g.getExtension('EXT_color_buffer_half_float'))return false;
+ const f=g.createFramebuffer(),t=g.createTexture(),r=g.createRenderbuffer(),ganz=()=>g.checkFramebufferStatus(g.FRAMEBUFFER)===g.FRAMEBUFFER_COMPLETE;g.bindTexture(g.TEXTURE_2D,t);g.texStorage2D(g.TEXTURE_2D,1,g.RGBA16F,4,4);g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,t,0);let ok=ganz();
+ g.bindRenderbuffer(g.RENDERBUFFER,r);g.renderbufferStorageMultisample(g.RENDERBUFFER,Math.min(4,c.maxMSAASamples||1),g.RGBA16F,4,4);g.framebufferRenderbuffer(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.RENDERBUFFER,r);ok=ok&&ganz();
+ g.bindFramebuffer(g.FRAMEBUFFER,null);g.bindTexture(g.TEXTURE_2D,null);g.bindRenderbuffer(g.RENDERBUFFER,null);g.deleteFramebuffer(f);g.deleteTexture(t);g.deleteRenderbuffer(r);while(g.getError())ok=false;maschine.wipeCaches(true);if(ok)c.textureHalfFloatRender=true;return ok})();
 const szene=new BB.Scene(maschine);szene.useRightHandedSystem=true;szene.clearColor=new BB.Color4(0,0,0,1);szene.skipPointerMovePicking=true;szene.autoClear=true;
 szene.ambientColor=new BB.Color3(0,0,0);
 const kam=new BB.TargetCamera('kam',v3(0,2,5),szene);kam.minZ=.08;kam.maxZ=1500;kam.fov=rad(50);

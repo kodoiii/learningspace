@@ -3,6 +3,9 @@
 'use strict';
 const APFEL=/iPad|iPhone/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;   /* das iPad gibt sich als Mac aus */
 const TOUCH=/[?&]touch=1/.test(location.search)||APFEL||matchMedia('(hover:none) and (pointer:coarse)').matches;
+/* Safari vor iOS 16 kennt roundRect nicht: Raumschiff und Höhle starteten dort nicht. Radien wie im Original: Zahl oder [oben links, oben rechts, unten rechts, unten links] */
+if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,b,h,r=0){const R=Array.isArray(r)?r:[r],[a,c=a,d=a,e=c]=R,k=Math.min(1,b/Math.max(a+c,d+e,1e-9),h/Math.max(a+e,c+d,1e-9)),[p,q,s,t]=[a,c,d,e].map(v=>v*k);
+ this.moveTo(x+p,y);this.lineTo(x+b-q,y);this.arcTo(x+b,y,x+b,y+q,q);this.lineTo(x+b,y+h-s);this.arcTo(x+b,y+h,x+b-s,y+h,s);this.lineTo(x+t,y+h);this.arcTo(x,y+h,x,y+h-t,t);this.lineTo(x,y+p);this.arcTo(x,y,x+p,y,p);this.closePath();this.moveTo(x,y)};
 const WEB=!!document.querySelector('meta[name="lernraum-web"]');
 const ALSAPP=navigator.standalone===true||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;
 /* Großer Bildschirm am PC: Texte, Karten und Knöpfe wachsen mit dem Fenster (bis 1280 × 800 unverändert, höchstens 2,4-fach). Die 3D-Szene bleibt unberührt */

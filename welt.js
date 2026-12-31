@@ -178,10 +178,10 @@ const roehre=new BB.DefaultRenderingPipeline('roehre',true,szene,[kam],false);ro
 roehre.bloomEnabled=true;roehre.bloomThreshold=.92;roehre.bloomWeight=.42;roehre.bloomKernel=72;roehre.bloomScale=.5;
 let SSAO=null,SPIEGEL=null,TIEFE=null;
 function grafik(n){n=klemm(n,0,3);if(n===GRAFIK.stufe)return;GRAFIK.stufe=n;const d=devicePixelRatio||1;maschine.setHardwareScalingLevel(1/((TOUCH?[1,Math.min(d,1.25),Math.min(d,1.5),Math.min(d,2)]:[.75,1,Math.min(d,1.5),Math.min(d,2)])[n]));maschine.resize();
- roehre.samples=n>=2?4:1;roehre.fxaaEnabled=n<2;roehre.bloomEnabled=n>0;roehre.grainEnabled=n>1;roehre.grain.intensity=3.5;roehre.grain.animated=true;roehre.prepare();
+ roehre.samples=n>=2?4:1;roehre.fxaaEnabled=n<2;roehre.bloomEnabled=n>0&&HDR;roehre.grainEnabled=n>1;roehre.grain.intensity=3.5;roehre.grain.animated=true;roehre.prepare();
  if(SSAO){SSAO.dispose();SSAO=null}
  if(n>=3&&BB.SSAO2RenderingPipeline.IsSupported){SSAO=new BB.SSAO2RenderingPipeline('ssao',szene,{ssaoRatio:.5,blurRatio:.5},[kam],true);SSAO.radius=.5;SSAO.totalStrength=.55;SSAO.base=0;SSAO.samples=16;SSAO.maxZ=40;SSAO.minZAspect=.4;SSAO.textureSamples=4}
- if(BR.vol){BR.vol.setEnabled(n>0);SCHACHT.t.setFloat('schritte',GRAFIK.schritte[n]);if(!n)schachtWeg()}
+ if(BR.vol){BR.vol.setEnabled(n>0&&HDR);SCHACHT.t.setFloat('schritte',GRAFIK.schritte[n]);if(!n||!HDR)schachtWeg()}
  spiegelSetzen()}
 function spiegelSetzen(){const n=GRAFIK.stufe,m=BR.mat&&BR.mat.stein;if(!m||!tHoch)return;/* der Bodenspiegel kommt erst nach dem ersten Bild dazu */if(SPIEGEL){m.reflectionTexture=null;SPIEGEL.dispose();SPIEGEL=null}if(n<2){m.reflectionTexture=UMG.fertig;return}
  const s=new BB.MirrorTexture('spiegel',n>2?1024:512,szene,true,BB.Constants.TEXTURETYPE_HALF_FLOAT);s.mirrorPlane=new BB.Plane(0,-1,0,BR.g.position.y);s.renderList=[...BR.alle.filter(q=>q!==BR.boden&&!/licht(linie)|fassung|fuge/.test(q.name)),...BR.schirme.filter(q=>!q.ohneAnzeige),BR.pultA,HGRUND.m].filter(Boolean);s.adaptiveBlurKernel=20;s.level=1;m.reflectionTexture=s;SPIEGEL=s}
